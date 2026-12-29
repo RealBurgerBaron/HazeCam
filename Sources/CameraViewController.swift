@@ -6,7 +6,7 @@ final class CameraViewController: UIViewController {
     private let camera = Camera()
     private let box = UIView()
     private let preview = PreviewView()
-    private let guide = GuideView()
+    private let guide = GhostView()
     private let card = ScoreCard()
     private let stamp = UILabel()
     private let slider = UISlider()
@@ -16,6 +16,7 @@ final class CameraViewController: UIViewController {
     private let thumb = UIButton(type: .custom)
     private var autoButton = UIButton()
     private var dateButton = UIButton()
+    private var peopleButton = UIButton()
     private var hazeButton = UIButton()
     private var lookButtons: [UIButton] = []
     private let lookScroll = UIScrollView()
@@ -31,6 +32,8 @@ final class CameraViewController: UIViewController {
     private var picked = 0
     private var autoLook = true
     private var flashOn = false
+    private var people = false
+    private var wantedLook = -1
     private var auto = false
     private var dated = false
     private var last: Shot?
@@ -71,6 +74,8 @@ final class CameraViewController: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = true
         camera.start()
         #if targetEnvironment(simulator)
+        people = ProcessInfo.processInfo.environment["HAZE_PEOPLE"] == "1"
+        refresh()
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
         if act == "teach" || act == "taste" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.teach() } }
         if act == "edit", let cg = camera.demoFrame(), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.95) {
@@ -96,9 +101,10 @@ final class CameraViewController: UIViewController {
 
     private func build() {
         autoButton = icon("a.circle", "Auto shot", #selector(toggleAuto))
+        peopleButton = icon("person", "Take a photo of someone", #selector(togglePeople))
         dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
-        let tools = UIStackView(arrangedSubviews: [autoButton, hazeButton,
+        let tools = UIStackView(arrangedSubviews: [peopleButton, hazeButton,
                                                    icon("heart", "Teach it your style", #selector(teach)),
                                                    icon("bag", "Outfits", #selector(outfits)),
                                                    icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
@@ -120,8 +126,11 @@ final class CameraViewController: UIViewController {
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
-        dateButton.translatesAutoresizingMaskIntoConstraints = false
-        sliderBox.contentView.addSubview(dateButton)
+        for b in [autoButton, dateButton] {
+            b.translatesAutoresizingMaskIntoConstraints = false
+            sliderBox.contentView.addSubview(b)
+        }
+        card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(another)))
         let name = UILabel()
         name.text = "Haze"
         name.font = .systemFont(ofSize: 15)
@@ -210,7 +219,9 @@ final class CameraViewController: UIViewController {
             sliderBox.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             sliderBox.heightAnchor.constraint(equalToConstant: 48),
             slider.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 14),
-            slider.trailingAnchor.constraint(equalTo: dateButton.leadingAnchor, constant: -8),
+            slider.trailingAnchor.constraint(equalTo: autoButton.leadingAnchor, constant: -6),
+            autoButton.trailingAnchor.constraint(equalTo: dateButton.leadingAnchor),
+            autoButton.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             dateButton.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -8),
             dateButton.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             slider.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
@@ -258,7 +269,7 @@ final class CameraViewController: UIViewController {
             b.setTitleColor(on ? Theme.accent : b.tag == picked ? .white : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
-        for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
+        for (b, on) in [(peopleButton, people), (autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
             b.tintColor = on ? Theme.accent : .white
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
@@ -301,6 +312,20 @@ final class CameraViewController: UIViewController {
         readySince = nil
         say(auto ? "Auto shot on" : "Auto shot off", auto ? "Hold still when the popup turns white" : "Press the button to shoot")
         refresh()
+    }
+
+    @objc private func togglePeople() {
+        people.toggle()
+        camera.setPeople(people)
+        say(people ? "Photo of a person" : "Photo of a place", people ? "The outline shows where they stand" : "Point at something you like")
+        refresh()
+    }
+
+    @objc private func another() {
+        guard let a = advice, !a.ready, a.plan != nil else { return }
+        haptic.impactOccurred()
+        sayUntil = 0
+        camera.anotherIdea()
     }
 
     @objc private func toggleDate() {
@@ -411,7 +436,7 @@ final class CameraViewController: UIViewController {
     private func develop(_ data: Data, advice: Advice?) {
         let look = shotLook
         let withDate = dated
-        let tip = advice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
+        let tip = advice.map { $0.ready ? "Everything lined up" : "Next time: " + $0.text.lowercased() } ?? ""
         work.async {
             autoreleasepool {
                 guard let img = Developer.open(data, longest: 2400),
@@ -434,6 +459,15 @@ final class CameraViewController: UIViewController {
                 }
             }
         }
+    }
+
+    /// In Auto, uses the look that suits the chosen shot once it is asked for twice.
+    private func follow(_ name: String?) {
+        guard autoLook, let n = name, let i = Look.all.firstIndex(where: { $0.name == n }) else { return }
+        defer { wantedLook = i }
+        guard i == wantedLook, i != picked else { return }
+        picked = i
+        refresh()
     }
 
     private func lockedLook() -> Look {
@@ -476,11 +510,11 @@ extension CameraViewController: CameraDelegate {
             return
         }
         guide.update(a)
+        follow(a.plan?.recipe.look)
         shutterFill.backgroundColor = a.ready ? Theme.accent : .white
         if CACurrentMediaTime() > sayUntil {
             let detail = a.ready && auto ? "Hold still" : a.text
-            card.show(score: a.score, title: a.ready ? "This is the shot" : ScoreCard.rating(a.score),
-                      detail: detail, move: a.move, ready: a.ready)
+            card.show(score: a.score, title: a.title, detail: detail, move: a.move, ready: a.ready, swap: a.plan != nil && !a.ready)
         }
         if a.ready && !wasReady { haptic.impactOccurred() }
         wasReady = a.ready
@@ -504,12 +538,6 @@ extension CameraViewController: CameraDelegate {
             return
         }
         develop(d, advice: shotAdvice)
-    }
-
-    func camera(_ camera: Camera, scene: Int) {
-        guard autoLook, scene != picked, Look.all.indices.contains(scene) else { return }
-        picked = scene
-        refresh()
     }
 
     func cameraFailed(_ camera: Camera, message: String) {

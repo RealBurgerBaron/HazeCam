@@ -45,7 +45,7 @@ final class ResultViewController: UIViewController {
         share.addTarget(self, action: #selector(send), for: .touchUpInside)
         let card = ScoreCard()
         if let s = shot.advice?.score {
-            card.show(score: s, title: ScoreCard.rating(s), detail: shot.tip, move: .stay, ready: false)
+            card.show(score: s, title: shot.advice?.plan?.recipe.title ?? ScoreCard.rating(s), detail: shot.tip, move: .stay, ready: false)
         }
         card.isHidden = shot.advice == nil
         let edit = UIButton(type: .custom)
@@ -88,9 +88,7 @@ final class ResultViewController: UIViewController {
 
     /// Why it got that score.
     private func parts() -> [(String, Double)] {
-        guard let a = shot.advice else { return [] }
-        let base = [("Light", a.light), ("Mood", a.mood), ("Framing", a.framing)]
-        return a.style.map { base + [("Style", $0)] } ?? base
+        (shot.advice?.parts ?? []).map { ($0.name, $0.value) }
     }
 
     private func bar(_ name: String, _ value: Double) -> UIView {

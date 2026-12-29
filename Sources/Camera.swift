@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreImage
+import CoreMotion
 import QuartzCore
 import Vision
 import UIKit
@@ -9,8 +10,6 @@ protocol CameraDelegate: AnyObject {
     func camera(_ camera: Camera, frame: CIImage)
     /// Called on the main queue.
     func camera(_ camera: Camera, advice: Advice)
-    /// Called on the main queue with an index into Look.all.
-    func camera(_ camera: Camera, scene: Int)
     func camera(_ camera: Camera, photo: Data?)
     func cameraFailed(_ camera: Camera, message: String)
 }
@@ -32,20 +31,23 @@ final class Camera: NSObject {
     private var wantsFlash = false
 
     // Video queue only
+    private let director = Director()
     private var front = false
-    private var lastJudge = 0.0
-    private var lastVision = 0.0
-    private var visionBusy = false
-    private var face: CGPoint?
-    private var faceBox: CGRect?
+    private var people = false
     private var flashMode = false
-    private var interest: CGPoint?
+    private var lastJudge = 0.0
+    private var lastFaces = 0.0
+    private var lastScene = 0.0
+    private var visionBusy = false
+    private var faces: [CGRect] = []
+    private var bodies: [CGRect] = []
+    private var salient: [CGRect] = []
+    private var labels: [String: Double] = [:]
     private var style: Double?
-    private var sceneGuess: Int?
-    private var misses = 0
-    private var held: Advice?
     private var smoothScore = 0.0
-    private var lastTarget: CGPoint?
+    private var shake = 0.0
+
+    private let motion = CMMotionManager()
 
     // Photo callbacks only
     private var shot: Data?
@@ -72,6 +74,10 @@ final class Camera: NSObject {
     }
 
     private func startReal() {
+        if motion.isDeviceMotionAvailable && !motion.isDeviceMotionActive {
+            motion.deviceMotionUpdateInterval = 0.1
+            motion.startDeviceMotionUpdates()
+        }
         AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
@@ -86,26 +92,40 @@ final class Camera: NSObject {
     }
 
     func stop() {
+        motion.stopDeviceMotionUpdates()
         sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
-    /// Turns the flash and the flash guide on or off.
+    /// Turns the flash on or off for the next photos.
     func setFlash(_ on: Bool) {
         sessionQueue.async {
             self.wantsFlash = on
-            // Keeps the background dark behind a flash-lit person
-            guard on, let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
-            self.bias = max(d.minExposureTargetBias, -0.7)
-            d.setExposureTargetBias(self.bias, completionHandler: nil)
-            d.unlockForConfiguration()
+            guard let d = self.input?.device else { return }
+            self.applyFlashBias(d)
         }
+        videoQueue.async { self.flashMode = on }
+    }
+
+    /// Keeps the background dark behind a flash-lit person.
+    private func applyFlashBias(_ d: AVCaptureDevice) {
+        guard wantsFlash, (try? d.lockForConfiguration()) != nil else { return }
+        bias = max(d.minExposureTargetBias, -0.7)
+        d.setExposureTargetBias(bias, completionHandler: nil)
+        d.unlockForConfiguration()
+    }
+
+    /// Switches between directing a person and framing a scene.
+    func setPeople(_ on: Bool) {
         videoQueue.async {
-            self.flashMode = on
-            self.held = nil
-            self.misses = 0
-            self.smoothScore = 0
-            self.lastTarget = nil
+            self.people = on
+            self.lastFaces = 0
+            self.director.reset()
         }
+    }
+
+    /// Asks the director for a different shot of the same place.
+    func anotherIdea() {
+        videoQueue.async { self.director.another() }
     }
 
     func flip() {
@@ -198,11 +218,7 @@ final class Camera: NSObject {
         session.addInput(next)
         input = next
         bias = device.exposureTargetBias
-        if wantsFlash, (try? device.lockForConfiguration()) != nil {
-            bias = max(device.minExposureTargetBias, -0.7)
-            device.setExposureTargetBias(bias, completionHandler: nil)
-            device.unlockForConfiguration()
-        }
+        applyFlashBias(device)
         for output in [video, still] as [AVCaptureOutput] {
             guard let c = output.connection(with: .video) else { continue }
             if c.isVideoOrientationSupported { c.videoOrientation = .portrait }
@@ -214,15 +230,13 @@ final class Camera: NSObject {
         let isFront = position == .front
         videoQueue.async {
             self.front = isFront
-            self.face = nil
-            self.faceBox = nil
-            self.held = nil
-            self.misses = 0
-            self.smoothScore = 0
-            self.sceneGuess = nil
-            self.interest = nil
+            self.faces = []
+            self.bodies = []
+            self.salient = []
+            self.labels = [:]
             self.style = nil
-            self.lastTarget = nil
+            self.smoothScore = 0
+            self.director.reset()
         }
         return true
     }
@@ -250,34 +264,54 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         delegate?.camera(self, frame: image)
 
         let now = CACurrentMediaTime()
-        if now - lastVision > 1.0 && !visionBusy {
-            lastVision = now
-            look(at: buffer)
+        if !visionBusy {
+            if now - lastScene > 1.6 {
+                lastScene = now
+                lastFaces = now
+                look(at: buffer, deep: true)
+            } else if now - lastFaces > (people ? 0.22 : 0.5) {
+                lastFaces = now
+                look(at: buffer, deep: false)
+            }
         }
         if now - lastJudge > 0.2 {
             lastJudge = now
             let grid = Camera.luma(buffer)
-            var a = flashMode
-                ? Coach.judgeFlash(luma: grid, face: faceBox, front: front, last: lastTarget)
-                : Coach.judge(luma: grid, face: face, interest: interest, front: front, last: lastTarget)
-            lastTarget = (flashMode || face == nil) ? a.target : nil
-            if let s = style, !flashMode { a = Coach.blend(a, style: s) }
-            smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
-            a.score = Int(smoothScore.rounded())
-            a.score = a.ready ? max(85, a.score) : min(84, a.score)
-            // One shaky frame should not cancel a good shot
-            if a.ready {
-                misses = 0
-                held = a
-            } else if let h = held, misses < 1 {
-                misses += 1
-                a = h
-            } else {
-                held = nil
+            if !flashMode && faces.isEmpty { steer(grid.sorted()[grid.count / 2]) }
+            var r = Reading(luma: grid)
+            r.faces = faces
+            r.bodies = bodies
+            r.salient = salient
+            r.labels = labels
+            r.front = front
+            r.people = people
+            r.time = now
+            if let m = motion.deviceMotion {
+                let g = m.gravity
+                if hypot(g.x, g.y) > 0.35 { r.roll = atan2(g.x, -g.y) * 180 / .pi }
+                r.pitch = asin(max(-1, min(1, -g.z))) * 180 / .pi
+                let w = m.rotationRate
+                let speed = (w.x * w.x + w.y * w.y + w.z * w.z).squareRoot()
+                shake = shake * 0.6 + min(1, speed / 1.2) * 0.4
+                r.shake = shake
             }
-            if !flashMode { steer(a.median) }
+            let a = finishing(director.next(r))
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
+    }
+
+    /// Mixes in the learned style and steadies the number.
+    private func finishing(_ advice: Advice) -> Advice {
+        var a = advice
+        var score = Double(a.score)
+        if let s = style {
+            a.parts.append(Part(name: "Your style", value: s))
+            score = score * 0.88 + 12 * s
+        }
+        smoothScore = smoothScore == 0 ? score : smoothScore * 0.5 + score * 0.5
+        let whole = Int(smoothScore.rounded())
+        a.score = a.ready ? min(100, max(85, whole)) : min(84, whole)
+        return a
     }
 
     /// Averages a few pixels per cell straight from the BGRA buffer.
@@ -314,39 +348,47 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         return out
     }
 
-    private func look(at buffer: CVPixelBuffer) {
+    /// Finds people often, and studies the place less often because it is slower.
+    private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
+        let wantsBodies = people
         visionQueue.async {
-            let faces = VNDetectFaceRectanglesRequest()
-            let saliency = VNGenerateAttentionBasedSaliencyImageRequest()
-            let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
-            let looks = Taste.request()
-            let learned = Taste.shared.count >= Taste.needed
+            let face = VNDetectFaceRectanglesRequest()
+            let body = VNDetectHumanRectanglesRequest()
+            let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let scene = Scene.request()
-            try? handler.perform(learned ? [faces, saliency, scene, looks] : [faces, saliency, scene])
-            let guess = Scene.look(from: scene)
-            let match = (looks.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
-            // Vision counts from the bottom left, so flip y.
-            let f = faces.results?
-                .filter { $0.boundingBox.width > 0.05 }
-                .max { $0.boundingBox.width < $1.boundingBox.width }
-                .map { CGRect(x: $0.boundingBox.minX, y: 1 - $0.boundingBox.maxY, width: $0.boundingBox.width, height: $0.boundingBox.height) }
-            let s = saliency.results?.first?.salientObjects?
-                .filter { $0.boundingBox.width * $0.boundingBox.height < 0.35 }
-                .max { $0.confidence < $1.confidence }
-                .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
+            let print = Taste.request()
+            var requests: [VNRequest] = [face]
+            if wantsBodies { requests.append(body) }
+            if deep {
+                requests.append(attention)
+                requests.append(scene)
+                if Taste.shared.count >= Taste.needed { requests.append(print) }
+            }
+            try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:]).perform(requests)
+            let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
+            let bodies = Camera.boxes(body.results)
+            let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
+            let labels = Scene.labels(from: scene)
+            let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
-                self.face = f.map { CGPoint(x: $0.midX, y: $0.midY) }
-                self.faceBox = f
-                self.interest = s
-                // Two matching guesses in a row, so the look does not jump around
-                if let g = guess {
-                    if g == self.sceneGuess { DispatchQueue.main.async { self.delegate?.camera(self, scene: g) } }
-                    self.sceneGuess = g
+                self.faces = faces
+                self.bodies = bodies
+                if deep {
+                    self.salient = salient
+                    self.labels = labels
+                    if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }
-                if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 self.visionBusy = false
             }
+        }
+    }
+
+    /// Vision counts from the bottom left, so flip y.
+    private static func boxes(_ found: [Any]?) -> [CGRect] {
+        (found ?? []).compactMap { $0 as? VNDetectedObjectObservation }.map {
+            let b = $0.boundingBox
+            return CGRect(x: b.minX, y: 1 - b.maxY, width: b.width, height: b.height)
         }
     }
 }
@@ -381,12 +423,27 @@ extension Camera {
     func startDemo() {
         guard let cg = demoFrame() else { return }
         let image = CIImage(cgImage: cg)
-        let advice = Coach.judge(luma: Coach.sample(cg).luma, face: nil, interest: nil, front: false, last: nil)
-        print("HAZE advice \(advice)")
+        let env = ProcessInfo.processInfo.environment
+        var r = Reading(luma: Coach.sample(cg).luma)
+        r.people = env["HAZE_PEOPLE"] == "1"
+        r.roll = 6
+        r.pitch = Double(env["HAZE_PITCH"] ?? "") ?? 0
+        let numbers = (env["HAZE_FACE"] ?? "").split(separator: ",").compactMap { Double(String($0)) }
+        if numbers.count == 4 { r.faces = [CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])] }
+        let onSpot = env["HAZE_FACE"] == "spot"
+        let test = Director()
+        for _ in 0..<(Int(env["HAZE_IDEA"] ?? "") ?? 0) {
+            r.time += 1
+            _ = test.next(r)
+            test.another()
+        }
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
+            r.time += 0.25
+            let a = test.next(r)
+            if onSpot, let h = a.plan?.head { r.faces = [h] }
             DispatchQueue.global().async { self.delegate?.camera(self, frame: image) }
-            self.delegate?.camera(self, advice: advice)
+            self.delegate?.camera(self, advice: a)
         }
     }
 }

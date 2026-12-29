@@ -15,6 +15,15 @@ enum Scene {
 
     static func request() -> VNClassifyImageRequest { VNClassifyImageRequest() }
 
+    /// Names and confidence, for the shot director.
+    static func labels(from r: VNClassifyImageRequest) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for o in (r.results as? [VNClassificationObservation]) ?? [] where o.confidence > 0.08 {
+            out[o.identifier.lowercased()] = Double(o.confidence)
+        }
+        return out
+    }
+
     /// Index into Look.all, or nil when unsure.
     static func look(from r: VNClassifyImageRequest) -> Int? {
         guard let all = r.results as? [VNClassificationObservation] else { return nil }

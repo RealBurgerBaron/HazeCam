@@ -1,0 +1,1250 @@
+import CoreGraphics
+import Foundation
+
+enum Move { case stay, left, right, up, down }
+
+/// What the screen shows: the shot, the one next step and how close it is.
+struct Advice {
+    var score: Int               // 85 and up only when ready
+    var title: String
+    var text: String
+    var ready: Bool
+    var move: Move
+    var plan: Plan?
+    var parts: [Part]
+    var subject: CGPoint?        // Where the head or subject is now
+}
+
+// MARK: - Recipes
+
+extension Recipe {
+    /// Body angle on the real 3:4 picture. Plus means the head is right of the feet.
+    static func angle(head: CGRect, feet: CGPoint) -> Double {
+        let across = Double(head.midX - feet.x) * 3
+        let down = max(0.1, Double(feet.y - head.midY) * 4)
+        return atan2(across, down) * 180 / Double.pi
+    }
+
+    private static func person(_ kind: ShotKind, _ title: String, _ pose: String, _ head: CGRect, _ feet: CGPoint,
+                               _ tilt: ClosedRange<Double>, _ look: String) -> Recipe {
+        return Recipe(kind: kind, title: title, pose: pose, head: head, feet: feet,
+                      lean: angle(head: head, feet: feet), tilt: tilt, look: look)
+    }
+
+    private static func scene(_ kind: ShotKind, _ title: String, _ tip: String,
+                              _ tilt: ClosedRange<Double>, _ look: String) -> Recipe {
+        return Recipe(kind: kind, title: title, pose: tip, head: nil, feet: nil, lean: 0, tilt: tilt, look: look)
+    }
+
+    /// For a pair or a seated group, `head` is one person's head, not the whole group.
+    static let all: [Recipe] = [
+        person(.halfBody, "Half body in the dark", "One hand in a pocket",
+               CGRect(x: 0.36, y: 0.10, width: 0.18, height: 0.20), CGPoint(x: 0.44, y: 1.0), 2...14, "Flash"),
+        person(.wallLean, "Lean on the wall", "Lean on the wall, look down",
+               CGRect(x: 0.44, y: 0.06, width: 0.16, height: 0.16), CGPoint(x: 0.28, y: 0.98), 8...24, "Flash"),
+        person(.lookAway, "Look into the dark", "Look at the dark side",
+               CGRect(x: 0.46, y: 0.16, width: 0.20, height: 0.22), CGPoint(x: 0.56, y: 1.0), 2...14, "Flash"),
+        person(.fullBody, "Full body, small", "Stand loose, look to the side",
+               CGRect(x: 0.45, y: 0.18, width: 0.10, height: 0.09), CGPoint(x: 0.50, y: 0.92), 2...12, "Dusk"),
+        person(.tiltedFull, "Tilted full body", "One foot forward, look away",
+               CGRect(x: 0.27, y: 0.16, width: 0.12, height: 0.11), CGPoint(x: 0.70, y: 0.95), 10...20, "Mono"),
+        person(.doorway, "In the doorway", "Stand still in the doorway",
+               CGRect(x: 0.58, y: 0.31, width: 0.08, height: 0.07), CGPoint(x: 0.52, y: 0.92), 0...12, "Night"),
+        person(.fromAbove, "From above", "Crouch down and look up",
+               CGRect(x: 0.42, y: 0.08, width: 0.24, height: 0.24), CGPoint(x: 0.50, y: 0.90), 0...20, "Flash"),
+        person(.closeUp, "Close up", "Look past the camera",
+               CGRect(x: 0.28, y: 0.15, width: 0.44, height: 0.52), CGPoint(x: 0.50, y: 1.0), 2...16, "Warm"),
+        person(.seated, "Sit on the steps", "Sit close, look around",
+               CGRect(x: 0.42, y: 0.32, width: 0.11, height: 0.10), CGPoint(x: 0.50, y: 0.85), 0...12, "Faded"),
+        person(.pair, "Two heads together", "Heads together, one higher",
+               CGRect(x: 0.52, y: 0.20, width: 0.20, height: 0.20), CGPoint(x: 0.55, y: 1.0), 3...16, "Faded"),
+
+        scene(.shelves, "Fill it with shelves", "Fill the frame, no gaps", 4...12, "Faded"),
+        scene(.shopWindow, "Shop window at night", "Keep both sides dark", 0...8, "Night"),
+        scene(.trainWindow, "Window in the door", "Keep the door dark", 3...8, "Window"),
+        scene(.sign, "Lit sign", "Keep the lower half dark", 2...15, "Night"),
+        scene(.treat, "Hold up the treat", "Hold it low, lights behind", 4...15, "Warm"),
+        scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk"),
+        scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk")
+    ]
+
+    static func of(_ kind: ShotKind) -> Recipe {
+        return all.first(where: { $0.kind == kind }) ?? all[0]
+    }
+
+    /// Usual box for the subject of a scene.
+    static func box(_ kind: ShotKind) -> CGRect {
+        switch kind {
+        case .shopWindow: return CGRect(x: 0.12, y: 0.20, width: 0.65, height: 0.70)
+        case .trainWindow: return CGRect(x: 0.46, y: 0.29, width: 0.34, height: 0.62)
+        case .sign: return CGRect(x: 0.42, y: 0.15, width: 0.50, height: 0.45)
+        case .treat: return CGRect(x: 0.12, y: 0.52, width: 0.80, height: 0.45)
+        case .station: return CGRect(x: 0.08, y: 0.30, width: 0.84, height: 0.62)
+        case .street: return CGRect(x: 0.10, y: 0.33, width: 0.80, height: 0.55)
+        default: return CGRect(x: 0.04, y: 0.04, width: 0.92, height: 0.92)
+        }
+    }
+}
+
+// MARK: - Small helpers
+
+private func unit(_ v: Double) -> Double { return min(1, max(0, v)) }
+
+private func mirror(_ r: CGRect) -> CGRect {
+    return CGRect(x: 1 - r.maxX, y: r.minY, width: r.width, height: r.height)
+}
+
+private func middle(_ r: CGRect) -> CGPoint { return CGPoint(x: r.midX, y: r.midY) }
+
+private func far(_ a: CGPoint, _ b: CGPoint) -> Double {
+    return Double(hypot(a.x - b.x, a.y - b.y))
+}
+
+// MARK: - Reading the background
+
+/// Measures of one frame. People are painted out first, so they never count as background.
+private struct Scan {
+    static let cols = Coach.cols
+    static let rows = Coach.rows
+
+    var v: [Double]
+    var hidden: [Bool]
+    var median = 0.0
+    var low = 0.0
+    var high = 0.0
+    var cut = 170.0              // Brighter than this counts as a light
+    var tone: [Double] = []      // 12 x 16, steady when only the exposure changes
+    var toneHidden: [Bool] = []
+    var midDetail = 0.0
+    var floorDetail = 0.0
+    var coverage = 0.0           // Share of the frame with fine detail
+    var stripes = 0.0            // Rows of shelves or steps
+    var blob: CGRect?            // Largest bright shape
+    var opening: CGRect?         // Bright shape closed in by dark
+    var openingForce = 0.0
+    var wallEdge: Double?        // x of a floor-to-ceiling edge
+    var wallRight = true
+    var wallForce = 0.0
+    private var sum: [Double] = []
+    private var squares: [Double] = []
+    private var hots: [Double] = []
+    private var darks: [Double] = []
+
+    init(luma: [Double], hide: [CGRect]) {
+        let cols = Scan.cols
+        let rows = Scan.rows
+        let n = cols * rows
+        v = luma.count == n ? luma : [Double](repeating: 0, count: n)
+        hidden = [Bool](repeating: false, count: n)
+        for box in hide {
+            let b = Scan.cells(box)
+            for r in b.r0..<b.r1 {
+                for c in b.c0..<b.c1 { hidden[r * cols + c] = true }
+            }
+        }
+        var seen: [Double] = []
+        seen.reserveCapacity(n)
+        for i in 0..<n where !hidden[i] { seen.append(v[i]) }
+        if seen.count < n / 10 { seen = v }
+        seen.sort()
+        let count = seen.count
+        median = seen[count / 2]
+        low = seen[count / 20]
+        high = seen[min(count - 1, count * 99 / 100)]
+        cut = min(235, max(170, 2 * median))
+        paintOut()
+        buildSums()
+        buildTone()
+        measureDetail()
+        findWall()
+        findShape()
+    }
+
+    static func cells(_ box: CGRect) -> (c0: Int, c1: Int, r0: Int, r1: Int) {
+        let x0 = min(1, max(0, Double(box.minX)))
+        let x1 = min(1, max(0, Double(box.maxX)))
+        let y0 = min(1, max(0, Double(box.minY)))
+        let y1 = min(1, max(0, Double(box.maxY)))
+        let c0 = min(cols - 1, Int(x0 * Double(cols)))
+        let r0 = min(rows - 1, Int(y0 * Double(rows)))
+        let c1 = min(cols, max(c0 + 1, Int((x1 * Double(cols)).rounded())))
+        let r1 = min(rows, max(r0 + 1, Int((y1 * Double(rows)).rounded())))
+        return (c0, c1, r0, r1)
+    }
+
+    /// Fills hidden cells from the background to the left and right.
+    private mutating func paintOut() {
+        let cols = Scan.cols
+        for r in 0..<Scan.rows {
+            var c = 0
+            while c < cols {
+                if !hidden[r * cols + c] { c += 1; continue }
+                let start = c
+                while c < cols && hidden[r * cols + c] { c += 1 }
+                var a = median
+                var b = median
+                if start > 0 { a = v[r * cols + start - 1] }
+                if c < cols { b = v[r * cols + c] }
+                if start == 0 && c < cols { a = b }
+                if start > 0 && c == cols { b = a }
+                let run = Double(c - start + 1)
+                for k in start..<c {
+                    let t = Double(k - start + 1) / run
+                    v[r * cols + k] = a + (b - a) * t
+                }
+            }
+        }
+    }
+
+    private mutating func buildSums() {
+        let cols = Scan.cols
+        let wide = cols + 1
+        let size = wide * (Scan.rows + 1)
+        sum = [Double](repeating: 0, count: size)
+        squares = sum
+        hots = sum
+        darks = sum
+        for r in 0..<Scan.rows {
+            var s = 0.0
+            var q = 0.0
+            var h = 0.0
+            var d = 0.0
+            for c in 0..<cols {
+                let x = v[r * cols + c]
+                s += x
+                q += x * x
+                if x > cut { h += 1 }
+                if x < 45 { d += 1 }
+                let i = (r + 1) * wide + c + 1
+                sum[i] = sum[i - wide] + s
+                squares[i] = squares[i - wide] + q
+                hots[i] = hots[i - wide] + h
+                darks[i] = darks[i - wide] + d
+            }
+        }
+    }
+
+    private func total(_ t: [Double], _ b: (c0: Int, c1: Int, r0: Int, r1: Int)) -> Double {
+        let wide = Scan.cols + 1
+        let lower = t[b.r1 * wide + b.c1] - t[b.r1 * wide + b.c0]
+        let upper = t[b.r0 * wide + b.c1] - t[b.r0 * wide + b.c0]
+        return lower - upper
+    }
+
+    private func area(_ b: (c0: Int, c1: Int, r0: Int, r1: Int)) -> Double {
+        return Double((b.c1 - b.c0) * (b.r1 - b.r0))
+    }
+
+    func mean(_ box: CGRect) -> Double {
+        let b = Scan.cells(box)
+        return total(sum, b) / area(b)
+    }
+
+    func spread(_ box: CGRect) -> Double {
+        let b = Scan.cells(box)
+        let n = area(b)
+        let m = total(sum, b) / n
+        return max(0, total(squares, b) / n - m * m).squareRoot()
+    }
+
+    func hot(_ box: CGRect) -> Double {
+        let b = Scan.cells(box)
+        return total(hots, b) / area(b)
+    }
+
+    func dark(_ box: CGRect) -> Double {
+        let b = Scan.cells(box)
+        return total(darks, b) / area(b)
+    }
+
+    /// How good the background is for a head in this box, 0...1.
+    func spot(_ head: CGRect) -> Double {
+        let near = head.insetBy(dx: -head.width * 0.15, dy: -head.height * 0.15)
+        let even = 1 - unit(spread(near) / (0.6 * (mean(near) + 30)))
+        let clean = 1 - unit(hot(near) * 5)
+        // A lamp beside or above the head is welcome
+        let around = CGRect(x: head.minX - 0.25, y: head.minY - 0.25, width: head.width + 0.5, height: head.height + 0.25)
+        let a = Scan.cells(around)
+        let b = Scan.cells(near)
+        let lights = max(0, total(hots, a) - total(hots, b))
+        let beside = unit(lights / 20)
+        var value = 0.4 * even
+        value += 0.45 * clean
+        value += 0.15 * beside
+        return value
+    }
+
+    private mutating func buildTone() {
+        let base = median + 40
+        tone.reserveCapacity(192)
+        toneHidden.reserveCapacity(192)
+        for r in 0..<16 {
+            for c in 0..<12 {
+                let b = (c0: c * 4, c1: c * 4 + 4, r0: r * 4, r1: r * 4 + 4)
+                let m = total(sum, b) / 16
+                tone.append(m / (m + base))
+                toneHidden.append(hidden[(r * 4 + 2) * Scan.cols + c * 4 + 2])
+            }
+        }
+    }
+
+    /// Share of the view that differs from an older one, after allowing for a small camera move.
+    func change(from old: [Double], oldHidden: [Bool], skip: CGRect?) -> Double {
+        if old.count != 192 || tone.count != 192 { return 1 }
+        var best = 1.0
+        for dy in -4...4 {
+            for dx in -3...3 {
+                var used = 0.0
+                var off = 0.0
+                for r in 0..<16 {
+                    let rr = r + dy
+                    if rr < 0 || rr > 15 { continue }
+                    for c in 0..<12 {
+                        let cc = c + dx
+                        if cc < 0 || cc > 11 { continue }
+                        let i = r * 12 + c
+                        let j = rr * 12 + cc
+                        if toneHidden[i] || oldHidden[j] { continue }
+                        if let s = skip {
+                            let p = CGPoint(x: (Double(c) + 0.5) / 12, y: (Double(r) + 0.5) / 16)
+                            if s.contains(p) { continue }
+                        }
+                        used += 1
+                        if abs(tone[i] - old[j]) > 0.18 { off += 1 }
+                    }
+                }
+                if used >= 24 { best = min(best, off / used) }
+            }
+        }
+        return best
+    }
+
+    private mutating func measureDetail() {
+        let cols = Scan.cols
+        let rows = Scan.rows
+        let all = mean(CGRect(x: 0, y: 0, width: 1, height: 1)) + 25
+        var tiles = [Double](repeating: 0, count: 48)
+        var mid = 0.0
+        var midCount = 0.0
+        var floor = 0.0
+        var floorCount = 0.0
+        for r in 0..<(rows - 1) {
+            for c in 0..<(cols - 1) {
+                let i = r * cols + c
+                let g = min(1, (abs(v[i + 1] - v[i]) + abs(v[i + cols] - v[i])) / all)
+                tiles[(r / 8) * 6 + c / 8] += g / 64
+                if r >= 13 && r < 39 { mid += g; midCount += 1 }
+                if r >= 46 { floor += g; floorCount += 1 }
+            }
+        }
+        midDetail = mid / midCount
+        floorDetail = floor / floorCount
+        coverage = Double(tiles.filter { $0 > 0.12 }.count) / 48
+
+        // Count bright-dark turns down the rows
+        var turns = 0
+        var last = mean(CGRect(x: 0.1, y: 0, width: 0.8, height: 1.0 / Double(rows)))
+        var way = 0
+        let step = 0.12 * all
+        for r in 1..<rows {
+            let m = mean(CGRect(x: 0.1, y: (Double(r) + 0.01) / Double(rows), width: 0.8, height: 0.9 / Double(rows)))
+            if m > last + step {
+                if way != 1 { turns += 1 }
+                way = 1
+                last = m
+            } else if m < last - step {
+                if way != -1 { turns += 1 }
+                way = -1
+                last = m
+            } else if (way == 1 && m > last) || (way == -1 && m < last) {
+                last = m
+            }
+        }
+        stripes = unit(Double(turns - 3) / 5)
+    }
+
+    /// Looks for a lit wall on one side with a straight edge from top to bottom.
+    private mutating func findWall() {
+        let cols = Scan.cols
+        for c in 9...(cols - 9) {
+            let x = Double(c) / Double(cols)
+            if x > 0.46 && x < 0.54 { continue }
+            var signed = 0.0
+            var plus = 0.0
+            for r in 0..<16 {
+                let left = total(sum, (c0: c - 4, c1: c - 1, r0: r * 4, r1: r * 4 + 4)) / 12
+                let right = total(sum, (c0: c + 1, c1: c + 4, r0: r * 4, r1: r * 4 + 4)) / 12
+                let d = right - left
+                signed += d / 16
+                if d > 8 { plus += 1.0 / 16 }
+                if d < -8 { plus -= 1.0 / 16 }
+            }
+            let onRight = signed > 0
+            // The wall is the lit part and takes the smaller side
+            if onRight != (x > 0.5) { continue }
+            if abs(plus) < 0.8 { continue }
+            let all = mean(CGRect(x: 0, y: 0, width: 1, height: 1)) + 20
+            let force = unit((abs(signed) / all - 0.15) / 0.45)
+            if force > wallForce {
+                wallForce = force
+                wallEdge = x
+                wallRight = onRight
+            }
+        }
+    }
+
+    /// Splits the frame into bright and dark and boxes the largest bright shape.
+    private mutating func findShape() {
+        let cols = Scan.cols
+        let rows = Scan.rows
+        let n = cols * rows
+        var bins = [Double](repeating: 0, count: 256)
+        var all = 0.0
+        for x in v {
+            bins[min(255, max(0, Int(x)))] += 1
+            all += x
+        }
+        var count = 0.0
+        var part = 0.0
+        var best = 0.0
+        var split = 128.0
+        var darkMean = 0.0
+        var brightMean = 0.0
+        for i in 0..<255 {
+            count += bins[i]
+            part += bins[i] * (Double(i) + 0.5)
+            let rest = Double(n) - count
+            if count < 1 || rest < 1 { continue }
+            let a = part / count
+            let b = max(0, all - part) / rest
+            let gain = count * rest * (a - b) * (a - b)
+            if gain > best {
+                best = gain
+                split = Double(i + 1)
+                darkMean = a
+                brightMean = b
+            }
+        }
+        if brightMean < 1.7 * darkMean + 20 { return }
+
+        // Widen by one cell so plants or bars do not break a window into pieces
+        var on = [Bool](repeating: false, count: n)
+        for r in 0..<rows {
+            for c in 0..<cols where v[r * cols + c] >= split {
+                on[r * cols + c] = true
+                if c + 1 < cols { on[r * cols + c + 1] = true }
+                if r + 1 < rows { on[(r + 1) * cols + c] = true }
+            }
+        }
+        var seen = [Bool](repeating: false, count: n)
+        var top: [Int] = []
+        for i in 0..<n where on[i] && !seen[i] {
+            var group: [Int] = []
+            var stack: [Int] = [i]
+            seen[i] = true
+            while let k = stack.popLast() {
+                group.append(k)
+                let c = k % cols
+                let r = k / cols
+                if c > 0 && on[k - 1] && !seen[k - 1] { seen[k - 1] = true; stack.append(k - 1) }
+                if c + 1 < cols && on[k + 1] && !seen[k + 1] { seen[k + 1] = true; stack.append(k + 1) }
+                if r > 0 && on[k - cols] && !seen[k - cols] { seen[k - cols] = true; stack.append(k - cols) }
+                if r + 1 < rows && on[k + cols] && !seen[k + cols] { seen[k + cols] = true; stack.append(k + cols) }
+            }
+            if group.count > top.count { top = group }
+        }
+        if top.count < 8 { return }
+        let xs = top.map { $0 % cols }.sorted()
+        let ys = top.map { $0 / cols }.sorted()
+        let trim = top.count / 50
+        let x0 = Double(xs[trim]) / Double(cols)
+        let x1 = Double(xs[xs.count - 1 - trim]) / Double(cols)
+        let y0 = Double(ys[trim]) / Double(rows)
+        let y1 = Double(ys[ys.count - 1 - trim]) / Double(rows)
+        let wide = max(0.03, x1 - x0)
+        let tall = max(0.03, y1 - y0)
+        let box = CGRect(x: x0, y: y0, width: wide, height: tall)
+        blob = box
+        let fill = Double(top.count) / Double(n) / (wide * tall)
+        let closed = x0 > 0.04 && x1 < 0.96 && tall < 0.93
+        if closed && wide >= 0.16 && tall >= 0.25 && fill > 0.45 {
+            opening = box
+            let contrast = (brightMean - darkMean) / (brightMean + darkMean + 10)
+            openingForce = unit((contrast - 0.25) / 0.4)
+        }
+    }
+
+    var depth: Double {
+        let busy = unit((midDetail - 0.06) / 0.14)
+        let clear = unit(1.5 * (midDetail - floorDetail) / (midDetail + 0.02))
+        return busy * (0.6 + 0.4 * clear)
+    }
+}
+
+// MARK: - Director
+
+/// Picks a shot for the background, then gives one step at a time.
+/// Not safe across threads: always call it on the same queue.
+final class Director {
+    private struct Choice {
+        var plan: Plan
+        var fit: Double
+        var spot: Double
+        var flipped: Bool
+    }
+
+    /// One thing to get right. The loose test applies once it has been met.
+    private struct Check {
+        let id: String
+        let tight: Bool
+        let loose: Bool
+        let text: String
+        let move: Move
+    }
+
+    private var locked: Choice?
+    private var peopleMode = false
+    private var manual = false
+    private var used: Set<ShotKind> = []
+    private var wantsAnother = false
+    private var baseTone: [Double] = []
+    private var baseHidden: [Bool] = []
+    private var steep = false
+    private var baseSteep = false
+    private var baseGroup = 1
+    private var changeSince: Double?
+    private var changeLast = 0.0
+    private var worse = false
+    private var tick = 0
+    private var lastTime: Double?
+
+    private var personSince: Double?
+    private var personLast: Double?
+    private var groupSince: Double?
+    private var groupSize = 1
+    private var head: CGRect?
+    private var headLast = 0.0
+    private var heads: [CGRect] = []
+    private var thing: CGRect?
+    private var thingLast = 0.0
+
+    private var met: Set<String> = []
+    private var poseStart: Double?
+    private var posed = false
+    private var ready = false
+    private var badSince: Double?
+
+    init() {}
+
+    func reset() {
+        locked = nil
+        peopleMode = false
+        manual = false
+        used = []
+        wantsAnother = false
+        baseTone = []
+        baseHidden = []
+        steep = false
+        baseSteep = false
+        baseGroup = 1
+        changeSince = nil
+        worse = false
+        tick = 0
+        lastTime = nil
+        personSince = nil
+        personLast = nil
+        groupSince = nil
+        groupSize = 1
+        head = nil
+        heads = []
+        thing = nil
+        clearSteps()
+    }
+
+    /// The next reading gets the next best shot for this background.
+    func another() { wantsAnother = true }
+
+    func next(_ r: Reading) -> Advice {
+        if let t = lastTime, r.time < t || r.time - t > 5 {
+            let keep = wantsAnother
+            reset()
+            wantsAnother = keep
+        }
+        lastTime = r.time
+        tick += 1
+
+        readPeople(r)
+        let scan = Scan(luma: r.luma, hide: hiding(r))
+        if let p = r.pitch {
+            if p > 30 { steep = true }
+            if p < 22 { steep = false }
+        } else {
+            steep = false
+        }
+        updatePlan(r, scan)
+        guard let choice = locked else {
+            return Advice(score: 0, title: "", text: "Hold still", ready: false, move: .stay, plan: nil, parts: [], subject: nil)
+        }
+        if peopleMode { return guidePerson(r, scan, choice) }
+        return guideScene(r, scan, choice)
+    }
+
+    // MARK: People in the frame
+
+    /// Vision boxes a face from brow to chin and square, so it is grown to a whole head.
+    private func wholeHead(_ f: CGRect) -> CGRect {
+        if f.width <= 0 { return f }
+        if f.height / f.width >= 0.85 { return f }
+        return CGRect(x: f.minX - f.width * 0.075, y: f.minY - f.height * 0.45, width: f.width * 1.15, height: f.height * 1.55)
+    }
+
+    private func headOf(body b: CGRect) -> CGRect {
+        let w = b.width * 0.42
+        return CGRect(x: b.midX - w / 2, y: b.minY, width: w, height: min(b.height, w * 1.1))
+    }
+
+    private func readPeople(_ r: Reading) {
+        // Many faces without bodies are magazine covers or posters
+        let covers = !r.people && r.bodies.isEmpty && r.faces.count >= 4
+        var found: [CGRect] = []
+        if !covers {
+            let big = r.faces.map { $0.width }.max() ?? 0
+            for f in r.faces where f.width >= 0.05 && f.width >= big * 0.5 { found.append(wholeHead(f)) }
+            if found.isEmpty, r.people || peopleMode {
+                // Far away faces are small
+                for f in r.faces where f.width >= 0.025 && f.width >= big * 0.5 { found.append(wholeHead(f)) }
+            }
+            if found.isEmpty {
+                for b in r.bodies where b.width >= 0.10 { found.append(headOf(body: b)) }
+            }
+        }
+
+        if found.isEmpty {
+            let hold = ready || poseStart != nil ? 2.5 : 1.0
+            if head != nil && r.time - headLast > hold {
+                head = nil
+                heads = []
+            }
+            if let last = personLast, r.time - last > 0.6 { personSince = nil }
+        } else {
+            if personSince == nil { personSince = r.time }
+            personLast = r.time
+            headLast = r.time
+            heads = found
+            var main = found[0]
+            var best = -1.0
+            for h in found {
+                var value = Double(h.width)
+                if let old = head { value -= 0.5 * far(middle(h), middle(old)) }
+                if value > best || h == found[0] {
+                    best = value
+                    main = h
+                }
+            }
+            head = blend(head, main)
+        }
+
+        // The group must hold for a moment before it counts
+        if found.count >= 2 {
+            if groupSince == nil { groupSince = r.time }
+            if let s = groupSince, r.time - s >= 0.6 { groupSize = max(2, min(4, found.count)) }
+        } else if found.count == 1 {
+            groupSince = nil
+        }
+
+        var people = r.people
+        if !people {
+            if let s = personSince, r.time - s >= 0.6 { people = true }
+            if peopleMode, let last = personLast, r.time - last < 3 { people = true }
+        }
+        if people != peopleMode {
+            peopleMode = people
+            locked = nil
+            manual = false
+            used = []
+            if !people { groupSize = 1 }
+        }
+    }
+
+    private func blend(_ old: CGRect?, _ new: CGRect) -> CGRect {
+        guard let o = old, far(middle(o), middle(new)) < 0.15 else { return new }
+        return CGRect(x: (o.minX + new.minX) / 2, y: (o.minY + new.minY) / 2,
+                      width: (o.width + new.width) / 2, height: (o.height + new.height) / 2)
+    }
+
+    private func hiding(_ r: Reading) -> [CGRect] {
+        if !peopleMode && personSince == nil { return [] }
+        var out: [CGRect] = r.bodies
+        for h in heads {
+            out.append(h.insetBy(dx: -h.width * 0.15, dy: -h.height * 0.15))
+            out.append(CGRect(x: h.midX - h.width * 1.4, y: h.maxY, width: h.width * 2.8, height: max(0.01, 1 - h.maxY)))
+        }
+        return out
+    }
+
+    // MARK: Choosing the shot
+
+    private func updatePlan(_ r: Reading, _ scan: Scan) {
+        if wantsAnother, let old = locked {
+            wantsAnother = false
+            used.insert(old.plan.recipe.kind)
+            var list = choices(r, scan).filter { !used.contains($0.plan.recipe.kind) }
+            if list.isEmpty {
+                used = [old.plan.recipe.kind]
+                list = choices(r, scan).filter { !used.contains($0.plan.recipe.kind) }
+            }
+            if let pick = top(list) { lock(pick, scan, byHand: true) }
+            return
+        }
+        wantsAnother = false
+        guard let now = locked else {
+            if let pick = top(choices(r, scan)) { lock(pick, scan, byHand: false) }
+            return
+        }
+
+        // A shot picked by hand may need a new angle first, so follow the view until then
+        if manual && now.plan.recipe.kind == .fromAbove && !steep && r.pitch != nil {
+            baseTone = scan.tone
+            baseHidden = scan.toneHidden
+            changeSince = nil
+            return
+        }
+
+        var skip: CGRect?
+        if let h = now.plan.head {
+            skip = CGRect(x: h.midX - h.width * 1.4, y: h.minY, width: h.width * 2.8, height: 1 - h.minY)
+        }
+        let share = scan.change(from: baseTone, oldHidden: baseHidden, skip: skip)
+        let someone = head != nil
+        var changed = share > 0.5
+        if !manual {
+            if steep != baseSteep { changed = true }
+            if peopleMode && groupSize >= 2 && baseGroup < 2 { changed = true }
+            if !someone {
+                if share > 0.42 { changed = true }
+                if tick % 3 == 0 { worse = isWorse(now, choices(r, scan), scan, share) }
+                if worse { changed = true }
+            }
+        }
+        if changed {
+            if changeSince == nil { changeSince = r.time }
+            changeLast = r.time
+        } else if r.time - changeLast > 0.4 {
+            changeSince = nil
+        }
+        if changed, let since = changeSince, r.time - since > 1.5 {
+            used = []
+            var list = choices(r, scan)
+            // Stay with the same shot when it is about as good
+            for i in list.indices where list[i].plan.recipe.kind == now.plan.recipe.kind { list[i].fit += 0.03 }
+            if let pick = top(list) { lock(pick, scan, byHand: false) }
+        }
+    }
+
+    private func isWorse(_ now: Choice, _ list: [Choice], _ scan: Scan, _ share: Double) -> Bool {
+        guard let best = top(list) else { return false }
+        guard let same = list.first(where: { $0.plan.recipe.kind == now.plan.recipe.kind }) else { return true }
+        var fit = same.fit
+        if let h = now.plan.head { fit -= 0.35 * max(0, same.spot - scan.spot(h)) }
+        let gain = best.fit - fit
+        if gain > 0.2 { return true }
+        return share > 0.10 && gain > 0.04 && best.plan.recipe.kind != now.plan.recipe.kind
+    }
+
+    private func top(_ list: [Choice]) -> Choice? {
+        return list.max(by: { $0.fit < $1.fit })
+    }
+
+    private func lock(_ c: Choice, _ scan: Scan, byHand: Bool) {
+        locked = c
+        manual = byHand
+        baseTone = scan.tone
+        baseHidden = scan.toneHidden
+        baseSteep = steep
+        baseGroup = groupSize
+        changeSince = nil
+        worse = false
+        thing = nil
+        clearSteps()
+    }
+
+    private func clearSteps() {
+        met = []
+        poseStart = nil
+        posed = false
+        ready = false
+        badSince = nil
+    }
+
+    private func choices(_ r: Reading, _ scan: Scan) -> [Choice] {
+        return peopleMode ? peopleChoices(r, scan) : sceneChoices(r, scan)
+    }
+
+    /// Highest confidence of any label holding one of these words.
+    private func label(_ r: Reading, _ words: [String]) -> Double {
+        var best = 0.0
+        for (name, sure) in r.labels where sure > best {
+            let bits = name.lowercased().split(whereSeparator: { !$0.isLetter }).map { String($0) }
+            for bit in bits {
+                if words.contains(bit) || (bit.hasSuffix("s") && words.contains(String(bit.dropLast()))) {
+                    best = sure
+                    break
+                }
+            }
+        }
+        return unit(best)
+    }
+
+    // MARK: Shots of people
+
+    private func peopleChoices(_ r: Reading, _ scan: Scan) -> [Choice] {
+        let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let leftDark = scan.dark(CGRect(x: 0, y: 0, width: 0.5, height: 1))
+        let rightDark = scan.dark(CGRect(x: 0.5, y: 0, width: 0.5, height: 1))
+        let darkest = max(leftDark, rightDark)
+        let sideGap = unit(abs(leftDark - rightDark) / 0.4)
+        let group = groupSize
+        let depth = scan.depth
+        let roll = abs(r.roll ?? 0)
+
+        var out: [Choice] = []
+        for recipe in Recipe.all {
+            guard recipe.head != nil else { continue }
+            var kind = 0.0
+            switch recipe.kind {
+            case .halfBody:
+                kind = 0.45 + 0.40 * unit((scan.dark(whole) - 0.5) / 0.4)
+            case .wallLean:
+                kind = 0.15 + 0.80 * scan.wallForce
+                kind = max(kind, 0.15 + 0.50 * label(r, ["brick", "shutter", "wall"]))
+            case .lookAway:
+                kind = 0.30 + 0.55 * unit((darkest - 0.6) / 0.35) * (0.3 + 0.7 * sideGap)
+            case .fullBody:
+                kind = 0.30 + 0.50 * depth
+                kind += 0.15 * label(r, ["street", "road", "alley", "gate", "path", "corridor", "hallway", "plant", "tree"])
+            case .tiltedFull:
+                kind = 0.28 + 0.50 * depth + (roll >= 10 ? 0.10 : 0)
+                kind += 0.20 * label(r, ["arch", "archway", "bridge", "tunnel"])
+            case .doorway:
+                kind = scan.opening == nil ? 0.10 : 0.30 + 0.68 * scan.openingForce
+            case .fromAbove:
+                kind = steep ? 1.0 : 0.05
+            case .closeUp:
+                let soft = scan.median > 55 && scan.median < 160 ? 1.0 : 0.0
+                let plain = 1 - unit(scan.midDetail / 0.12)
+                let left = scan.mean(CGRect(x: 0, y: 0, width: 0.35, height: 1))
+                let right = scan.mean(CGRect(x: 0.65, y: 0, width: 0.35, height: 1))
+                let side = unit(abs(left - right) / (left + right + 20) * 2.5)
+                kind = 0.28 + 0.22 * soft * plain + 0.18 * side * soft
+            case .seated:
+                kind = 0.20 + 0.25 * scan.stripes
+                kind += 0.35 * label(r, ["stair", "stairs", "staircase", "step", "couch", "sofa", "bench", "bleacher"])
+                if group == 2 { kind = max(kind, 0.65) + 0.15 * scan.stripes }
+                if group >= 3 { kind = 0.98 }
+            case .pair:
+                kind = group == 2 ? 0.92 : 0.15
+            default:
+                kind = 0
+            }
+            if group >= 2 && recipe.kind != .pair && recipe.kind != .seated { kind *= 0.5 }
+            if steep && recipe.kind != .fromAbove { kind *= 0.6 }
+            out.append(place(recipe, unit(kind), scan, emptyRight: rightDark > leftDark))
+        }
+        return out
+    }
+
+    /// Slides the head box around its usual place and keeps the best background.
+    private func place(_ recipe: Recipe, _ kind: Double, _ scan: Scan, emptyRight: Bool) -> Choice {
+        let usual = recipe.head ?? CGRect(x: 0.4, y: 0.1, width: 0.2, height: 0.2)
+        let feet = recipe.feet ?? CGPoint(x: 0.5, y: 1)
+
+        if recipe.kind == .doorway, let door = scan.opening {
+            let tall = Double(door.height) * 0.85
+            let grow = min(1.6, max(0.9, tall / 0.61))
+            let w = usual.width * CGFloat(grow)
+            let h = usual.height * CGFloat(grow)
+            let low = min(0.98, door.maxY - 0.01)
+            let y = max(door.minY + 0.02, low - CGFloat(tall))
+            let box = keepIn(CGRect(x: door.midX - w / 2, y: y, width: w, height: h))
+            return make(recipe, box, CGPoint(x: door.midX - 0.02, y: low), kind, 0.9, false)
+        }
+
+        var best = usual
+        var bestFeet = feet
+        var bestValue = -10.0
+        var bestSpot = 0.0
+        var bestFlip = false
+        for flip in [false, true] {
+            var base = flip ? mirror(usual) : usual
+            var foot = flip ? CGPoint(x: 1 - feet.x, y: feet.y) : feet
+            var reach = 3
+            var favour = flip ? 0.0 : 0.02
+            if recipe.kind == .wallLean, let edge = scan.wallEdge {
+                // Stand on the dark side with the head by the wall
+                if scan.wallRight == flip { continue }
+                let x = scan.wallRight ? CGFloat(edge) - 0.05 - base.width : CGFloat(edge) + 0.05
+                foot.x += x - base.minX
+                base.origin.x = x
+                reach = 1
+            }
+            if recipe.kind == .lookAway {
+                // Leave the dark side empty
+                let onLeft = base.midX < 0.5
+                if onLeft == emptyRight { favour += 0.15 }
+            }
+            for ix in -reach...reach {
+                for iy in -2...2 {
+                    let dx = CGFloat(ix) * 0.05
+                    let dy = CGFloat(iy) * 0.03
+                    let box = keepIn(base.offsetBy(dx: dx, dy: dy))
+                    let spot = scan.spot(box)
+                    var value = spot + favour
+                    value -= 0.8 * Double(abs(dx))
+                    value -= 0.8 * Double(abs(dy))
+                    if abs(box.midX - 0.5) < 0.04 && abs(box.midY - 0.5) < 0.06 { value -= 0.1 }
+                    if value > bestValue {
+                        bestValue = value
+                        bestSpot = spot
+                        best = box
+                        bestFeet = CGPoint(x: min(0.95, max(0.05, foot.x + box.minX - base.minX)), y: foot.y)
+                        bestFlip = flip
+                    }
+                }
+            }
+        }
+        return make(recipe, best, bestFeet, kind, bestSpot, bestFlip)
+    }
+
+    private func make(_ r: Recipe, _ head: CGRect, _ feet: CGPoint, _ kind: Double, _ spot: Double, _ flip: Bool) -> Choice {
+        let turned = Recipe(kind: r.kind, title: r.title, pose: r.pose, head: r.head, feet: r.feet,
+                            lean: Recipe.angle(head: head, feet: feet), tilt: r.tilt, look: r.look)
+        let plan = Plan(recipe: turned, head: head, feet: feet, target: nil)
+        return Choice(plan: plan, fit: 0.65 * kind + 0.35 * spot, spot: spot, flipped: flip)
+    }
+
+    private func keepIn(_ b: CGRect) -> CGRect {
+        let x = min(0.97 - b.width, max(0.03, b.minX))
+        let y = min(0.97 - b.height, max(0.03, b.minY))
+        return CGRect(x: x, y: y, width: b.width, height: b.height)
+    }
+
+    // MARK: Shots of scenes
+
+    private func sceneChoices(_ r: Reading, _ scan: Scan) -> [Choice] {
+        let upper = scan.mean(CGRect(x: 0, y: 0, width: 1, height: 0.25))
+        let rest = scan.mean(CGRect(x: 0, y: 0.35, width: 1, height: 0.65))
+        let lower = scan.mean(CGRect(x: 0, y: 0.6, width: 1, height: 0.4))
+        let topLit = unit((upper / (rest + 10) - 1.2) / 1.2)
+        let topEven = 1 - unit(scan.spread(CGRect(x: 0, y: 0, width: 1, height: 0.25)) / (0.5 * (upper + 20)))
+        let clearFloor = 1 - unit(scan.floorDetail / 0.12)
+
+        var out: [Choice] = []
+        for recipe in Recipe.all where recipe.head == nil {
+            var fit = 0.0
+            switch recipe.kind {
+            case .shelves:
+                fit = 0.10 + 0.55 * label(r, ["shelf", "shelves", "bookshelf", "bookcase", "book", "magazine", "library", "bookstore", "newsstand"])
+                fit += 0.45 * scan.coverage * (0.5 + 0.5 * scan.stripes)
+            case .shopWindow:
+                fit = 0.10 + 0.45 * label(r, ["shop", "store", "storefront", "window", "plant", "florist", "flower", "market", "restaurant", "cafe"])
+                if let o = scan.opening { fit += o.width >= 0.38 ? 0.30 + 0.25 * scan.openingForce : 0.10 }
+            case .trainWindow:
+                fit = 0.10 + 0.55 * label(r, ["train", "subway", "metro", "tram", "door", "railroad"])
+                if let o = scan.opening { fit += o.width < 0.38 ? 0.30 + 0.25 * scan.openingForce : 0.10 }
+            case .sign:
+                fit = 0.10 + 0.50 * label(r, ["sign", "signage", "neon", "billboard", "logo"])
+                if let b = scan.blob, b.midY < 0.5, b.width < 0.75, b.height < 0.5 {
+                    let gap = scan.mean(b) / (lower + 10)
+                    fit += 0.38 * unit((gap - 1.2) / 1.5)
+                }
+            case .treat:
+                fit = 0.10 + 0.70 * label(r, ["dessert", "food", "cake", "ice", "icecream", "cream", "pastry", "donut", "doughnut", "cookie",
+                                              "candy", "chocolate", "drink", "bread", "crepe", "waffle", "burger", "hamburger", "fruit"])
+                if let s = largest(r.salient), s.midY > 0.6, s.width > 0.3 { fit += 0.15 }
+            case .station:
+                fit = 0.10 + 0.65 * label(r, ["station", "platform", "airport", "terminal", "escalator", "underground"])
+                fit += 0.20 * topLit * clearFloor
+            default:
+                fit = 0.42 + 0.40 * label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight"])
+                fit += 0.15 * topLit * topEven
+            }
+            out.append(aimed(recipe, fit, r, scan))
+        }
+        return out
+    }
+
+    private func largest(_ boxes: [CGRect]) -> CGRect? {
+        return boxes.max(by: { $0.width * $0.height < $1.width * $1.height })
+    }
+
+    /// What the scene is about, if it can be seen.
+    private func subject(_ kind: ShotKind, _ r: Reading, _ scan: Scan) -> CGRect? {
+        let salient = largest(r.salient)
+        switch kind {
+        case .shopWindow, .trainWindow:
+            if let o = scan.opening { return o }
+            if let b = scan.blob, b.width > 0.15, b.height > 0.2 { return b }
+            return salient
+        case .sign, .street:
+            if let b = scan.blob, b.width < 0.9 { return b }
+            return salient
+        case .treat:
+            if let s = salient { return s }
+            if let b = scan.blob, b.midY > 0.4 { return b }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    private func aimed(_ recipe: Recipe, _ fit: Double, _ r: Reading, _ scan: Scan) -> Choice {
+        var box = Recipe.box(recipe.kind)
+        var flip = false
+        if let s = subject(recipe.kind, r, scan) {
+            if recipe.kind == .street {
+                if s.width < 0.6 && s.height < 0.6 {
+                    // Put the light a third of the way in
+                    let w = max(0.12, s.width)
+                    let h = max(0.10, s.height)
+                    let x: CGFloat = s.midX < 0.5 ? 0.35 : 0.65
+                    let y: CGFloat = s.midY < 0.5 ? 0.36 : 0.62
+                    box = keepIn(CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h))
+                }
+            } else if far(middle(mirror(box)), middle(s)) + 0.02 < far(middle(box), middle(s)) {
+                box = mirror(box)
+                flip = true
+            }
+        }
+        let plan = Plan(recipe: recipe, head: nil, feet: nil, target: box)
+        return Choice(plan: plan, fit: unit(fit), spot: 0, flipped: flip)
+    }
+
+    // MARK: Guiding
+
+    private func angleChecks(_ r: Reading, _ recipe: Recipe) -> (checks: [Check], value: Double) {
+        var checks: [Check] = []
+        var value = 1.0
+        if recipe.kind == .fromAbove, let p = r.pitch {
+            checks.append(Check(id: "pitch", tight: p >= 30 && p <= 65, loose: p >= 25 && p <= 70,
+                                text: p < 45 ? "Hold it higher, point down" : "Point down a little less", move: .stay))
+            value = 1 - unit(max(30 - p, p - 65) / 30)
+        }
+        // Roll means little when the phone points at the floor
+        if let roll = r.roll, abs(r.pitch ?? 0) < 60 {
+            let a = abs(roll)
+            let lowEnd = recipe.tilt.lowerBound
+            let highEnd = recipe.tilt.upperBound
+            let off = max(0, max(lowEnd - a, a - highEnd))
+            checks.append(Check(id: "roll", tight: off <= 0.5, loose: off <= 3,
+                                text: a < lowEnd ? "Tilt the phone a little" : "Too crooked", move: .stay))
+            value = min(value, 1 - unit(off / 20))
+        }
+        return (checks, value)
+    }
+
+    private func turn(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
+        if front { return ("Move into the outline", .stay) }
+        let dx = now.x - aim.x
+        let dy = now.y - aim.y
+        if abs(dx) >= abs(dy) {
+            return dx < 0 ? ("Turn a little left", .left) : ("Turn a little right", .right)
+        }
+        return dy < 0 ? ("Tilt up", .up) : ("Tilt down", .down)
+    }
+
+    /// Share of bright cells right beside and above the head, in the untouched frame.
+    private func glare(_ h: CGRect, _ r: Reading, _ scan: Scan) -> Double {
+        if r.luma.count != Scan.cols * Scan.rows { return 0 }
+        let ring = CGRect(x: h.minX - h.width * 0.35, y: h.minY - h.height * 0.35,
+                          width: h.width * 1.7, height: h.height * 1.15)
+        let b = Scan.cells(ring)
+        var used = 0.0
+        var lit = 0.0
+        for row in b.r0..<b.r1 {
+            for col in b.c0..<b.c1 {
+                let p = CGPoint(x: (Double(col) + 0.5) / Double(Scan.cols), y: (Double(row) + 0.5) / Double(Scan.rows))
+                if h.contains(p) || heads.contains(where: { $0.contains(p) }) { continue }
+                used += 1
+                if r.luma[row * Scan.cols + col] > scan.cut { lit += 1 }
+            }
+        }
+        return used > 0 ? lit / used : 0
+    }
+
+    private func guidePerson(_ r: Reading, _ scan: Scan, _ choice: Choice) -> Advice {
+        let plan = choice.plan
+        let goal = plan.head ?? CGRect(x: 0.4, y: 0.1, width: 0.2, height: 0.2)
+        let angle = angleChecks(r, plan.recipe)
+        let background = unit(0.25 + 0.75 * choice.spot)
+
+        guard let h = head else {
+            let parts = [Part(name: "Head spot", value: 0), Part(name: "Size", value: 0),
+                         Part(name: "Background", value: background), Part(name: "Angle", value: angle.value)]
+            let step = Check(id: "person", tight: false, loose: false,
+                             text: r.front ? "Move into the outline" : "Stand here, in the outline", move: .stay)
+            return finish([step], parts, [35, 20, 25, 20], plan, nil, r.time)
+        }
+
+        var now = middle(h)
+        var aim = middle(goal)
+        var size = (Double(h.width / goal.width) + Double(h.height / goal.height)) / 2
+        if heads.count >= 2 {
+            // Frame the group: its middle for the place, one average head for the size
+            var all = heads[0]
+            var sum = 0.0
+            for one in heads {
+                all = all.union(one)
+                sum += (Double(one.width / goal.width) + Double(one.height / goal.height)) / 2
+            }
+            now = middle(all)
+            size = sum / Double(heads.count)
+            if plan.recipe.kind == .pair {
+                aim.x += choice.flipped ? 0.11 : -0.11
+                aim.y += 0.10
+            } else if plan.recipe.kind == .seated {
+                aim.x = min(0.58, max(0.42, aim.x))
+            }
+        }
+
+        var checks: [Check] = []
+        checks.append(Check(id: "size", tight: size >= 0.78 && size <= 1.28, loose: size >= 0.68 && size <= 1.45,
+                            text: size < 1 ? "Step closer" : "Step back", move: .stay))
+        let dx = Double(abs(now.x - aim.x))
+        let dy = Double(abs(now.y - aim.y))
+        let extra = plan.recipe.kind == .closeUp || heads.count >= 2 ? 0.03 : 0.0
+        let go = turn(now, aim, front: r.front)
+        checks.append(Check(id: "place", tight: dx <= 0.06 + extra && dy <= 0.07 + extra,
+                            loose: dx <= 0.10 + extra && dy <= 0.11 + extra, text: go.text, move: go.move))
+        var behind = 0.0
+        if plan.recipe.kind != .doorway {
+            behind = glare(h, r, scan)
+            checks.append(Check(id: "light", tight: behind <= 0.15, loose: behind <= 0.28,
+                                text: "Light behind the head. Shift over", move: .stay))
+        }
+        checks += angle.checks
+        checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
+
+        let spotValue = 1 - unit(max(0, far(now, aim) - 0.03) / 0.40)
+        let ratio = max(0.05, size)
+        let sizeValue = 1 - unit((max(ratio, 1 / ratio) - 1.1) / 1.4)
+        let parts = [Part(name: "Head spot", value: spotValue), Part(name: "Size", value: sizeValue),
+                     Part(name: "Background", value: unit(background - 1.5 * behind)), Part(name: "Angle", value: angle.value)]
+        return finish(checks, parts, [35, 20, 25, 20], plan, now, r.time)
+    }
+
+    private func guideScene(_ r: Reading, _ scan: Scan, _ choice: Choice) -> Advice {
+        let plan = choice.plan
+        let kind = plan.recipe.kind
+        let goal = plan.target ?? Recipe.box(kind)
+        let angle = angleChecks(r, plan.recipe)
+
+        if let s = subject(kind, r, scan) {
+            thing = blend(thing, s)
+            thingLast = r.time
+        } else if r.time - thingLast > 0.8 {
+            thing = nil
+        }
+
+        var checks: [Check] = []
+        let gap = scan.high - scan.low
+        var light = unit(gap / 110)
+        let tooDark = scan.high < 60
+        let flat = gap < 25
+        checks.append(Check(id: "dark", tight: !tooDark, loose: scan.high >= 50, text: "Too dark. Find a light", move: .stay))
+        checks.append(Check(id: "flat", tight: !flat, loose: gap >= 18, text: "Find a lamp or a sign", move: .stay))
+        let burnt = scan.low > 200
+        checks.append(Check(id: "burnt", tight: !burnt, loose: !burnt, text: "Too bright. Find shade", move: .stay))
+        if tooDark || burnt { light = min(light, 0.2) }
+
+        var subjectValue = 0.8
+        var now: CGPoint?
+        if kind == .shelves {
+            checks.append(Check(id: "fill", tight: scan.coverage >= 0.55, loose: scan.coverage >= 0.45, text: "Step closer", move: .stay))
+            subjectValue = unit(scan.coverage / 0.7)
+        } else if kind == .shopWindow || kind == .trainWindow || kind == .sign || kind == .treat {
+            if let t = thing {
+                let size = Double(max(t.width / goal.width, t.height / goal.height))
+                checks.append(Check(id: "size", tight: size >= 0.7 && size <= 1.35, loose: size >= 0.6 && size <= 1.5,
+                                    text: size < 1 ? "Step closer" : "Step back", move: .stay))
+                now = middle(t)
+                let ratio = max(0.05, size)
+                let sizeOff = unit((max(ratio, 1 / ratio) - 1.2) / 2)
+                subjectValue = (1 - unit(max(0, far(middle(t), middle(goal)) - 0.04) / 0.45)) * (1 - 0.5 * sizeOff)
+            } else {
+                var words = "Put the window in the box"
+                if kind == .sign { words = "Put the sign in the box" }
+                if kind == .treat { words = "Put the treat in the box" }
+                checks.append(Check(id: "find", tight: false, loose: false, text: words, move: .stay))
+                subjectValue = 0.2
+            }
+        } else if kind == .street, let t = thing, t.width < 0.6, t.height < 0.6, goal.width < 0.7 {
+            now = middle(t)
+            subjectValue = 1 - unit(max(0, far(middle(t), middle(goal)) - 0.06) / 0.5)
+        }
+        if let n = now {
+            let aim = middle(goal)
+            let off = max(Double(abs(n.x - aim.x)), Double(abs(n.y - aim.y)))
+            let room = kind == .street ? 0.12 : 0.09
+            let go = turn(n, aim, front: false)
+            checks.append(Check(id: "place", tight: off <= room, loose: off <= room + 0.05, text: go.text, move: go.move))
+        }
+        checks += angle.checks
+        checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
+
+        let parts = [Part(name: "Subject", value: subjectValue), Part(name: "Light", value: light),
+                     Part(name: "Angle", value: angle.value), Part(name: "Steady", value: 1 - unit(r.shake))]
+        return finish(checks, parts, [40, 25, 20, 15], plan, now, r.time)
+    }
+
+    /// Finds the first step not met, then shows the pose line, then turns ready.
+    private func finish(_ checks: [Check], _ parts: [Part], _ weights: [Double], _ plan: Plan,
+                        _ subject: CGPoint?, _ time: Double) -> Advice {
+        var fail: Check?
+        for c in checks {
+            let ok = met.contains(c.id) ? c.loose : c.tight
+            if ok {
+                met.insert(c.id)
+            } else {
+                met.remove(c.id)
+                if fail == nil { fail = c }
+            }
+        }
+
+        var text = plan.recipe.pose
+        var move = Move.stay
+        if let f = fail {
+            text = f.text
+            move = f.move
+            if ready {
+                // One bad frame does not end a good shot
+                if badSince == nil { badSince = time }
+                if let b = badSince, time - b >= 0.5 { ready = false }
+            }
+            if !ready {
+                badSince = nil
+                poseStart = nil
+            }
+        } else {
+            badSince = nil
+            if !ready {
+                if poseStart == nil { poseStart = time }
+                let wait = posed ? 0.3 : 1.5
+                if let p = poseStart, time - p >= wait {
+                    posed = true
+                    ready = true
+                    poseStart = nil
+                }
+            }
+        }
+
+        var total = 0.0
+        for i in 0..<min(parts.count, weights.count) { total += parts[i].value * weights[i] }
+        let whole = Int(unit(total / 100) * 100 + 0.5)
+        if ready {
+            return Advice(score: max(85, whole), title: "This is the shot", text: "Take it now", ready: true, move: .stay,
+                          plan: plan, parts: parts, subject: subject)
+        }
+        return Advice(score: min(84, whole), title: plan.recipe.title, text: text, ready: false, move: move,
+                      plan: plan, parts: parts, subject: subject)
+    }
+}

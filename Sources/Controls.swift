@@ -15,7 +15,6 @@ final class ScoreCard: UIView {
         super.init(frame: frame)
         layer.cornerRadius = 22
         clipsToBounds = true
-        isUserInteractionEnabled = false
         fill.backgroundColor = .white
         fill.alpha = 0
         let circle = UIBezierPath(arcCenter: CGPoint(x: 36, y: 34), radius: 21, startAngle: -.pi / 2, endAngle: .pi * 1.5, clockwise: true)
@@ -66,7 +65,7 @@ final class ScoreCard: UIView {
         score >= 85 ? "Great" : score >= 70 ? "Good" : score >= 45 ? "Okay" : "Keep looking"
     }
 
-    func show(score: Int?, title t: String, detail d: String, move: Move, ready: Bool) {
+    func show(score: Int?, title t: String, detail d: String, move: Move, ready: Bool, swap: Bool = false) {
         let ink: UIColor = ready ? .black : .white
         number.text = score.map(String.init)
         track.isHidden = score == nil
@@ -82,9 +81,10 @@ final class ScoreCard: UIView {
         arc.strokeColor = ink.cgColor
         arc.strokeEnd = CGFloat(min(100, max(0, score ?? 0))) / 100
         let names: [Move: String] = [.left: "arrow.left", .right: "arrow.right", .up: "arrow.up", .down: "arrow.down"]
-        arrow.image = names[move].flatMap { UIImage(systemName: $0) }
+        arrow.image = (names[move] ?? (swap ? "arrow.2.circlepath" : nil)).flatMap { UIImage(systemName: $0) }
         let solid: CGFloat = ready ? 1 : 0
         if fill.alpha != solid { UIView.animate(withDuration: 0.2) { self.fill.alpha = solid } }
+        accessibilityHint = swap ? "Double tap for another shot idea" : nil
         accessibilityLabel = (score.map { "Score \($0). " } ?? "") + "\(t). \(d)"
     }
 }
