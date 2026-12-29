@@ -35,6 +35,7 @@ final class Camera: NSObject {
     private var visionBusy = false
     private var face: CGPoint?
     private var interest: CGPoint?
+    private var style: Double?
     private var smoothScore = 0.0
     private var lastTarget: CGPoint?
 
@@ -183,6 +184,7 @@ final class Camera: NSObject {
             self.front = isFront
             self.face = nil
             self.interest = nil
+            self.style = nil
             self.lastTarget = nil
         }
         return true
@@ -220,6 +222,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             var a = Coach.judge(luma: Camera.luma(buffer), face: face, interest: interest,
                                 front: front, last: lastTarget)
             lastTarget = face == nil ? a.target : nil
+            if let s = style { a = Coach.blend(a, style: s) }
             smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
             a.score = Int(smoothScore.rounded())
             a.score = a.ready ? max(85, a.score) : min(84, a.score)
@@ -268,7 +271,10 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let faces = VNDetectFaceRectanglesRequest()
             let saliency = VNGenerateAttentionBasedSaliencyImageRequest()
             let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
-            try? handler.perform([faces, saliency])
+            let print = Taste.request()
+            let learned = Taste.shared.count >= Taste.needed
+            try? handler.perform(learned ? [faces, saliency, print] : [faces, saliency])
+            let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             // Vision counts from the bottom left, so flip y.
             let f = faces.results?
                 .filter { $0.boundingBox.width > 0.08 }
@@ -281,6 +287,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             self.videoQueue.async {
                 self.face = f
                 self.interest = s
+                if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 self.visionBusy = false
             }
         }

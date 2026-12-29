@@ -161,4 +161,21 @@ enum Coach {
         if v > c { return (d - v) / (d - c) }
         return 1
     }
+
+    /// Mixes in how much the view looks like the user's saved photos.
+    static func blend(_ a: Advice, style: Double) -> Advice {
+        var b = a
+        let mixed = 0.7 * Double(a.score) + 30 * style
+        if a.ready {
+            if style >= 0.6 { b.text = "Matches your style" }
+            b.ready = mixed >= 72
+            if !b.ready { b.text = "Good light. Find a view more like your saves" }
+        } else if a.move == .stay && a.score >= 74 && style >= 0.75 {
+            b.ready = true
+            b.text = "Matches your style"
+        }
+        let whole = Int(mixed.rounded())
+        b.score = b.ready ? min(100, max(85, whole)) : min(84, whole)
+        return b
+    }
 }

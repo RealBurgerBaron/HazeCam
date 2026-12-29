@@ -66,6 +66,7 @@ final class CameraViewController: UIViewController {
         camera.start()
         #if targetEnvironment(simulator)
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
+        if act == "teach" || act == "taste" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.teach() } }
         if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
         if act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.openLast() } }
@@ -84,6 +85,7 @@ final class CameraViewController: UIViewController {
         dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
         let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, hazeButton,
+                                                   icon("heart", "Teach it your style", #selector(teach)),
                                                    icon("photo.on.rectangle", "Add haze to a saved photo", #selector(pick))])
         tools.distribution = .equalSpacing
 
@@ -292,6 +294,11 @@ final class CameraViewController: UIViewController {
     @objc private func openLast() {
         guard let l = last, presentedViewController == nil else { return }
         present(ResultViewController(shot: l), animated: true)
+    }
+
+    @objc private func teach() {
+        guard presentedViewController == nil else { return }
+        present(TeachViewController(), animated: true)
     }
 
     @objc private func pick() {

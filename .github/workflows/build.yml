@@ -29,7 +29,7 @@ jobs:
           mkdir -p out
           zip -qry out/HazeCam.ipa Payload
           make_app iphonesimulator arm64-apple-ios14.0-simulator Sim
-          cp Test/demo.jpg Sim/HazeCam.app/
+          cp Test/*.jpg Sim/HazeCam.app/
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
           codesign --force --sign - Sim/HazeCam.app
       - uses: actions/upload-artifact@v4
@@ -52,7 +52,7 @@ jobs:
             xcrun simctl spawn "$D" log show --last 3m --predicate 'process == "HazeCam"' 2>/dev/null | grep -iE "error|exception|crash|Unable to simul" | head -20 > "out/log.txt" || true
             ls ~/Library/Logs/DiagnosticReports | grep Haze >> out/log.txt || true
             xcrun simctl shutdown "$D"; }
-          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9
+          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9 teach:0.5:0.2:teach:4 taste:0.5:0.2:taste:25
           shots tall "iPhone 16" tall:0.5:0.2::9
           for f in out/*.png; do sips -Z 1000 "$f" >/dev/null; done
       - name: Keep results in the builds branch
