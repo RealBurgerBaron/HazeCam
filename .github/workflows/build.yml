@@ -17,14 +17,17 @@ jobs:
           mkdir -p "$APP"
           xcodebuild -version
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos swiftc -sdk "$SDK" -target arm64-apple-ios15.0 \
+          xcrun --sdk iphoneos swiftc -sdk "$SDK" -target arm64-apple-ios13.0 \
             -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam \
             Sources/*.swift -o "$APP/HazeCam"
           cp Resources/* "$APP/"
+          xcrun ibtool --compile "$APP/Launch.storyboardc" --minimum-deployment-target 13.0 --target-device iphone Launch.storyboard
+          test -d "$APP/Launch.storyboardc"
           plutil -lint "$APP/Info.plist"
           plutil -convert binary1 "$APP/Info.plist"
           printf 'APPL????' > "$APP/PkgInfo"
           codesign --force --sign - "$APP"
+          xcrun otool -L "$APP/HazeCam"
           zip -qry HazeCam.ipa Payload
       - uses: actions/upload-artifact@v4
         with:

@@ -1,6 +1,5 @@
 import UIKit
 import Photos
-import PhotosUI
 import CoreImage
 
 final class CameraViewController: UIViewController {
@@ -99,7 +98,7 @@ final class CameraViewController: UIViewController {
         shutter.widthAnchor.constraint(equalToConstant: 68).isActive = true
         shutter.heightAnchor.constraint(equalToConstant: 68).isActive = true
         let open = icon("photo.on.rectangle", "Add haze to a saved photo", #selector(pick))
-        let flip = icon("arrow.triangle.2.circlepath.camera", "Switch camera", #selector(flipCamera))
+        let flip = icon("camera.rotate", "Switch camera", #selector(flipCamera))
         let bottom = UIStackView(arrangedSubviews: [open, shutter, flip])
         bottom.distribution = .equalCentering
         bottom.alignment = .center
@@ -216,10 +215,8 @@ final class CameraViewController: UIViewController {
     }
 
     @objc private func pick() {
-        var c = PHPickerConfiguration()
-        c.filter = .images
-        c.selectionLimit = 1
-        let p = PHPickerViewController(configuration: c)
+        let p = UIImagePickerController()
+        p.sourceType = .photoLibrary
         p.delegate = self
         present(p, animated: true)
     }
@@ -235,6 +232,14 @@ final class CameraViewController: UIViewController {
         DispatchQueue.main.async {
             self.busy = false
             self.say(message)
+        }
+    }
+
+    private static func askToSave(_ done: @escaping (Bool) -> Void) {
+        if #available(iOS 14, *) {
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { done($0 == .authorized || $0 == .limited) }
+        } else {
+            PHPhotoLibrary.requestAuthorization { done($0 == .authorized) }
         }
     }
 
@@ -261,8 +266,8 @@ final class CameraViewController: UIViewController {
                     self.finish("The photo could not be processed")
                     return
                 }
-                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-                    guard status == .authorized || status == .limited else {
+                CameraViewController.askToSave { allowed in
+                    guard allowed else {
                         self.finish("Allow Photos access in Settings to save")
                         return
                     }
@@ -328,14 +333,23 @@ extension CameraViewController: CameraDelegate {
     }
 }
 
-extension CameraViewController: PHPickerViewControllerDelegate {
-    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+extension CameraViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    func imagePickerController(_ picker: UIImagePickerController,
+                               didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
         picker.dismiss(animated: true)
-        guard let item = results.first?.itemProvider else { return }
+        let url = info[.imageURL] as? URL
+        let image = info[.originalImage] as? UIImage
         busy = true
         say("Adding haze")
-        item.loadDataRepresentation(forTypeIdentifier: "public.image") { data, _ in
+        work.async {
+            var data: Data?
+            if let u = url { data = try? Data(contentsOf: u) }
+            if data == nil { data = image?.jpegData(compressionQuality: 0.95) }
             if let d = data { self.develop(d) } else { self.finish("That photo could not be opened") }
         }
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true)
     }
 }

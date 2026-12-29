@@ -1,6 +1,6 @@
 # Haze Cam
 
-An iPhone camera (iOS 15 or later) that scores your view, tells you how to move, and adds a soft hazy glow.
+An iPhone camera (iOS 13 or later) that scores your view, tells you how to move, and adds a soft hazy glow.
 
 ## 1. Build it on GitHub
 
