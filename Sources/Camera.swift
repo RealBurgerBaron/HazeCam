@@ -29,6 +29,7 @@ final class Camera: NSObject {
     private var configured = false
     private var bias: Float = 0
     private var wantsFlash = false
+    private var flashAlways = false
 
     // Video queue only
     private let director = Director()
@@ -39,6 +40,7 @@ final class Camera: NSObject {
     private var lastFaces = 0.0
     private var lastScene = 0.0
     private var visionBusy = false
+    private var generation = 0
     private var faces: [CGRect] = []
     private var bodies: [CGRect] = []
     private var salient: [CGRect] = []
@@ -96,10 +98,11 @@ final class Camera: NSObject {
         sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
-    /// Turns the flash on or off for the next photos.
-    func setFlash(_ on: Bool) {
+    /// Flash for the next photos. Without `always` it fires only when it is dark.
+    func setFlash(_ on: Bool, always: Bool) {
         sessionQueue.async {
             self.wantsFlash = on
+            self.flashAlways = always
             guard let d = self.input?.device else { return }
             self.applyFlashBias(d)
         }
@@ -108,8 +111,8 @@ final class Camera: NSObject {
 
     /// Keeps the background dark behind a flash-lit person.
     private func applyFlashBias(_ d: AVCaptureDevice) {
-        guard wantsFlash, (try? d.lockForConfiguration()) != nil else { return }
-        bias = max(d.minExposureTargetBias, -0.7)
+        guard (try? d.lockForConfiguration()) != nil else { return }
+        bias = wantsFlash ? max(d.minExposureTargetBias, -0.7) : 0
         d.setExposureTargetBias(bias, completionHandler: nil)
         d.unlockForConfiguration()
     }
@@ -177,7 +180,8 @@ final class Camera: NSObject {
             } else {
                 s = AVCapturePhotoSettings()
             }
-            s.flashMode = self.wantsFlash && self.still.supportedFlashModes.contains(.on) ? .on : .off
+            let flash: AVCaptureDevice.FlashMode = !self.wantsFlash ? .off : self.flashAlways ? .on : .auto
+            s.flashMode = self.still.supportedFlashModes.contains(flash) ? flash : .off
             self.still.capturePhoto(with: s, delegate: self)
         }
     }
@@ -230,6 +234,7 @@ final class Camera: NSObject {
         let isFront = position == .front
         videoQueue.async {
             self.front = isFront
+            self.generation += 1
             self.faces = []
             self.bodies = []
             self.salient = []
@@ -265,7 +270,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         let now = CACurrentMediaTime()
         if !visionBusy {
-            if now - lastScene > 1.6 {
+            if now - lastScene > (people ? 4 : 1.6) {
                 lastScene = now
                 lastFaces = now
                 look(at: buffer, deep: true)
@@ -289,7 +294,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             if let m = motion.deviceMotion {
                 let g = m.gravity
                 if hypot(g.x, g.y) > 0.35 { r.roll = atan2(g.x, -g.y) * 180 / .pi }
-                r.pitch = asin(max(-1, min(1, -g.z))) * 180 / .pi
+                r.pitch = asin(max(-1, min(1, -g.z))) * (front ? -180 : 180) / .pi
                 let w = m.rotationRate
                 let speed = (w.x * w.x + w.y * w.y + w.z * w.z).squareRoot()
                 shake = shake * 0.6 + min(1, speed / 1.2) * 0.4
@@ -351,6 +356,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Finds people often, and studies the place less often because it is slower.
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
+        let g = generation
         let wantsBodies = people
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
@@ -367,11 +373,13 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             }
             try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:]).perform(requests)
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
-            let bodies = Camera.boxes(body.results)
+            let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
             let labels = Scene.labels(from: scene)
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
+                self.visionBusy = false
+                guard g == self.generation else { return }
                 self.faces = faces
                 self.bodies = bodies
                 if deep {
@@ -379,7 +387,6 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                     self.labels = labels
                     if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }
-                self.visionBusy = false
             }
         }
     }

@@ -1262,7 +1262,8 @@ final class Director {
             let dx = Double(abs(n.x - aim.x))
             let dy = Double(abs(n.y - aim.y))
             let room = kind == .street ? 0.12 : 0.09
-            let across = turn(n, aim, front: false)
+            let seen = r.front ? CGPoint(x: 2 * aim.x - n.x, y: n.y) : n
+            let across = turn(seen, aim, front: false)
             let along = turnUp(n, aim, front: false)
             checks.append(Check(id: "across", tight: dx <= room, loose: dx <= room + 0.05, text: across.text, move: across.move))
             checks.append(Check(id: "along", tight: dy <= room, loose: dy <= room + 0.05, text: along.text, move: along.move))

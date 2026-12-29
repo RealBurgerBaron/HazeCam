@@ -31,7 +31,7 @@ final class CameraViewController: UIViewController {
     /// Look in use. When `autoLook` is on, the camera picks it.
     private var picked = 0
     private var autoLook = true
-    private var flashOn = false
+    private var flashState = 0  // 0 off, 1 only when dark, 2 always
     private var people = false
     private var wantedLook = -1
     private var auto = false
@@ -281,9 +281,10 @@ final class CameraViewController: UIViewController {
         lock.lock()
         sharedLook = next
         lock.unlock()
-        if next.flash != flashOn {
-            flashOn = next.flash
-            camera.setFlash(flashOn)
+        let flash = !next.flash ? 0 : autoLook ? 1 : 2
+        if flash != flashState {
+            flashState = flash
+            camera.setFlash(flash > 0, always: flash == 2)
         }
         let d = UserDefaults.standard
         d.set(picked, forKey: "look")
@@ -463,7 +464,9 @@ final class CameraViewController: UIViewController {
 
     /// In Auto, uses the look that suits the chosen shot once it is asked for twice.
     private func follow(_ name: String?) {
-        guard autoLook, let n = name, let i = Look.all.firstIndex(where: { $0.name == n }) else { return }
+        guard autoLook, let n = name, let j = Look.all.firstIndex(where: { $0.name == n }) else { return }
+        // The flash is only for photos of people that were asked for
+        let i = Look.all[j].flash && !people ? 0 : j
         defer { wantedLook = i }
         guard i == wantedLook, i != picked else { return }
         picked = i
