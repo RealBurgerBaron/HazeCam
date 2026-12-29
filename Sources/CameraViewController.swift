@@ -20,8 +20,7 @@ final class CameraViewController: UIViewController {
     private var turning: [UIView] = []  // Icons that follow the phone when it is on its side
     private var side = 0
     private let voice = Voice()
-    private var dateButton = UIButton()
-    private var hazeButton = UIButton()
+    private var moreButton = UIButton()
     private var lookButtons: [UIButton] = []
     private let lookScroll = UIScrollView()
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
@@ -92,6 +91,7 @@ final class CameraViewController: UIViewController {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.outfits() }
         }
         if act == "flash" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.autoLook = false; self.picked = 5; self.refresh() } }
+        if act == "more" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.more() } }
         if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
         if act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.openLast() } }
@@ -117,14 +117,10 @@ final class CameraViewController: UIViewController {
             modeButtons.append(b)
         }
         let modes = UIStackView(arrangedSubviews: modeButtons)
-        modes.spacing = 14
-        dateButton = icon("calendar", "Date on photo", #selector(toggleDate))
-        hazeButton = icon("slider.horizontal.3", "Filter strength", #selector(toggleSlider))
-        let tools = UIStackView(arrangedSubviews: [modes, hazeButton,
-                                                   icon("heart", "Learn my style", #selector(teach)),
-                                                   icon("bag", "Outfits", #selector(outfits)),
-                                                   icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
-        turning = Array(tools.arrangedSubviews.dropFirst())
+        modes.spacing = 22
+        moreButton = icon("ellipsis", "More", #selector(more))
+        let tools = UIStackView(arrangedSubviews: [modes, UIStackView(arrangedSubviews: [autoButton, moreButton])])
+        turning = [autoButton, moreButton]
         tools.distribution = .equalSpacing
 
         box.clipsToBounds = true
@@ -143,10 +139,6 @@ final class CameraViewController: UIViewController {
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
-        for b in [autoButton, dateButton] {
-            b.translatesAutoresizingMaskIntoConstraints = false
-            sliderBox.contentView.addSubview(b)
-        }
         card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(another)))
         let name = UILabel()
         name.text = "Strength"
@@ -234,11 +226,7 @@ final class CameraViewController: UIViewController {
             sliderBox.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
             sliderBox.heightAnchor.constraint(equalToConstant: 48),
             slider.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 14),
-            slider.trailingAnchor.constraint(equalTo: autoButton.leadingAnchor, constant: -6),
-            autoButton.trailingAnchor.constraint(equalTo: dateButton.leadingAnchor),
-            autoButton.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
-            dateButton.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -8),
-            dateButton.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
+            slider.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -18),
             slider.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             looks.topAnchor.constraint(equalTo: box.bottomAnchor, constant: 2),
             looks.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -305,13 +293,13 @@ final class CameraViewController: UIViewController {
             b.setTitleColor(on ? Theme.accent : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
-        for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
+        for (b, on) in [(autoButton, auto)] {
             b.tintColor = on ? Theme.accent : .white
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for b in modeButtons {
             let on = b.tag == mode.rawValue
-            b.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+            b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
             b.setTitleColor(on ? .white : Theme.quiet, for: .normal)
             b.alpha = on ? 1 : 0.75
             b.accessibilityTraits = on ? [.button, .selected] : .button
@@ -352,6 +340,22 @@ final class CameraViewController: UIViewController {
             let n = Look.all[picked].name
             say(n, Look.about(n))
         }
+    }
+
+    /// Everything that is not needed for a shot, in words.
+    @objc private func more() {
+        guard presentedViewController == nil else { return }
+        let m = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        m.overrideUserInterfaceStyle = .dark
+        m.view.tintColor = .white
+        m.addAction(UIAlertAction(title: "Edit a photo", style: .default) { _ in self.pick() })
+        m.addAction(UIAlertAction(title: "Outfit ideas", style: .default) { _ in self.outfits() })
+        m.addAction(UIAlertAction(title: "Filter strength", style: .default) { _ in self.toggleSlider() })
+        m.addAction(UIAlertAction(title: dated ? "Date on photo: on" : "Date on photo: off", style: .default) { _ in self.toggleDate() })
+        m.addAction(UIAlertAction(title: "Learn my style", style: .default) { _ in self.teach() })
+        m.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        m.popoverPresentationController?.sourceView = moreButton
+        present(m, animated: true)
     }
 
     @objc private func toggleSlider() {
@@ -395,6 +399,10 @@ final class CameraViewController: UIViewController {
     @objc private func flipCamera() { camera.flip() }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
+        if !sliderBox.isHidden {
+            toggleSlider()
+            return
+        }
         let p = g.location(in: box)
         guard box.bounds.width > 0 else { return }
         camera.focus(at: CGPoint(x: p.x / box.bounds.width, y: p.y / box.bounds.height))
