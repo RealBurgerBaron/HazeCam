@@ -28,66 +28,66 @@ enum Coach {
         let low = sorted[n / 20]
         let high = sorted[min(n - 1, n * 99 / 100)]
         let hot = Double(luma.filter { $0 > 225 }.count) / Double(n)
-
-        // Brightest area
-        var sx = 0.0, sy = 0.0, sw = 0.0
-        let cut = max(170, high * 0.9)
-        for y in 0..<rows {
-            for x in 0..<cols {
-                let v = luma[y * cols + x]
-                if v >= cut {
-                    let k = v - cut + 1
-                    sx += k * (Double(x) + 0.5) / Double(cols)
-                    sy += k * (Double(y) + 0.5) / Double(rows)
-                    sw += k
-                }
-            }
-        }
-        let light: CGPoint? = sw > 0 ? CGPoint(x: sx / sw, y: sy / sw) : nil
+        let clipped = Double(luma.filter { $0 > 245 }.count) / Double(n)
+        // A light that stands far above the middle tone counts even in a dim exposure
+        let glow = high > 170 && high > 2.2 * median
 
         var subject: CGPoint?
         var target: CGPoint?
+        var dist = 0.7  // subject centre to target
+        var gap = 0.3   // the same, less the size of the light
         if let f = face {
+            let t = CGPoint(x: min(0.62, max(0.38, f.x)), y: 0.42)
             subject = f
-            target = CGPoint(x: min(0.62, max(0.38, f.x)), y: 0.42)
-        } else if let p = interest ?? light {
-            subject = p
-            // Stick with the last ring unless the subject clearly crosses the middle
-            let cx: CGFloat = last.map { $0.x < 0.5 ? 0.58 : 0.42 } ?? 0.5
-            let cy: CGFloat = last.map { $0.y < 0.5 ? 0.58 : 0.42 } ?? 0.5
-            let third: CGFloat = 1.0 / 3
-            let twoThirds: CGFloat = 2.0 / 3
-            let tx: CGFloat = p.x < cx ? third : twoThirds
-            let ty: CGFloat = p.y < cy ? third : twoThirds
-            target = CGPoint(x: tx, y: ty)
-        }
-        var gap = 0.3
-        if let s = subject, let t = target {
-            gap = Double(hypot(s.x - t.x, s.y - t.y))
+            target = t
+            dist = Double(hypot(f.x - t.x, f.y - t.y))
+            gap = dist
+        } else {
+            var found = [Light]()
+            found = lights(luma, cut: max(170, high * 0.9))
+            if found.isEmpty, let p = interest { found = [Light(center: p, weight: 1, radius: 0)] }
+            let top = found.map { $0.weight }.max() ?? 0
+            // Of the strong lights, follow the one already nearest a good spot
+            for l in found where l.weight >= top * 0.25 {
+                let t = aim(l.center, last: last)
+                let d = Double(hypot(l.center.x - t.x, l.center.y - t.y))
+                let g = max(0, d - l.radius)
+                if subject == nil || g < gap {
+                    subject = l.center
+                    target = t
+                    dist = d
+                    gap = g
+                }
+            }
         }
 
-        let lightPart = band(hot, 0.0, 0.004, 0.14, 0.40)
-        let moodPart = band(median, 8, 30, 130, 190)
-        let rangePart = min(1, max(0, (high - low - 70) / 100))
-        let framePart = min(1, max(0, 1 - (gap - 0.09) / 0.22))
-        var total: Double = 35 * lightPart
-        total += 25 * moodPart
+        var lightPart = band(hot, 0.001, 0.012, 0.08, 0.35)
+        if glow && hot < 0.012 { lightPart = max(lightPart, 0.75) }
+        let moodPart = band(median, 8, 35, 105, 190)
+        let rangePart = min(1, max(0, (high - low - 70) / 130))
+        let framePart = max(0, 1 - dist / 0.7)
+        var total: Double = 30 * lightPart
+        total += 30 * moodPart
         total += 15 * rangePart
         total += 25 * framePart
-        let score = Int(total.rounded())
 
         var text = "Take it now"
         var ready = false
         var move = Move.stay
         if median < 12 && high < 170 {
             text = "Too dark. Find a light"
-        } else if hot < 0.0015 {
+            total *= 0.5
+        } else if hot < 0.006 && !glow {
             text = "Find a lamp or a sign"
+            total *= 0.6
         } else if median > 165 {
             text = "Too bright. Find shade"
-        } else if hot > 0.30 {
-            text = "Too much white. Step back"
-        } else if gap > 0.13, let s = subject, let t = target {
+            total *= 0.6
+        } else if hot > 0.30 || clipped > 0.08 {
+            text = "Too much light. Step back"
+            total *= 0.6
+        } else if gap > 0.14, let s = subject, let t = target {
+            total -= 40 * gap
             if front || face != nil {
                 text = "Move the dot into the circle"
             } else if abs(s.x - t.x) > abs(s.y - t.y) {
@@ -97,12 +97,61 @@ enum Coach {
                 move = s.y < t.y ? .up : .down
                 text = s.y < t.y ? "Tilt up" : "Tilt down"
             }
-        } else if score >= 72 {
+        } else if total >= 78 {
             ready = true
         } else {
-            text = "Get more dark around the light"
+            text = "Find a darker background"
         }
-        return Advice(score: score, text: text, ready: ready, move: move, subject: subject, target: target, median: median)
+        // 85 and up is kept for frames that are ready
+        let whole = Int(max(0, total).rounded())
+        let score = ready ? max(85, whole) : min(84, whole)
+        // The circle only helps when framing is the thing to fix
+        let aiming = ready || move != .stay || (face != nil && gap > 0.14)
+        return Advice(score: score, text: text, ready: ready, move: move,
+                      subject: aiming ? subject : nil, target: aiming ? target : nil, median: median)
+    }
+
+    private struct Light {
+        var center: CGPoint
+        var weight: Double
+        var radius: Double
+    }
+
+    /// Nearest thirds point. Sticks with the last one unless the subject clearly crosses the middle.
+    private static func aim(_ p: CGPoint, last: CGPoint?) -> CGPoint {
+        let cx: CGFloat = last.map { $0.x < 0.5 ? 0.58 : 0.42 } ?? 0.5
+        let cy: CGFloat = last.map { $0.y < 0.5 ? 0.58 : 0.42 } ?? 0.5
+        let third: CGFloat = 1.0 / 3
+        let twoThirds: CGFloat = 2.0 / 3
+        return CGPoint(x: p.x < cx ? third : twoThirds, y: p.y < cy ? third : twoThirds)
+    }
+
+    /// Splits cells at or above `cut` into separate touching patches.
+    private static func lights(_ luma: [Double], cut: Double) -> [Light] {
+        var seen = luma.map { $0 < cut }
+        var out = [Light]()
+        for i in 0..<(cols * rows) where !seen[i] {
+            seen[i] = true
+            var stack = [i]
+            var sx = 0.0, sy = 0.0, sw = 0.0, count = 0.0
+            while let j = stack.popLast() {
+                let x = j % cols, y = j / cols
+                let k = luma[j] - cut + 1
+                sx += k * (Double(x) + 0.5) / Double(cols)
+                sy += k * (Double(y) + 0.5) / Double(rows)
+                sw += k
+                count += 1
+                for b in max(0, y - 1)...min(rows - 1, y + 1) {
+                    for a in max(0, x - 1)...min(cols - 1, x + 1) where !seen[b * cols + a] {
+                        seen[b * cols + a] = true
+                        stack.append(b * cols + a)
+                    }
+                }
+            }
+            let radius = (count / Double(cols * rows)).squareRoot() / 2
+            out.append(Light(center: CGPoint(x: sx / sw, y: sy / sw), weight: sw, radius: radius))
+        }
+        return out
     }
 
     /// 0 outside a...d, 1 inside b...c, sloped between.

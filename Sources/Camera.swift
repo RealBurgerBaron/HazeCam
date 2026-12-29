@@ -222,6 +222,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             lastTarget = face == nil ? a.target : nil
             smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
             a.score = Int(smoothScore.rounded())
+            a.score = a.ready ? max(85, a.score) : min(84, a.score)
             steer(a.median)
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
