@@ -29,6 +29,7 @@ final class Camera: NSObject {
     private var input: AVCaptureDeviceInput?
     private var configured = false
     private var bias: Float = 0
+    private var wantsFlash = false
 
     // Video queue only
     private var front = false
@@ -36,6 +37,8 @@ final class Camera: NSObject {
     private var lastVision = 0.0
     private var visionBusy = false
     private var face: CGPoint?
+    private var faceBox: CGRect?
+    private var flashMode = false
     private var interest: CGPoint?
     private var style: Double?
     private var sceneGuess: Int?
@@ -84,6 +87,23 @@ final class Camera: NSObject {
 
     func stop() {
         sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
+    /// Turns the flash and the flash guide on or off.
+    func setFlash(_ on: Bool) {
+        sessionQueue.async {
+            self.wantsFlash = on
+            // Keeps the background dark behind a flash-lit person
+            guard on, let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
+            self.bias = max(d.minExposureTargetBias, -0.7)
+            d.setExposureTargetBias(self.bias, completionHandler: nil)
+            d.unlockForConfiguration()
+        }
+        videoQueue.async {
+            self.flashMode = on
+            self.held = nil
+            self.lastTarget = nil
+        }
     }
 
     func flip() {
@@ -135,7 +155,7 @@ final class Camera: NSObject {
             } else {
                 s = AVCapturePhotoSettings()
             }
-            s.flashMode = .off
+            s.flashMode = self.wantsFlash && self.still.supportedFlashModes.contains(.on) ? .on : .off
             self.still.capturePhoto(with: s, delegate: self)
         }
     }
@@ -188,6 +208,7 @@ final class Camera: NSObject {
         videoQueue.async {
             self.front = isFront
             self.face = nil
+            self.faceBox = nil
             self.interest = nil
             self.style = nil
             self.lastTarget = nil
@@ -224,10 +245,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         }
         if now - lastJudge > 0.2 {
             lastJudge = now
-            var a = Coach.judge(luma: Camera.luma(buffer), face: face, interest: interest,
-                                front: front, last: lastTarget)
-            lastTarget = face == nil ? a.target : nil
-            if let s = style { a = Coach.blend(a, style: s) }
+            let grid = Camera.luma(buffer)
+            var a = flashMode
+                ? Coach.judgeFlash(luma: grid, face: faceBox, front: front, last: lastTarget)
+                : Coach.judge(luma: grid, face: face, interest: interest, front: front, last: lastTarget)
+            lastTarget = (flashMode || face == nil) ? a.target : nil
+            if let s = style, !flashMode { a = Coach.blend(a, style: s) }
             smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
             a.score = Int(smoothScore.rounded())
             a.score = a.ready ? max(85, a.score) : min(84, a.score)
@@ -241,7 +264,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             } else {
                 held = nil
             }
-            steer(a.median)
+            if !flashMode { steer(a.median) }
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
     }
@@ -294,15 +317,16 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let match = (looks.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             // Vision counts from the bottom left, so flip y.
             let f = faces.results?
-                .filter { $0.boundingBox.width > 0.08 }
+                .filter { $0.boundingBox.width > 0.05 }
                 .max { $0.boundingBox.width < $1.boundingBox.width }
-                .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
+                .map { CGRect(x: $0.boundingBox.minX, y: 1 - $0.boundingBox.maxY, width: $0.boundingBox.width, height: $0.boundingBox.height) }
             let s = saliency.results?.first?.salientObjects?
                 .filter { $0.boundingBox.width * $0.boundingBox.height < 0.35 }
                 .max { $0.confidence < $1.confidence }
                 .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
             self.videoQueue.async {
-                self.face = f
+                self.face = f.map { CGPoint(x: $0.midX, y: $0.midY) }
+                self.faceBox = f
                 self.interest = s
                 // Two matching guesses in a row, so the look does not jump around
                 if let g = guess {

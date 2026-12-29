@@ -36,7 +36,7 @@ final class TeachViewController: UIViewController {
         para.lineSpacing = 4
         para.paragraphSpacing = 12
         steps.attributedText = NSAttributedString(
-            string: "Save photos you love to your phone. Screenshots are fine.\nPut them in an album called Haze.\nCome back and tap Learn.",
+            string: "Save photos you love to your phone. Screenshots are fine.\nPut them in an album called BurgerBooth.\nCome back and tap Learn.",
             attributes: [.font: UIFont.systemFont(ofSize: 17), .foregroundColor: Theme.quiet, .paragraphStyle: para])
         count.font = .monospacedDigitSystemFont(ofSize: 72, weight: .semibold)
         count.textColor = Theme.accent

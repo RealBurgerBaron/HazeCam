@@ -7,9 +7,9 @@ enum Scene {
     /// Word lists in the same order as Look.all.
     private static let words: [Set<String>] = [
         ["night", "lamp", "light", "lighting", "candle", "lantern", "neon", "flower", "plant", "bouquet", "storefront"],
-        ["sky", "sunset", "street", "building", "cityscape", "people", "person", "adult", "portrait", "road", "tree", "outdoor", "skyscraper"],
+        ["sky", "crosswalk", "car", "sunset", "street", "building", "cityscape", "people", "person", "adult", "portrait", "road", "tree", "outdoor", "skyscraper"],
         ["train", "bus", "airplane", "window", "vehicle", "subway", "railroad", "station", "windshield"],
-        ["food", "dessert", "cake", "cream", "drink", "coffee", "bakery", "restaurant", "bread", "fruit", "cookie", "meal"],
+        ["food", "tableware", "cup", "plate", "spoon", "dessert", "cake", "cream", "drink", "coffee", "bakery", "restaurant", "bread", "fruit", "cookie", "meal"],
         ["book", "bookshelf", "shelf", "magazine", "library", "document", "newspaper", "toy", "poster", "store"]
     ]
 

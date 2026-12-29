@@ -7,13 +7,20 @@ struct Look {
     var haze, glow, streak, soft, cool, fade, grain: CGFloat
     /// Brighter above 0, darker below.
     var light: CGFloat = 0
+    var contrast: CGFloat = 0
+    /// Darkens the corners, as phone flash does.
+    var falloff: CGFloat = 0
+    var mono = false
+    var flash = false
 
     static let all: [Look] = [
         Look(name: "Night", haze: 0.30, glow: 0.75, streak: 0.40, soft: 0.20, cool: 0.05, fade: 0.05, grain: 0.10),
         Look(name: "Dusk", haze: 0.40, glow: 0.35, streak: 0.20, soft: 0.12, cool: 0.45, fade: 0.15, grain: 0.16),
         Look(name: "Window", haze: 0.55, glow: 0.50, streak: 0.20, soft: 0.20, cool: 0.20, fade: 0.25, grain: 0.10),
         Look(name: "Warm", haze: 0.30, glow: 0.50, streak: 0.30, soft: 0.24, cool: 0.00, fade: 0.10, grain: 0.12),
-        Look(name: "Faded", haze: 0.45, glow: 0.40, streak: 0.15, soft: 0.24, cool: 0.05, fade: 0.60, grain: 0.14)
+        Look(name: "Faded", haze: 0.45, glow: 0.40, streak: 0.15, soft: 0.24, cool: 0.05, fade: 0.60, grain: 0.14),
+        Look(name: "Flash", haze: 0.08, glow: 0.18, streak: 0.05, soft: 0.06, cool: 0.10, fade: 0.04, grain: 0.30, contrast: 0.45, falloff: 0.60, flash: true),
+        Look(name: "Mono", haze: 0.10, glow: 0.22, streak: 0.05, soft: 0.08, cool: 0.00, fade: 0.08, grain: 0.38, contrast: 0.55, falloff: 0.45, mono: true, flash: true)
     ]
 
     static let options: [CIContextOption: Any] = [
@@ -23,7 +30,8 @@ struct Look {
 
     func scaled(_ s: CGFloat) -> Look {
         Look(name: name, haze: haze * s, glow: glow * s, streak: streak * s, soft: soft * s,
-             cool: cool * s, fade: fade * s, grain: grain * s, light: light)
+             cool: cool * s, fade: fade * s, grain: grain * s, light: light,
+             contrast: contrast * s, falloff: falloff * s, mono: mono, flash: flash)
     }
 
     func apply(to source: CIImage) -> CIImage {
@@ -46,9 +54,9 @@ struct Look {
         }
 
         // Muted colour, a slight contrast pull, and a tint that leaves white alone
-        let saturation: CGFloat = 1 - 0.25 * fade - 0.08 * haze
+        let saturation: CGFloat = mono ? 0 : 1 - 0.25 * fade - 0.08 * haze
         img = img.applyingFilter("CIColorControls", parameters: [
-            "inputSaturation": saturation, "inputContrast": 1.0, "inputBrightness": 0.0
+            "inputSaturation": saturation, "inputContrast": 1 + 0.4 * contrast, "inputBrightness": 0.0
         ])
         let pull: CGFloat = 0.06 * haze
         let lift: CGFloat = 0.13 * fade
@@ -68,6 +76,15 @@ struct Look {
             "inputBlueCoefficients": curve(0.28, lift + 0.02 * cool),
             "inputAlphaCoefficients": CIVector(x: 0, y: 1, z: 0, w: 0)
         ])).cropped(to: rect)
+
+        if falloff > 0.01, let shade = CIFilter(name: "CIRadialGradient", parameters: [
+            "inputCenter": CIVector(x: rect.midX, y: rect.midY + rect.height * 0.06),
+            "inputRadius0": 0.28 * rect.height, "inputRadius1": 0.72 * rect.height,
+            "inputColor0": CIColor(red: 1, green: 1, blue: 1),
+            "inputColor1": CIColor(red: 1 - 0.85 * falloff, green: 1 - 0.85 * falloff, blue: 1 - 0.85 * falloff)
+        ])?.outputImage {
+            img = shade.cropped(to: rect).applyingFilter("CIMultiplyBlendMode", parameters: ["inputBackgroundImage": img])
+        }
 
         // Glow is built from a small copy, which keeps older phones fast
         let small = min(1, 260 / w)

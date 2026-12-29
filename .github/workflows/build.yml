@@ -1,4 +1,4 @@
-name: Build Haze Cam
+name: Build BurgerBooth
 on:
   push:
     branches: [main]
@@ -27,7 +27,7 @@ jobs:
           make_app iphoneos arm64-apple-ios13.0 Payload
           codesign --force --sign - Payload/HazeCam.app
           mkdir -p out
-          zip -qry out/HazeCam.ipa Payload
+          zip -qry out/BurgerBooth.ipa Payload
           make_app iphonesimulator arm64-apple-ios14.0-simulator Sim
           cp Test/*.jpg Sim/HazeCam.app/
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
@@ -37,8 +37,8 @@ jobs:
         run: swift Test/check.swift > out/taste.txt 2>&1
       - uses: actions/upload-artifact@v4
         with:
-          name: HazeCam-ipa
-          path: out/HazeCam.ipa
+          name: BurgerBooth-ipa
+          path: out/BurgerBooth.ipa
       - name: Screenshots
         continue-on-error: true
         run: |
@@ -55,7 +55,7 @@ jobs:
             xcrun simctl spawn "$D" log show --last 3m --predicate 'process == "HazeCam"' 2>/dev/null | grep -iE "error|exception|crash|Unable to simul" | head -20 > "out/log.txt" || true
             ls ~/Library/Logs/DiagnosticReports | grep Haze >> out/log.txt || true
             xcrun simctl shutdown "$D"; }
-          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9 teach:0.5:0.2:teach:4 edit:0.215:0.3:edit:6
+          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9 teach:0.5:0.2:teach:4 edit:0.215:0.3:edit:6 flash:0.5:0.2:flash:4 wardrobe:0.5:0.2:wardrobe:4 outfit:0.5:0.2:outfit:5
           shots tall "iPhone 16" tall:0.5:0.2::9
           for f in out/*.png; do sips -Z 1000 "$f" >/dev/null; done
       - name: Keep results in the builds branch

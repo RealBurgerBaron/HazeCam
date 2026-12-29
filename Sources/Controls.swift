@@ -43,7 +43,7 @@ final class ScoreCard: UIView {
         layer.addSublayer(arc)
         for v in [number, title, detail, arrow] as [UIView] { addSubview(v) }
         isAccessibilityElement = true
-        show(score: nil, title: "Haze Cam", detail: "Point at a light", move: .stay, ready: false)
+        show(score: nil, title: "BurgerBooth", detail: "Point at a light", move: .stay, ready: false)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }

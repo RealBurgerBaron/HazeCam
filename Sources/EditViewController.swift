@@ -20,11 +20,13 @@ final class EditViewController: UIViewController {
         Tool(name: "Haze", low: 0, high: 1, get: { $0.look.haze }, set: { $0.look.haze = $1 }),
         Tool(name: "Glow", low: 0, high: 1.2, get: { $0.look.glow }, set: { $0.look.glow = $1 }),
         Tool(name: "Light", low: -1, high: 1, get: { $0.look.light }, set: { $0.look.light = $1 }),
+        Tool(name: "Contrast", low: 0, high: 1, get: { $0.look.contrast }, set: { $0.look.contrast = $1 }),
         Tool(name: "Soft", low: 0, high: 0.8, get: { $0.look.soft }, set: { $0.look.soft = $1 }),
         Tool(name: "Warmth", low: -1, high: 0.6, get: { -$0.look.cool }, set: { $0.look.cool = -$1 }),
         Tool(name: "Fade", low: 0, high: 1, get: { $0.look.fade }, set: { $0.look.fade = $1 }),
         Tool(name: "Streaks", low: 0, high: 1, get: { $0.look.streak }, set: { $0.look.streak = $1 }),
         Tool(name: "Grain", low: 0, high: 0.6, get: { $0.look.grain }, set: { $0.look.grain = $1 }),
+        Tool(name: "Corners", low: 0, high: 1, get: { $0.look.falloff }, set: { $0.look.falloff = $1 }),
         Tool(name: "Tilt", low: -12, high: 12, get: { $0.angle }, set: { $0.angle = $1 })
     ]
 
@@ -133,8 +135,20 @@ final class EditViewController: UIViewController {
             b.tag = i
             lookButtons.append(b)
         }
-        let looks = UIStackView(arrangedSubviews: lookButtons)
-        looks.distribution = .fillEqually
+        let row = UIStackView(arrangedSubviews: lookButtons)
+        row.spacing = 24
+        row.translatesAutoresizingMaskIntoConstraints = false
+        let looks = UIScrollView()
+        looks.showsHorizontalScrollIndicator = false
+        looks.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
+        looks.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: looks.contentLayoutGuide.topAnchor),
+            row.bottomAnchor.constraint(equalTo: looks.contentLayoutGuide.bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: looks.contentLayoutGuide.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: looks.contentLayoutGuide.trailingAnchor),
+            row.heightAnchor.constraint(equalTo: looks.heightAnchor)
+        ])
 
         for v in [top, pic, note, slider, scroll, looks] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -166,8 +180,8 @@ final class EditViewController: UIViewController {
             strip.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
             strip.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             strip.heightAnchor.constraint(equalTo: scroll.heightAnchor),
-            looks.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
-            looks.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
+            looks.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            looks.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             looks.heightAnchor.constraint(equalToConstant: 48),
             looks.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -8)
         ])

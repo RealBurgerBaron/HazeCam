@@ -18,6 +18,7 @@ final class CameraViewController: UIViewController {
     private var dateButton = UIButton()
     private var hazeButton = UIButton()
     private var lookButtons: [UIButton] = []
+    private let lookScroll = UIScrollView()
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     private let work = DispatchQueue(label: "haze.save", qos: .userInitiated)
 
@@ -29,6 +30,7 @@ final class CameraViewController: UIViewController {
     /// Look in use. When `autoLook` is on, the camera picks it.
     private var picked = 0
     private var autoLook = true
+    private var flashOn = false
     private var auto = false
     private var dated = false
     private var last: Shot?
@@ -73,6 +75,11 @@ final class CameraViewController: UIViewController {
         if act == "edit", let cg = camera.demoFrame(), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.95) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openEditor(d) }
         }
+        if act == "wardrobe" || act == "outfit" {
+            WardrobeViewController.demoCloset()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.outfits() }
+        }
+        if act == "flash" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.autoLook = false; self.picked = 5; self.refresh() } }
         if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
         if act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.openLast() } }
@@ -90,8 +97,9 @@ final class CameraViewController: UIViewController {
         autoButton = icon("a.circle", "Auto shot", #selector(toggleAuto))
         dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
-        let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, hazeButton,
+        let tools = UIStackView(arrangedSubviews: [autoButton, hazeButton,
                                                    icon("heart", "Teach it your style", #selector(teach)),
+                                                   icon("bag", "Outfits", #selector(outfits)),
                                                    icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
         tools.distribution = .equalSpacing
 
@@ -111,6 +119,8 @@ final class CameraViewController: UIViewController {
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
+        dateButton.translatesAutoresizingMaskIntoConstraints = false
+        sliderBox.contentView.addSubview(dateButton)
         let name = UILabel()
         name.text = "Haze"
         name.font = .systemFont(ofSize: 15)
@@ -129,8 +139,20 @@ final class CameraViewController: UIViewController {
             b.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
             lookButtons.append(b)
         }
-        let looks = UIStackView(arrangedSubviews: lookButtons)
-        looks.distribution = .fillEqually
+        let strip = UIStackView(arrangedSubviews: lookButtons)
+        strip.spacing = 24
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        let looks = lookScroll
+        looks.showsHorizontalScrollIndicator = false
+        looks.contentInset = UIEdgeInsets(top: 0, left: 22, bottom: 0, right: 22)
+        looks.addSubview(strip)
+        NSLayoutConstraint.activate([
+            strip.topAnchor.constraint(equalTo: looks.contentLayoutGuide.topAnchor),
+            strip.bottomAnchor.constraint(equalTo: looks.contentLayoutGuide.bottomAnchor),
+            strip.leadingAnchor.constraint(equalTo: looks.contentLayoutGuide.leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: looks.contentLayoutGuide.trailingAnchor),
+            strip.heightAnchor.constraint(equalTo: looks.heightAnchor)
+        ])
 
         shutter.layer.cornerRadius = 36
         shutter.layer.borderWidth = 4
@@ -187,11 +209,13 @@ final class CameraViewController: UIViewController {
             sliderBox.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             sliderBox.heightAnchor.constraint(equalToConstant: 48),
             slider.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 14),
-            slider.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -18),
+            slider.trailingAnchor.constraint(equalTo: dateButton.leadingAnchor, constant: -8),
+            dateButton.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -8),
+            dateButton.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             slider.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             looks.topAnchor.constraint(equalTo: box.bottomAnchor, constant: 2),
-            looks.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
-            looks.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
+            looks.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            looks.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             looks.heightAnchor.constraint(equalToConstant: 42),
             low.topAnchor.constraint(equalTo: looks.bottomAnchor),
             low.bottomAnchor.constraint(equalTo: s.bottomAnchor),
@@ -237,11 +261,18 @@ final class CameraViewController: UIViewController {
             b.tintColor = on ? Theme.accent : .white
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
+        if let b = lookButtons.first(where: { autoLook ? $0.tag == -1 : $0.tag == picked }), lookScroll.bounds.width > 0 {
+            lookScroll.scrollRectToVisible(b.frame.insetBy(dx: -40, dy: 0), animated: true)
+        }
         stamp.isHidden = !dated
         let next = Look.all[picked].scaled(CGFloat(slider.value))
         lock.lock()
         sharedLook = next
         lock.unlock()
+        if next.flash != flashOn {
+            flashOn = next.flash
+            camera.setFlash(flashOn)
+        }
         let d = UserDefaults.standard
         d.set(picked, forKey: "look")
         d.set(autoLook, forKey: "autoLook")
@@ -312,6 +343,18 @@ final class CameraViewController: UIViewController {
             return
         }
         present(EditViewController(data: data), animated: true)
+    }
+
+    @objc private func outfits() {
+        guard presentedViewController == nil else { return }
+        let w = WardrobeViewController()
+        w.onShoot = { [weak self] name in
+            guard let self = self, let i = Look.all.firstIndex(where: { $0.name == name }) else { return }
+            self.autoLook = false
+            self.picked = i
+            self.refresh()
+        }
+        present(w, animated: true)
     }
 
     @objc private func teach() {

@@ -2,11 +2,11 @@ import UIKit
 import Photos
 import Vision
 
-/// Learns a style from the photos in an album called "Haze". Everything stays on the phone.
+/// Learns a style from the photos in an album called "BurgerBooth". Everything stays on the phone.
 /// It keeps a numeric fingerprint of each photo, never the photo itself.
 final class Taste {
     static let shared = Taste()
-    static let album = "Haze"
+    static let album = "BurgerBooth"
     static let needed = 5
 
     private let queue = DispatchQueue(label: "haze.taste", qos: .utility)
