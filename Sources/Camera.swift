@@ -169,6 +169,7 @@ final class Camera: NSObject {
             self.use(next)
             self.session.commitConfiguration()
             self.limitExposure()
+            if let d = self.input?.device { self.applyFlashBias(d) }
         }
     }
 
@@ -242,7 +243,7 @@ final class Camera: NSObject {
             }
             let flash: AVCaptureDevice.FlashMode = !self.wantsFlash ? .off : self.flashAlways ? .on : .auto
             if c.isVideoOrientationSupported {
-                c.videoOrientation = self.photoSide == 0 ? .portrait : self.photoSide < 0 ? .landscapeRight : .landscapeLeft
+                c.videoOrientation = self.photoSide == 0 || self.input?.device.position == .front ? .portrait : self.photoSide < 0 ? .landscapeRight : .landscapeLeft
             }
             s.flashMode = self.still.supportedFlashModes.contains(flash) ? flash : .off
             self.still.capturePhoto(with: s, delegate: self)

@@ -7,6 +7,8 @@ final class Voice {
     private var last = ""
     private var lastTime = 0.0
 
+    var talking: Bool { speaker.isSpeaking }
+
     /// `now` cuts off what is being said. Otherwise the same step is repeated only after a while.
     func say(_ words: String, now: Bool) {
         let time = CACurrentMediaTime()
@@ -26,8 +28,8 @@ final class Voice {
     }
 
     func stop() {
+        guard !last.isEmpty else { return }
         speaker.stopSpeaking(at: .immediate)
-        last = ""
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if (try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)) != nil { last = "" }
     }
 }

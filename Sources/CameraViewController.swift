@@ -578,15 +578,20 @@ extension CameraViewController: CameraDelegate {
 
         let now = CACurrentMediaTime()
         guard a.ready else {
+            if auto && !busy && readySince != nil { voice.stop() }
             readySince = nil
             if auto && !busy { voice.say(a.text, now: false) }
+            return
+        }
+        if auto && (busy || now - lastAuto <= 6) {
+            readySince = nil
             return
         }
         let since = readySince ?? now
         readySince = since
         if auto, presentedViewController == nil, !busy, now - lastAuto > 6 {
             if readySince == now { voice.say("Perfect. Hold still. Three. Two. One.", now: true) }
-            if now - since > 3 {
+            if now - since > 3 && (!voice.talking || now - since > 7) {
                 lastAuto = now
                 shoot()
                 readySince = nil
