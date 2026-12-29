@@ -97,10 +97,10 @@ enum Coach {
                 move = s.y < t.y ? .up : .down
                 text = s.y < t.y ? "Tilt up" : "Tilt down"
             }
-        } else if total >= 78 {
+        } else if total >= 84.5 {
             ready = true
         } else {
-            text = "Find a darker background"
+            text = median > 105 ? "Find a darker background" : "Get closer to a light"
         }
         // 85 and up is kept for frames that are ready
         let whole = Int(max(0, total).rounded())
