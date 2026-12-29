@@ -1,7 +1,6 @@
 import UIKit
 import Photos
 import CoreImage
-import CoreMotion
 
 final class CameraViewController: UIViewController {
     private let camera = Camera()
@@ -21,7 +20,6 @@ final class CameraViewController: UIViewController {
     private var lookButtons: [UIButton] = []
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     private let work = DispatchQueue(label: "haze.save", qos: .userInitiated)
-    private let motion = CMMotionManager()
 
     // Shared between the main queue and the video queue.
     private let lock = NSLock()
@@ -33,6 +31,7 @@ final class CameraViewController: UIViewController {
     private var dated = false
     private var last: Shot?
     private var advice: Advice?
+    private var shotAdvice: Advice?
     private var readySince: CFTimeInterval?
     private var lastAuto: CFTimeInterval = 0
     private var sayUntil: CFTimeInterval = 0
@@ -62,8 +61,8 @@ final class CameraViewController: UIViewController {
     }
 
     @objc private func wake() {
+        busy = false
         UIApplication.shared.isIdleTimerDisabled = true
-        if motion.isDeviceMotionAvailable { motion.startDeviceMotionUpdates() }
         camera.start()
         #if targetEnvironment(simulator)
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
@@ -75,14 +74,13 @@ final class CameraViewController: UIViewController {
 
     @objc private func rest() {
         UIApplication.shared.isIdleTimerDisabled = false
-        motion.stopDeviceMotionUpdates()
         camera.stop()
     }
 
     // MARK: Layout
 
     private func build() {
-        autoButton = icon("timer", "Auto shot", #selector(toggleAuto))
+        autoButton = icon("a.circle", "Auto shot", #selector(toggleAuto))
         dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
         let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, hazeButton,
@@ -105,6 +103,16 @@ final class CameraViewController: UIViewController {
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
+        let name = UILabel()
+        name.text = "Haze"
+        name.font = .systemFont(ofSize: 15)
+        name.textColor = .white
+        name.setContentCompressionResistancePriority(.required, for: .horizontal)
+        name.setContentHuggingPriority(.required, for: .horizontal)
+        name.translatesAutoresizingMaskIntoConstraints = false
+        sliderBox.contentView.addSubview(name)
+        name.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 18).isActive = true
+        name.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor).isActive = true
 
         for (i, l) in Look.all.enumerated() {
             let b = UIButton(type: .custom)
@@ -134,6 +142,7 @@ final class CameraViewController: UIViewController {
         thumb.accessibilityLabel = "Last photo"
         thumb.addTarget(self, action: #selector(openLast), for: .touchUpInside)
         thumb.isEnabled = false
+        thumb.isHidden = true
         let flip = icon("camera.rotate", "Switch camera", #selector(flipCamera))
 
         for v in [tools, box, looks, shutter, thumb, flip] as [UIView] {
@@ -169,7 +178,7 @@ final class CameraViewController: UIViewController {
             sliderBox.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             sliderBox.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             sliderBox.heightAnchor.constraint(equalToConstant: 48),
-            slider.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 18),
+            slider.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 14),
             slider.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -18),
             slider.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
             looks.topAnchor.constraint(equalTo: box.bottomAnchor, constant: 2),
@@ -240,14 +249,15 @@ final class CameraViewController: UIViewController {
     }
 
     @objc private func toggleSlider() {
-        sliderBox.isHidden.toggle()
+        UIView.transition(with: sliderBox, duration: 0.2, options: .transitionCrossDissolve,
+                          animations: { self.sliderBox.isHidden.toggle() })
         refresh()
     }
 
     @objc private func toggleAuto() {
         auto.toggle()
         readySince = nil
-        say(auto ? "Auto shot on" : "Auto shot off", auto ? "It shoots when the score is good" : "Press the button to shoot")
+        say(auto ? "Auto shot on" : "Auto shot off", auto ? "Hold still when the popup turns white" : "Press the button to shoot")
         refresh()
     }
 
@@ -275,6 +285,7 @@ final class CameraViewController: UIViewController {
         })
         preview.alpha = 0.1
         UIView.animate(withDuration: 0.25) { self.preview.alpha = 1 }
+        shotAdvice = advice
         camera.shoot()
     }
 
@@ -291,15 +302,15 @@ final class CameraViewController: UIViewController {
     }
 
     /// Shows a short message in the popup.
-    private func say(_ title: String, _ detail: String) {
+    private func say(_ title: String, _ detail: String, score: Int? = nil) {
         sayUntil = CACurrentMediaTime() + 1.8
-        card.show(score: advice?.score ?? 0, title: title, detail: detail, move: .stay, ready: false)
+        card.show(score: score, title: title, detail: detail, move: .stay, ready: false)
     }
 
-    private func finish(_ title: String, _ detail: String) {
+    private func finish(_ title: String, _ detail: String, score: Int? = nil) {
         DispatchQueue.main.async {
             self.busy = false
-            self.say(title, detail)
+            self.say(title, detail, score: score)
         }
     }
 
@@ -307,6 +318,7 @@ final class CameraViewController: UIViewController {
     private func tuckAway(_ image: UIImage) {
         thumb.setImage(image, for: .normal)
         thumb.isEnabled = true
+        thumb.isHidden = false
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         let pic = UIImageView(image: image)
         pic.contentMode = .scaleAspectFill
@@ -379,7 +391,10 @@ final class CameraViewController: UIViewController {
                         .cropped(to: size)
                 }
                 let out = look.apply(to: img)
-                guard let cg = Look.context.createCGImage(out, from: out.extent, format: .RGBA8,
+                // Phones refuse graphics work from apps in the background, so use the processor there.
+                let away = DispatchQueue.main.sync { UIApplication.shared.applicationState == .background }
+                let ctx = away ? CIContext(options: Look.options.merging([.useSoftwareRenderer: true]) { $1 }) : Look.context
+                guard let cg = ctx.createCGImage(out, from: out.extent, format: .RGBA8,
                                                           colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
                     self.finish("That didn't work", "Try again")
                     return
@@ -402,7 +417,7 @@ final class CameraViewController: UIViewController {
                         PHAssetCreationRequest.forAsset().addResource(with: .photo, data: jpg, options: nil)
                     }, completionHandler: { ok, _ in
                         if ok {
-                            self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip)
+                            self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip, score: score)
                         } else {
                             self.finish("Not saved", "Check your storage")
                         }
@@ -417,12 +432,6 @@ final class CameraViewController: UIViewController {
         defer { lock.unlock() }
         return sharedLook
     }
-
-    /// Sideways lean in degrees. Nil when the phone points up or down, or there is no sensor.
-    private func lean() -> Double? {
-        guard let g = motion.deviceMotion?.gravity, hypot(g.x, g.y) > 0.5 else { return nil }
-        return abs(atan2(g.x, -g.y) * 180 / .pi)
-    }
 }
 
 extension CameraViewController: CameraDelegate {
@@ -434,14 +443,19 @@ extension CameraViewController: CameraDelegate {
         let look = sharedLook
         lock.unlock()
         if skip { return }
-        let k = min(1, 720 / frame.extent.width)
+        let k = min(1, 540 / frame.extent.width)
         let out = look.apply(to: frame.transformed(by: CGAffineTransform(scaleX: k, y: k)))
         DispatchQueue.main.async {
-            self.preview.show(out) {
+            let done = {
                 self.lock.lock()
                 self.drawing = false
                 self.lock.unlock()
             }
+            guard self.preview.window != nil else {
+                done()
+                return
+            }
+            self.preview.show(out, done: done)
         }
     }
 
@@ -450,8 +464,7 @@ extension CameraViewController: CameraDelegate {
         guide.update(a)
         shutterFill.backgroundColor = a.ready ? Theme.accent : .white
         if CACurrentMediaTime() > sayUntil {
-            var detail = a.text
-            if a.ready, let l = lean(), l < 2.5 { detail = "Tilt slightly, then take it" }
+            let detail = a.ready && auto ? "Hold still" : a.text
             card.show(score: a.score, title: a.ready ? "This is the shot" : ScoreCard.rating(a.score),
                       detail: detail, move: a.move, ready: a.ready)
         }
@@ -476,13 +489,13 @@ extension CameraViewController: CameraDelegate {
             finish("That didn't work", "Try again")
             return
         }
-        let tip = advice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
-        develop(d, score: advice?.score, tip: tip)
+        let tip = shotAdvice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
+        develop(d, score: shotAdvice?.score, tip: tip)
     }
 
     func cameraFailed(_ camera: Camera, message: String) {
         sayUntil = .greatestFiniteMagnitude
-        card.show(score: 0, title: "Camera is off", detail: message, move: .stay, ready: false)
+        card.show(score: nil, title: "Camera is off", detail: message, move: .stay, ready: false)
     }
 }
 

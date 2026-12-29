@@ -41,6 +41,19 @@ final class Camera: NSObject {
     // Photo callbacks only
     private var shot: Data?
 
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(runtimeError),
+                                               name: .AVCaptureSessionRuntimeError, object: session)
+    }
+
+    @objc private func runtimeError() {
+        sessionQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let s = self, s.configured, !s.session.isRunning else { return }
+            s.session.startRunning()
+        }
+    }
+
     func start() {
         #if targetEnvironment(simulator)
         startDemo()
@@ -198,7 +211,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         delegate?.camera(self, frame: image)
 
         let now = CACurrentMediaTime()
-        if now - lastVision > 0.6 && !visionBusy {
+        if now - lastVision > 1.0 && !visionBusy {
             lastVision = now
             look(at: buffer)
         }

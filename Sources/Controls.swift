@@ -43,7 +43,7 @@ final class ScoreCard: UIView {
         layer.addSublayer(arc)
         for v in [number, title, detail, arrow] as [UIView] { addSubview(v) }
         isAccessibilityElement = true
-        show(score: 0, title: "Haze Cam", detail: "Point at a light", move: .stay, ready: false)
+        show(score: nil, title: "Haze Cam", detail: "Point at a light", move: .stay, ready: false)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -55,9 +55,10 @@ final class ScoreCard: UIView {
         blur.frame = bounds
         fill.frame = bounds
         number.frame = CGRect(x: 15, y: 13, width: 42, height: 42)
-        let w = bounds.width - 72 - 52
-        title.frame = CGRect(x: 72, y: 12, width: w, height: 22)
-        detail.frame = CGRect(x: 72, y: 35, width: w, height: 20)
+        let x: CGFloat = track.isHidden ? 20 : 72
+        let w = bounds.width - x - 52
+        title.frame = CGRect(x: x, y: 12, width: w, height: 22)
+        detail.frame = CGRect(x: x, y: 35, width: w, height: 20)
         arrow.frame = CGRect(x: bounds.width - 52, y: 12, width: 44, height: 44)
     }
 
@@ -65,9 +66,12 @@ final class ScoreCard: UIView {
         score >= 85 ? "Great" : score >= 70 ? "Good" : score >= 45 ? "Okay" : "Keep looking"
     }
 
-    func show(score: Int, title t: String, detail d: String, move: Move, ready: Bool) {
+    func show(score: Int?, title t: String, detail d: String, move: Move, ready: Bool) {
         let ink: UIColor = ready ? .black : .white
-        number.text = "\(score)"
+        number.text = score.map(String.init)
+        track.isHidden = score == nil
+        arc.isHidden = score == nil
+        setNeedsLayout()
         title.text = t
         detail.text = d
         number.textColor = ink
@@ -76,11 +80,11 @@ final class ScoreCard: UIView {
         arrow.tintColor = ink
         track.strokeColor = ink.withAlphaComponent(0.2).cgColor
         arc.strokeColor = ink.cgColor
-        arc.strokeEnd = CGFloat(min(100, max(0, score))) / 100
+        arc.strokeEnd = CGFloat(min(100, max(0, score ?? 0))) / 100
         let names: [Move: String] = [.left: "arrow.left", .right: "arrow.right", .up: "arrow.up", .down: "arrow.down"]
         arrow.image = names[move].flatMap { UIImage(systemName: $0) }
         let solid: CGFloat = ready ? 1 : 0
         if fill.alpha != solid { UIView.animate(withDuration: 0.2) { self.fill.alpha = solid } }
-        accessibilityLabel = "Score \(score). \(t). \(d)"
+        accessibilityLabel = (score.map { "Score \($0). " } ?? "") + "\(t). \(d)"
     }
 }

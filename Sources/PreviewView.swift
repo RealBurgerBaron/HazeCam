@@ -19,7 +19,7 @@ final class PreviewView: MTKView, MTKViewDelegate {
         isPaused = true
         enableSetNeedsDisplay = false
         autoResizeDrawable = false
-        drawableSize = CGSize(width: 720, height: 960)
+        drawableSize = CGSize(width: 540, height: 720)
         delegate = self
         backgroundColor = .black
         (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
