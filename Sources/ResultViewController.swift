@@ -1,13 +1,18 @@
 import UIKit
 
-/// Full look at the last photo, with sharing.
-final class ResultViewController: UIViewController {
-    private let image: UIImage
-    private let data: Data
+struct Shot {
+    let image: UIImage
+    let data: Data
+    let score: Int?
+    let tip: String
+}
 
-    init(image: UIImage, data: Data) {
-        self.image = image
-        self.data = data
+/// The last photo with its score and a share button.
+final class ResultViewController: UIViewController {
+    private let shot: Shot
+
+    init(shot: Shot) {
+        self.shot = shot
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
         modalTransitionStyle = .crossDissolve
@@ -19,71 +24,57 @@ final class ResultViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.pink
-        let card = UIView()
-        card.backgroundColor = .white
-        card.layer.cornerRadius = 6
-        card.layer.shadowOpacity = 0.25
-        card.layer.shadowRadius = 16
-        card.layer.shadowOffset = CGSize(width: 0, height: 8)
-        let pic = UIImageView(image: image)
+        view.backgroundColor = .black
+        let pic = UIImageView(image: shot.image)
+        pic.contentMode = .scaleAspectFit
         pic.isAccessibilityElement = true
         pic.accessibilityLabel = "Your photo"
-        let bow = BowView()
-        let row = UIStackView(arrangedSubviews: [pill("keep shooting", Theme.cream, #selector(back)),
-                                                 pill("share it", Theme.orange, #selector(send))])
-        row.spacing = 12
-        row.distribution = .fillEqually
-        for v in [card, pic, bow, row] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
-        view.addSubview(card)
-        card.addSubview(pic)
-        view.addSubview(bow)
-        view.addSubview(row)
+        let close = UIButton(type: .system)
+        close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)), for: .normal)
+        close.tintColor = .white
+        close.accessibilityLabel = "Close"
+        close.addTarget(self, action: #selector(back), for: .touchUpInside)
+        let share = UIButton(type: .custom)
+        share.setTitle("Share", for: .normal)
+        share.setTitleColor(.black, for: .normal)
+        share.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        share.backgroundColor = .white
+        share.layer.cornerRadius = 26
+        share.addTarget(self, action: #selector(send), for: .touchUpInside)
+        let card = ScoreCard()
+        if let s = shot.score {
+            card.show(score: s, title: ScoreCard.rating(s), detail: shot.tip, move: .stay, ready: false)
+        }
+        card.isHidden = shot.score == nil
+        for v in [pic, close, card, share] as [UIView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(v)
+        }
         let s = view.safeAreaLayoutGuide
-        let wide = pic.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -56)
-        wide.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
-            row.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -16),
-            row.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -16),
-            row.heightAnchor.constraint(equalToConstant: 56),
-            wide,
-            pic.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -56),
-            pic.heightAnchor.constraint(equalTo: pic.widthAnchor, multiplier: image.size.height / max(1, image.size.width)),
-            pic.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
-            pic.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
-            pic.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
-            pic.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -44),
-            card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            card.topAnchor.constraint(greaterThanOrEqualTo: s.topAnchor, constant: 32),
-            card.bottomAnchor.constraint(lessThanOrEqualTo: row.topAnchor, constant: -24),
-            bow.widthAnchor.constraint(equalToConstant: 70),
-            bow.heightAnchor.constraint(equalToConstant: 56),
-            bow.centerXAnchor.constraint(equalTo: card.centerXAnchor),
-            bow.centerYAnchor.constraint(equalTo: card.topAnchor)
+            close.topAnchor.constraint(equalTo: s.topAnchor),
+            close.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 6),
+            close.widthAnchor.constraint(equalToConstant: 48),
+            close.heightAnchor.constraint(equalToConstant: 48),
+            pic.topAnchor.constraint(equalTo: close.bottomAnchor),
+            pic.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            pic.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            pic.bottomAnchor.constraint(equalTo: share.topAnchor, constant: -16),
+            card.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
+            card.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
+            card.bottomAnchor.constraint(equalTo: pic.bottomAnchor, constant: -12),
+            share.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
+            share.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -16),
+            share.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -16),
+            share.heightAnchor.constraint(equalToConstant: 52)
         ])
-        let mid = card.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -24)
-        mid.priority = .defaultLow
-        mid.isActive = true
-        card.transform = CGAffineTransform(rotationAngle: -0.03)
-    }
-
-    private func pill(_ title: String, _ color: UIColor, _ action: Selector) -> UIButton {
-        let b = UIButton(type: .custom)
-        b.setTitle(title, for: .normal)
-        b.setTitleColor(Theme.black, for: .normal)
-        b.titleLabel?.font = Theme.font(18, .heavy)
-        b.backgroundColor = color
-        Theme.outline(b, radius: 28)
-        b.addTarget(self, action: action, for: .touchUpInside)
-        return b
     }
 
     @objc private func back() { dismiss(animated: true) }
 
     @objc private func send() {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("haze.jpg")
-        let item: Any = (try? data.write(to: url)) == nil ? image : url
+        let item: Any = (try? shot.data.write(to: url)) == nil ? shot.image : url
         present(UIActivityViewController(activityItems: [item], applicationActivities: nil), animated: true)
     }
 }

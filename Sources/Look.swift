@@ -7,11 +7,11 @@ struct Look {
     var haze, glow, streak, soft, cool, fade, grain: CGFloat
 
     static let all: [Look] = [
-        Look(name: "shop", haze: 0.35, glow: 0.65, streak: 0.35, soft: 0.35, cool: 0.20, fade: 0.20, grain: 0.20),
-        Look(name: "dusk", haze: 0.45, glow: 0.40, streak: 0.20, soft: 0.35, cool: 0.65, fade: 0.30, grain: 0.30),
-        Look(name: "train", haze: 0.60, glow: 0.55, streak: 0.15, soft: 0.45, cool: 0.35, fade: 0.35, grain: 0.25),
-        Look(name: "sweet", haze: 0.35, glow: 0.55, streak: 0.20, soft: 0.40, cool: 0.00, fade: 0.30, grain: 0.15),
-        Look(name: "mag", haze: 0.45, glow: 0.50, streak: 0.20, soft: 0.40, cool: 0.10, fade: 0.40, grain: 0.20)
+        Look(name: "Night", haze: 0.30, glow: 0.75, streak: 0.40, soft: 0.20, cool: 0.05, fade: 0.05, grain: 0.10),
+        Look(name: "Dusk", haze: 0.40, glow: 0.35, streak: 0.20, soft: 0.12, cool: 0.45, fade: 0.15, grain: 0.16),
+        Look(name: "Window", haze: 0.55, glow: 0.50, streak: 0.20, soft: 0.20, cool: 0.20, fade: 0.25, grain: 0.10),
+        Look(name: "Warm", haze: 0.30, glow: 0.50, streak: 0.30, soft: 0.24, cool: 0.00, fade: 0.10, grain: 0.12),
+        Look(name: "Faded", haze: 0.45, glow: 0.40, streak: 0.15, soft: 0.24, cool: 0.05, fade: 0.60, grain: 0.14)
     ]
 
     static let options: [CIContextOption: Any] = [
@@ -39,24 +39,38 @@ struct Look {
             img = Look.mix(base, blurred, min(1, 0.35 + soft))
         }
 
-        // Faded colour and cool tone
-        let dim: CGFloat = 1 - 0.07 * fade
-        let slope: CGFloat = (1 - 0.25 * fade) * dim
-        let lift: CGFloat = 0.125 * fade * dim + 0.05 * fade
-        let saturation: CGFloat = 1 - 0.38 * fade - 0.1 * haze
+        // Muted colour, a slight contrast pull, and a tint that leaves white alone
+        let saturation: CGFloat = 1 - 0.25 * fade - 0.08 * haze
         img = img.applyingFilter("CIColorControls", parameters: [
             "inputSaturation": saturation, "inputContrast": 1.0, "inputBrightness": 0.0
         ])
-        img = Look.linear(img, r: slope * (1 - 0.12 * cool), g: slope * (1 - 0.02 * cool), b: slope * (1 + 0.16 * cool),
-                          bias: (lift, lift, lift + 0.024 * cool)).cropped(to: rect)
+        let pull: CGFloat = 0.06 * haze
+        let lift: CGFloat = 0.13 * fade
+        func curve(_ tint: CGFloat, _ base: CGFloat) -> CIVector {
+            let k: CGFloat = 1 / (1 - pull)
+            let s: CGFloat = 1 - lift
+            let t: CGFloat = tint * cool
+            let kp: CGFloat = k * pull
+            let c0: CGFloat = base - s * kp * (1 + t * (1 + kp))
+            let c1: CGFloat = s * k * (1 + t * (1 + 2 * kp))
+            let c2: CGFloat = -s * t * k * k
+            return CIVector(x: c0, y: c1, z: c2, w: 0)
+        }
+        img = Look.clamp(img.applyingFilter("CIColorPolynomial", parameters: [
+            "inputRedCoefficients": curve(-0.22, lift),
+            "inputGreenCoefficients": curve(-0.02, lift),
+            "inputBlueCoefficients": curve(0.28, lift + 0.02 * cool),
+            "inputAlphaCoefficients": CIVector(x: 0, y: 1, z: 0, w: 0)
+        ])).cropped(to: rect)
 
         // Glow is built from a small copy, which keeps older phones fast
         let small = min(1, 260 / w)
-        let tiny = img.transformed(by: CGAffineTransform(scaleX: small, y: small), highQualityDownsample: true)
+        let shrink = CGAffineTransform(scaleX: small, y: small)
         let tinyRect = CGRect(x: 0, y: 0, width: floor(rect.width * small), height: floor(rect.height * small))
-        let k: CGFloat = 1 / 0.28
-        let lights = Look.linear(tiny.cropped(to: tinyRect), r: k, g: k, b: k, bias: (-0.66 * k, -0.66 * k, -0.66 * k))
-            .cropped(to: tinyRect)
+        let tiny = img.transformed(by: shrink, highQualityDownsample: true).cropped(to: tinyRect)
+        let k: CGFloat = 5
+        let lights = Look.linear(img, r: k, g: k, b: k, bias: (-0.8 * k, -0.8 * k, -0.8 * k)).cropped(to: rect)
+            .transformed(by: shrink, highQualityDownsample: true).cropped(to: tinyRect)
 
         func grown(_ i: CIImage) -> CIImage {
             i.cropped(to: tinyRect)
@@ -67,17 +81,14 @@ struct Look {
         func blur(_ i: CIImage, _ r: CGFloat) -> CIImage {
             i.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": r])
         }
-
-        let veil = grown(blur(tiny.cropped(to: tinyRect), 14))
-        let near = grown(blur(lights, 3))
-        let far = grown(blur(lights, 15))
-        let line = grown(lights.clampedToExtent().applyingFilter("CIMotionBlur", parameters: [
-            "inputRadius": 22.0, "inputAngle": 1.95
-        ]))
-        img = Look.screen(img, veil, 0.42 * haze)
-        img = Look.screen(img, near, 0.8 * glow)
-        img = Look.screen(img, far, 1.0 * glow)
-        img = Look.screen(img, line, 0.9 * streak)
+        let line = lights.clampedToExtent().applyingFilter("CIMotionBlur", parameters: [
+            "inputRadius": 18.0, "inputAngle": 1.75
+        ])
+        img = Look.screen(img, grown(blur(tiny, 14)), 0.3 * haze)
+        img = Look.screen(img, grown(blur(lights, 1.3)), 2.2 * glow)
+        img = Look.screen(img, grown(blur(lights, 4)), 2.2 * glow)
+        img = Look.screen(img, grown(blur(lights, 11)), 1.1 * glow)
+        img = Look.screen(img, grown(line), 1.5 * streak)
 
         if grain > 0.01, let noise = CIFilter(name: "CIRandomGenerator")?.outputImage {
             let z = max(1, w / 800)
@@ -108,13 +119,17 @@ struct Look {
 
     private static func linear(_ i: CIImage, r: CGFloat, g: CGFloat, b: CGFloat,
                                bias: (CGFloat, CGFloat, CGFloat)) -> CIImage {
-        i.applyingFilter("CIColorMatrix", parameters: [
+        clamp(i.applyingFilter("CIColorMatrix", parameters: [
             "inputRVector": CIVector(x: r, y: 0, z: 0, w: 0),
             "inputGVector": CIVector(x: 0, y: g, z: 0, w: 0),
             "inputBVector": CIVector(x: 0, y: 0, z: b, w: 0),
             "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             "inputBiasVector": CIVector(x: bias.0, y: bias.1, z: bias.2, w: 0)
-        ]).applyingFilter("CIColorClamp", parameters: [
+        ]))
+    }
+
+    private static func clamp(_ i: CIImage) -> CIImage {
+        i.applyingFilter("CIColorClamp", parameters: [
             "inputMinComponents": CIVector(x: 0, y: 0, z: 0, w: 0),
             "inputMaxComponents": CIVector(x: 1, y: 1, z: 1, w: 1)
         ])

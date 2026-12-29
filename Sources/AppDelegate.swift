@@ -8,8 +8,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.rootViewController = CameraViewController()
-        w.tintColor = Theme.black
-        w.overrideUserInterfaceStyle = .light
+        w.tintColor = .white
+        w.overrideUserInterfaceStyle = .dark
         w.makeKeyAndVisible()
         window = w
         return true

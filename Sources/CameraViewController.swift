@@ -5,22 +5,20 @@ import CoreMotion
 
 final class CameraViewController: UIViewController {
     private let camera = Camera()
-    private let frameBox = UIView()
+    private let box = UIView()
     private let preview = PreviewView()
     private let guide = GuideView()
-    private let meter = MeterView()
-    private let hint = UILabel()
-    private let prompt = UIButton(type: .custom)
+    private let card = ScoreCard()
     private let stamp = UILabel()
     private let slider = UISlider()
-    private let sliderBox = UIView()
+    private let sliderBox = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
     private let shutter = UIButton(type: .custom)
-    private let shutterHeart = CAShapeLayer()
+    private let shutterFill = UIView()
     private let thumb = UIButton(type: .custom)
-    private let bow = BowView()
     private var autoButton = UIButton()
     private var dateButton = UIButton()
-    private var lookButtons: [LookButton] = []
+    private var hazeButton = UIButton()
+    private var lookButtons: [UIButton] = []
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     private let work = DispatchQueue(label: "haze.save", qos: .userInitiated)
     private let motion = CMMotionManager()
@@ -33,27 +31,25 @@ final class CameraViewController: UIViewController {
     private var picked = 0
     private var auto = false
     private var dated = false
-    private var promptIndex = 0
-    private var last: (image: UIImage, data: Data)?
+    private var last: Shot?
+    private var advice: Advice?
     private var readySince: CFTimeInterval?
     private var lastAuto: CFTimeInterval = 0
     private var sayUntil: CFTimeInterval = 0
     private var wasReady = false
     private var busy = false
-    private var hideSlider: DispatchWorkItem?
 
     override var prefersStatusBarHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.orange
+        view.backgroundColor = .black
         camera.delegate = self
         let d = UserDefaults.standard
         picked = min(Look.all.count - 1, max(0, d.integer(forKey: "look")))
         auto = d.bool(forKey: "auto")
         dated = d.bool(forKey: "date")
-        promptIndex = d.integer(forKey: "prompt") % Copy.prompts.count
         slider.minimumValue = 0
         slider.maximumValue = 1.4
         slider.value = d.object(forKey: "strength") == nil ? 1 : d.float(forKey: "strength")
@@ -71,7 +67,7 @@ final class CameraViewController: UIViewController {
         camera.start()
         #if targetEnvironment(simulator)
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
-        if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.showSlider() } }
+        if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
         if act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.openLast() } }
         #endif
@@ -86,197 +82,145 @@ final class CameraViewController: UIViewController {
     // MARK: Layout
 
     private func build() {
-        autoButton = chip("timer", "Auto shot", #selector(toggleAuto))
-        dateButton = chip("calendar", "Date stamp", #selector(toggleDate))
-        let open = chip("photo.on.rectangle", "Add haze to a saved photo", #selector(pick))
-        let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, open])
-        tools.spacing = 8
+        autoButton = icon("timer", "Auto shot", #selector(toggleAuto))
+        dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
+        hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
+        let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, hazeButton,
+                                                   icon("photo.on.rectangle", "Add haze to a saved photo", #selector(pick))])
+        tools.distribution = .equalSpacing
 
-        frameBox.backgroundColor = Theme.black
-        frameBox.clipsToBounds = true
-        Theme.outline(frameBox, radius: 26)
-        frameBox.layer.borderWidth = 3
-        frameBox.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        box.clipsToBounds = true
+        box.backgroundColor = UIColor(white: 0.08, alpha: 1)
+        box.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
 
-        prompt.titleLabel?.font = Theme.font(15, .bold)
-        prompt.setTitleColor(Theme.black, for: .normal)
-        prompt.backgroundColor = Theme.cream
-        prompt.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
-        prompt.accessibilityHint = "Shows another idea"
-        prompt.addTarget(self, action: #selector(nextPrompt), for: .touchUpInside)
-        Theme.outline(prompt, radius: 18)
-
-        hint.font = Theme.font(19, .heavy)
-        hint.textColor = Theme.black
-        hint.backgroundColor = Theme.pink
-        hint.textAlignment = .center
-        hint.adjustsFontSizeToFitWidth = true
-        hint.minimumScaleFactor = 0.6
-        hint.clipsToBounds = true
-        hint.text = "point at a light"
-        Theme.outline(hint, radius: 23)
-
-        stamp.font = .monospacedDigitSystemFont(ofSize: 17, weight: .bold)
+        stamp.font = .monospacedDigitSystemFont(ofSize: 16, weight: .semibold)
         stamp.textColor = CameraViewController.stampColor
         stamp.text = CameraViewController.stampText()
 
-        sliderBox.backgroundColor = Theme.cream
-        Theme.outline(sliderBox, radius: 23)
+        sliderBox.layer.cornerRadius = 22
+        sliderBox.clipsToBounds = true
         sliderBox.isHidden = true
-        slider.minimumTrackTintColor = Theme.orange
-        slider.maximumTrackTintColor = UIColor.black.withAlphaComponent(0.2)
+        slider.minimumTrackTintColor = .white
         slider.accessibilityLabel = "Haze amount"
-        slider.addTarget(self, action: #selector(slid), for: .valueChanged)
-        let less = small("less"), more = small("more haze")
+        slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
+        slider.translatesAutoresizingMaskIntoConstraints = false
+        sliderBox.contentView.addSubview(slider)
 
-        let swatches: [(UIColor, UIColor)] = [
-            (UIColor(red: 1, green: 0.85, blue: 0.55, alpha: 1), UIColor(red: 0.36, green: 0.2, blue: 0.1, alpha: 1)),
-            (UIColor(red: 0.74, green: 0.79, blue: 0.95, alpha: 1), UIColor(red: 0.2, green: 0.24, blue: 0.4, alpha: 1)),
-            (UIColor(red: 0.85, green: 0.95, blue: 1, alpha: 1), UIColor(red: 0.6, green: 0.55, blue: 0.4, alpha: 1)),
-            (UIColor(red: 1, green: 0.95, blue: 0.85, alpha: 1), UIColor(red: 0.95, green: 0.55, blue: 0.65, alpha: 1)),
-            (UIColor(red: 0.95, green: 0.95, blue: 0.93, alpha: 1), UIColor(red: 0.42, green: 0.42, blue: 0.42, alpha: 1))
-        ]
         for (i, l) in Look.all.enumerated() {
-            let c = swatches[i % swatches.count]
-            let b = LookButton(name: l.name, top: c.0, bottom: c.1)
+            let b = UIButton(type: .custom)
             b.tag = i
-            b.accessibilityHint = "Tap again to change the haze amount"
+            b.setTitle(l.name, for: .normal)
             b.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
             lookButtons.append(b)
         }
         let looks = UIStackView(arrangedSubviews: lookButtons)
         looks.distribution = .fillEqually
 
-        shutter.backgroundColor = Theme.cream
-        Theme.outline(shutter, radius: 38)
+        shutter.layer.cornerRadius = 36
         shutter.layer.borderWidth = 4
-        shutterHeart.path = Theme.heart(17).cgPath
-        shutterHeart.position = CGPoint(x: 38, y: 38)
-        shutterHeart.fillColor = Theme.orange.cgColor
-        shutterHeart.contentsScale = UIScreen.main.scale
-        shutter.layer.addSublayer(shutterHeart)
+        shutter.layer.borderColor = UIColor.white.cgColor
+        shutterFill.isUserInteractionEnabled = false
+        shutterFill.layer.cornerRadius = 29
+        shutterFill.backgroundColor = .white
+        shutterFill.frame = CGRect(x: 7, y: 7, width: 58, height: 58)
+        shutter.addSubview(shutterFill)
         shutter.accessibilityLabel = "Take photo"
         shutter.addTarget(self, action: #selector(shoot), for: .touchUpInside)
 
-        thumb.backgroundColor = Theme.cream
+        thumb.backgroundColor = UIColor(white: 0.14, alpha: 1)
+        thumb.layer.cornerRadius = 10
         thumb.clipsToBounds = true
         thumb.imageView?.contentMode = .scaleAspectFill
         thumb.accessibilityLabel = "Last photo"
         thumb.addTarget(self, action: #selector(openLast), for: .touchUpInside)
         thumb.isEnabled = false
-        Theme.outline(thumb, radius: 14)
-        let flip = chip("camera.rotate", "Switch camera", #selector(flipCamera))
-        flip.backgroundColor = Theme.cream
+        let flip = icon("camera.rotate", "Switch camera", #selector(flipCamera))
 
-        for v in [meter, tools, frameBox, bow, looks, shutter, thumb, flip] as [UIView] {
+        for v in [tools, box, looks, shutter, thumb, flip] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
-        for v in [preview, guide, prompt, stamp, hint, sliderBox] as [UIView] {
+        for v in [preview, guide, stamp, card, sliderBox] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
-            frameBox.addSubview(v)
-        }
-        for v in [less, slider, more] as [UIView] {
-            v.translatesAutoresizingMaskIntoConstraints = false
-            sliderBox.addSubview(v)
+            box.addSubview(v)
         }
         let s = view.safeAreaLayoutGuide
-        let wide = frameBox.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -20)
+        let wide = box.widthAnchor.constraint(equalTo: view.widthAnchor)
         wide.priority = .defaultHigh
-        let centred = frameBox.centerYAnchor.constraint(equalTo: s.centerYAnchor, constant: -50)
-        centred.priority = .defaultLow
+        let low = UILayoutGuide()
+        view.addLayoutGuide(low)
         NSLayoutConstraint.activate([
-            meter.topAnchor.constraint(equalTo: s.topAnchor, constant: 10),
-            meter.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
-            meter.trailingAnchor.constraint(equalTo: tools.leadingAnchor, constant: -8),
-            meter.heightAnchor.constraint(equalToConstant: 50),
+            tools.topAnchor.constraint(equalTo: s.topAnchor),
+            tools.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 14),
             tools.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -14),
-            tools.centerYAnchor.constraint(equalTo: meter.centerYAnchor),
-            frameBox.topAnchor.constraint(greaterThanOrEqualTo: meter.bottomAnchor, constant: 8),
-            frameBox.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            frameBox.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -20),
-            frameBox.heightAnchor.constraint(equalTo: frameBox.widthAnchor, multiplier: 4.0 / 3),
-            wide, centred,
-            bow.widthAnchor.constraint(equalToConstant: 60),
-            bow.heightAnchor.constraint(equalToConstant: 48),
-            bow.centerXAnchor.constraint(equalTo: frameBox.leadingAnchor, constant: 20),
-            bow.centerYAnchor.constraint(equalTo: frameBox.bottomAnchor, constant: -4),
-            prompt.topAnchor.constraint(equalTo: frameBox.topAnchor, constant: 14),
-            prompt.centerXAnchor.constraint(equalTo: frameBox.centerXAnchor),
-            prompt.heightAnchor.constraint(equalToConstant: 36),
-            hint.bottomAnchor.constraint(equalTo: frameBox.bottomAnchor, constant: -16),
-            hint.centerXAnchor.constraint(equalTo: frameBox.centerXAnchor),
-            hint.heightAnchor.constraint(equalToConstant: 46),
-            hint.widthAnchor.constraint(equalTo: frameBox.widthAnchor, multiplier: 0.74),
-            stamp.trailingAnchor.constraint(equalTo: frameBox.trailingAnchor, constant: -16),
-            stamp.bottomAnchor.constraint(equalTo: hint.topAnchor, constant: -8),
-            sliderBox.centerXAnchor.constraint(equalTo: hint.centerXAnchor),
-            sliderBox.bottomAnchor.constraint(equalTo: hint.bottomAnchor),
-            sliderBox.heightAnchor.constraint(equalTo: hint.heightAnchor),
-            sliderBox.widthAnchor.constraint(equalTo: frameBox.widthAnchor, constant: -28),
-            less.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 14),
-            less.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
-            slider.leadingAnchor.constraint(equalTo: less.trailingAnchor, constant: 8),
-            slider.trailingAnchor.constraint(equalTo: more.leadingAnchor, constant: -8),
+            tools.heightAnchor.constraint(equalToConstant: 46),
+            box.topAnchor.constraint(equalTo: tools.bottomAnchor),
+            box.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            box.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor),
+            box.heightAnchor.constraint(equalTo: box.widthAnchor, multiplier: 4.0 / 3),
+            wide,
+            card.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            card.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+            card.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
+            card.heightAnchor.constraint(equalToConstant: 68),
+            stamp.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
+            stamp.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10),
+            sliderBox.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
+            sliderBox.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            sliderBox.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            sliderBox.heightAnchor.constraint(equalToConstant: 48),
+            slider.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 18),
+            slider.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -18),
             slider.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
-            more.trailingAnchor.constraint(equalTo: sliderBox.trailingAnchor, constant: -14),
-            more.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor),
-            looks.topAnchor.constraint(greaterThanOrEqualTo: frameBox.bottomAnchor, constant: 10),
-            looks.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 10),
-            looks.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -10),
-            looks.heightAnchor.constraint(equalToConstant: 68),
-            shutter.topAnchor.constraint(equalTo: looks.bottomAnchor, constant: 8),
+            looks.topAnchor.constraint(equalTo: box.bottomAnchor, constant: 2),
+            looks.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
+            looks.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
+            looks.heightAnchor.constraint(equalToConstant: 42),
+            low.topAnchor.constraint(equalTo: looks.bottomAnchor),
+            low.bottomAnchor.constraint(equalTo: s.bottomAnchor),
+            low.heightAnchor.constraint(greaterThanOrEqualToConstant: 76),
             shutter.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            shutter.widthAnchor.constraint(equalToConstant: 76),
-            shutter.heightAnchor.constraint(equalToConstant: 76),
-            shutter.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -10),
-            thumb.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 26),
+            shutter.centerYAnchor.constraint(equalTo: low.centerYAnchor),
+            shutter.widthAnchor.constraint(equalToConstant: 72),
+            shutter.heightAnchor.constraint(equalToConstant: 72),
+            thumb.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 28),
             thumb.centerYAnchor.constraint(equalTo: shutter.centerYAnchor),
-            thumb.widthAnchor.constraint(equalToConstant: 54),
-            thumb.heightAnchor.constraint(equalToConstant: 54),
-            flip.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -30),
+            thumb.widthAnchor.constraint(equalToConstant: 48),
+            thumb.heightAnchor.constraint(equalToConstant: 48),
+            flip.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -28),
             flip.centerYAnchor.constraint(equalTo: shutter.centerYAnchor)
         ])
         for v in [preview, guide] as [UIView] {
             NSLayoutConstraint.activate([
-                v.topAnchor.constraint(equalTo: frameBox.topAnchor), v.bottomAnchor.constraint(equalTo: frameBox.bottomAnchor),
-                v.leadingAnchor.constraint(equalTo: frameBox.leadingAnchor), v.trailingAnchor.constraint(equalTo: frameBox.trailingAnchor)
+                v.topAnchor.constraint(equalTo: box.topAnchor), v.bottomAnchor.constraint(equalTo: box.bottomAnchor),
+                v.leadingAnchor.constraint(equalTo: box.leadingAnchor), v.trailingAnchor.constraint(equalTo: box.trailingAnchor)
             ])
         }
-        bow.transform = CGAffineTransform(rotationAngle: -0.25)
-        prompt.transform = CGAffineTransform(rotationAngle: -0.025)
     }
 
-    private func small(_ t: String) -> UILabel {
-        let l = UILabel()
-        l.text = t
-        l.font = Theme.font(14, .bold)
-        l.textColor = Theme.black
-        l.setContentCompressionResistancePriority(.required, for: .horizontal)
-        l.setContentHuggingPriority(.required, for: .horizontal)
-        return l
-    }
-
-    private func chip(_ name: String, _ title: String, _ action: Selector) -> UIButton {
+    private func icon(_ name: String, _ title: String, _ action: Selector) -> UIButton {
         let b = UIButton(type: .custom)
-        b.setImage(UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold)), for: .normal)
-        b.tintColor = Theme.black
+        b.setImage(UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)), for: .normal)
+        b.tintColor = .white
         b.accessibilityLabel = title
         b.addTarget(self, action: action, for: .touchUpInside)
-        b.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        b.widthAnchor.constraint(equalToConstant: 48).isActive = true
         b.heightAnchor.constraint(equalToConstant: 46).isActive = true
-        Theme.outline(b, radius: 23)
         return b
     }
 
-    private func refresh() {
-        for b in lookButtons { b.pick(b.tag == picked) }
-        for (b, on) in [(autoButton, auto), (dateButton, dated)] {
-            b.backgroundColor = on ? Theme.pink : .clear
+    @objc private func refresh() {
+        for b in lookButtons {
+            let on = b.tag == picked
+            b.titleLabel?.font = .systemFont(ofSize: 15, weight: on ? .semibold : .regular)
+            b.setTitleColor(on ? Theme.accent : Theme.quiet, for: .normal)
+            b.accessibilityTraits = on ? [.button, .selected] : .button
+        }
+        for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
+            b.tintColor = on ? Theme.accent : .white
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         stamp.isHidden = !dated
-        prompt.setTitle("go find: " + Copy.prompts[promptIndex], for: .normal)
         let next = Look.all[picked].scaled(CGFloat(slider.value))
         lock.lock()
         sharedLook = next
@@ -285,38 +229,25 @@ final class CameraViewController: UIViewController {
         d.set(picked, forKey: "look")
         d.set(auto, forKey: "auto")
         d.set(dated, forKey: "date")
-        d.set(promptIndex, forKey: "prompt")
         d.set(slider.value, forKey: "strength")
     }
 
     // MARK: Actions
 
-    @objc private func choose(_ b: LookButton) {
-        if b.tag == picked { showSlider() } else { picked = b.tag }
+    @objc private func choose(_ b: UIButton) {
+        picked = b.tag
         refresh()
     }
 
-    private func showSlider() {
-        sliderBox.isHidden = false
-        hint.isHidden = true
-        hideSlider?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            self?.sliderBox.isHidden = true
-            self?.hint.isHidden = false
-        }
-        hideSlider = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
-    }
-
-    @objc private func slid() {
-        showSlider()
+    @objc private func toggleSlider() {
+        sliderBox.isHidden.toggle()
         refresh()
     }
 
     @objc private func toggleAuto() {
         auto.toggle()
         readySince = nil
-        say(auto ? "auto shot is on" : "auto shot is off")
+        say(auto ? "Auto shot on" : "Auto shot off", auto ? "It shoots when the score is good" : "Press the button to shoot")
         refresh()
     }
 
@@ -325,36 +256,31 @@ final class CameraViewController: UIViewController {
         refresh()
     }
 
-    @objc private func nextPrompt() {
-        promptIndex = (promptIndex + 1) % Copy.prompts.count
-        refresh()
-    }
-
     @objc private func flipCamera() { camera.flip() }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
-        let p = g.location(in: frameBox)
-        guard frameBox.bounds.width > 0, sliderBox.isHidden else { return }
-        camera.focus(at: CGPoint(x: p.x / frameBox.bounds.width, y: p.y / frameBox.bounds.height))
+        let p = g.location(in: box)
+        guard box.bounds.width > 0 else { return }
+        camera.focus(at: CGPoint(x: p.x / box.bounds.width, y: p.y / box.bounds.height))
     }
 
     @objc private func shoot() {
         guard !busy else { return }
         busy = true
         haptic.impactOccurred()
-        UIView.animate(withDuration: 0.09, animations: {
-            self.shutter.transform = CGAffineTransform(scaleX: 0.86, y: 0.86)
+        UIView.animate(withDuration: 0.08, animations: {
+            self.shutterFill.transform = CGAffineTransform(scaleX: 0.84, y: 0.84)
         }, completion: { _ in
-            UIView.animate(withDuration: 0.2) { self.shutter.transform = .identity }
+            UIView.animate(withDuration: 0.18) { self.shutterFill.transform = .identity }
         })
-        preview.alpha = 0.15
-        UIView.animate(withDuration: 0.3) { self.preview.alpha = 1 }
+        preview.alpha = 0.1
+        UIView.animate(withDuration: 0.25) { self.preview.alpha = 1 }
         camera.shoot()
     }
 
     @objc private func openLast() {
         guard let l = last, presentedViewController == nil else { return }
-        present(ResultViewController(image: l.image, data: l.data), animated: true)
+        present(ResultViewController(shot: l), animated: true)
     }
 
     @objc private func pick() {
@@ -364,45 +290,36 @@ final class CameraViewController: UIViewController {
         present(p, animated: true)
     }
 
-    /// Shows a short message where the tips go.
-    private func say(_ t: String) {
-        sayUntil = CACurrentMediaTime() + 1.4
-        hint.text = t
+    /// Shows a short message in the popup.
+    private func say(_ title: String, _ detail: String) {
+        sayUntil = CACurrentMediaTime() + 1.8
+        card.show(score: advice?.score ?? 0, title: title, detail: detail, move: .stay, ready: false)
     }
 
-    private func finish(_ message: String) {
+    private func finish(_ title: String, _ detail: String) {
         DispatchQueue.main.async {
             self.busy = false
-            self.say(message)
+            self.say(title, detail)
         }
     }
 
-    /// The new photo pops out like a print, then drops into the corner.
-    private func popOut(_ image: UIImage) {
-        let w = frameBox.bounds.width * 0.62
-        let h = w * image.size.height / max(1, image.size.width)
-        let card = UIView(frame: CGRect(x: 0, y: 0, width: w + 16, height: h + 40))
-        card.backgroundColor = .white
-        card.layer.shadowOpacity = 0.4
-        card.layer.shadowRadius = 12
+    /// The new photo shrinks into the corner.
+    private func tuckAway(_ image: UIImage) {
+        thumb.setImage(image, for: .normal)
+        thumb.isEnabled = true
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
         let pic = UIImageView(image: image)
-        pic.frame = CGRect(x: 8, y: 8, width: w, height: h)
-        card.addSubview(pic)
-        card.isUserInteractionEnabled = false
-        card.center = frameBox.center
-        card.transform = CGAffineTransform(scaleX: 0.2, y: 0.2)
-        view.addSubview(card)
-        UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0.5, options: [], animations: {
-            card.transform = CGAffineTransform(rotationAngle: -0.07)
+        pic.contentMode = .scaleAspectFill
+        pic.clipsToBounds = true
+        pic.frame = box.frame
+        view.addSubview(pic)
+        thumb.alpha = 0
+        UIView.animate(withDuration: 0.4, delay: 0.15, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: [], animations: {
+            pic.frame = self.thumb.frame
+            pic.layer.cornerRadius = 10
         }, completion: { _ in
-            UIView.animate(withDuration: 0.35, delay: 0.6, options: .curveEaseIn, animations: {
-                card.center = self.thumb.center
-                card.transform = CGAffineTransform(rotationAngle: 0.3).scaledBy(x: 0.12, y: 0.12)
-            }, completion: { _ in
-                card.removeFromSuperview()
-                self.thumb.setImage(image, for: .normal)
-                self.thumb.isEnabled = true
-            })
+            self.thumb.alpha = 1
+            pic.removeFromSuperview()
         })
     }
 
@@ -428,7 +345,7 @@ final class CameraViewController: UIViewController {
             glow.shadowColor = UIColor(red: 1, green: 0.3, blue: 0.1, alpha: 0.9)
             glow.shadowBlurRadius = size.width * 0.012
             let text = NSAttributedString(string: stampText(), attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: size.width * 0.045, weight: .bold),
+                .font: UIFont.monospacedDigitSystemFont(ofSize: size.width * 0.04, weight: .semibold),
                 .foregroundColor: stampColor, .shadow: glow
             ])
             let t = text.size()
@@ -445,13 +362,13 @@ final class CameraViewController: UIViewController {
     }
 
     /// Adds the look, then saves a JPEG to Photos.
-    private func develop(_ data: Data) {
+    private func develop(_ data: Data, score: Int?, tip: String) {
         let look = lockedLook()
         let withDate = dated
         work.async {
             autoreleasepool {
                 guard var img = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
-                    self.finish("can't read that photo")
+                    self.finish("Can't read that photo", "Try another one")
                     return
                 }
                 let k = min(1, 2400 / max(img.extent.width, img.extent.height))
@@ -464,27 +381,31 @@ final class CameraViewController: UIViewController {
                 let out = look.apply(to: img)
                 guard let cg = Look.context.createCGImage(out, from: out.extent, format: .RGBA8,
                                                           colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
-                    self.finish("that didn't work, try again")
+                    self.finish("That didn't work", "Try again")
                     return
                 }
                 let final = withDate ? CameraViewController.stamped(cg) : UIImage(cgImage: cg)
                 guard let jpg = final.jpegData(compressionQuality: 0.9) else {
-                    self.finish("that didn't work, try again")
+                    self.finish("That didn't work", "Try again")
                     return
                 }
                 DispatchQueue.main.async {
-                    self.last = (final, jpg)
-                    self.popOut(final)
+                    self.last = Shot(image: final, data: jpg, score: score, tip: tip)
+                    self.tuckAway(final)
                 }
                 CameraViewController.askToSave { allowed in
                     guard allowed else {
-                        self.finish("turn on Photos in Settings")
+                        self.finish("Not saved", "Turn on Photos in Settings")
                         return
                     }
                     PHPhotoLibrary.shared().performChanges({
                         PHAssetCreationRequest.forAsset().addResource(with: .photo, data: jpg, options: nil)
                     }, completionHandler: { ok, _ in
-                        self.finish(ok ? "saved to Photos" : "couldn't save, check storage")
+                        if ok {
+                            self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip)
+                        } else {
+                            self.finish("Not saved", "Check your storage")
+                        }
                     })
                 }
             }
@@ -524,20 +445,21 @@ extension CameraViewController: CameraDelegate {
         }
     }
 
-    func camera(_ camera: Camera, advice: Advice) {
-        meter.show(advice.score, ready: advice.ready)
-        guide.update(advice)
-        shutter.backgroundColor = advice.ready ? Theme.pink : Theme.cream
+    func camera(_ camera: Camera, advice a: Advice) {
+        advice = a
+        guide.update(a)
+        shutterFill.backgroundColor = a.ready ? Theme.accent : .white
         if CACurrentMediaTime() > sayUntil {
-            var text = advice.text
-            if advice.ready, let l = lean(), l < 2.5 { text = "tilt it a bit, then snap" }
-            if hint.text != text { hint.text = text }
+            var detail = a.text
+            if a.ready, let l = lean(), l < 2.5 { detail = "Tilt slightly, then take it" }
+            card.show(score: a.score, title: a.ready ? "This is the shot" : ScoreCard.rating(a.score),
+                      detail: detail, move: a.move, ready: a.ready)
         }
-        if advice.ready && !wasReady { haptic.impactOccurred() }
-        wasReady = advice.ready
+        if a.ready && !wasReady { haptic.impactOccurred() }
+        wasReady = a.ready
 
         let now = CACurrentMediaTime()
-        guard advice.ready else {
+        guard a.ready else {
             readySince = nil
             return
         }
@@ -550,13 +472,17 @@ extension CameraViewController: CameraDelegate {
     }
 
     func camera(_ camera: Camera, photo: Data?) {
-        if let d = photo { develop(d) } else { finish("that didn't work, try again") }
+        guard let d = photo else {
+            finish("That didn't work", "Try again")
+            return
+        }
+        let tip = advice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
+        develop(d, score: advice?.score, tip: tip)
     }
 
     func cameraFailed(_ camera: Camera, message: String) {
         sayUntil = .greatestFiniteMagnitude
-        hint.numberOfLines = 2
-        hint.text = message
+        card.show(score: 0, title: "Camera is off", detail: message, move: .stay, ready: false)
     }
 }
 
@@ -567,13 +493,13 @@ extension CameraViewController: UIImagePickerControllerDelegate, UINavigationCon
         let url = info[.imageURL] as? URL
         let image = info[.originalImage] as? UIImage
         busy = true
-        say("adding haze")
+        say("Adding haze", "One moment")
         DispatchQueue.global(qos: .userInitiated).async {
             var data: Data?
             if let u = url { data = try? Data(contentsOf: u) }
             if data == nil { data = image?.jpegData(compressionQuality: 0.95) }
             DispatchQueue.main.async {
-                if let d = data { self.develop(d) } else { self.finish("can't open that photo") }
+                if let d = data { self.develop(d, score: nil, tip: "Haze added") } else { self.finish("Can't open that photo", "Try another one") }
             }
         }
     }

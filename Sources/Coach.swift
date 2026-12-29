@@ -76,31 +76,31 @@ enum Coach {
         total += 25 * framePart
         let score = Int(total.rounded())
 
-        var text = "stay there. snap it"
+        var text = "Take it now"
         var ready = false
         var move = Move.stay
         if median < 12 && high < 170 {
-            text = "too dark, find a light"
+            text = "Too dark. Find a light"
         } else if hot < 0.0015 {
-            text = "find a lamp or a sign"
+            text = "Find a lamp or a sign"
         } else if median > 165 {
-            text = "too bright here, find shade"
+            text = "Too bright. Find shade"
         } else if hot > 0.30 {
-            text = "too much white, step back"
+            text = "Too much white. Step back"
         } else if gap > 0.13, let s = subject, let t = target {
             if front || face != nil {
-                text = "put the dot on the heart"
+                text = "Move the dot into the circle"
             } else if abs(s.x - t.x) > abs(s.y - t.y) {
                 move = s.x < t.x ? .left : .right
-                text = s.x < t.x ? "a little left" : "a little right"
+                text = s.x < t.x ? "Turn a little left" : "Turn a little right"
             } else {
                 move = s.y < t.y ? .up : .down
-                text = s.y < t.y ? "tilt it up" : "tilt it down"
+                text = s.y < t.y ? "Tilt up" : "Tilt down"
             }
         } else if score >= 72 {
             ready = true
         } else {
-            text = "get more dark around the light"
+            text = "Get more dark around the light"
         }
         return Advice(score: score, text: text, ready: ready, move: move, subject: subject, target: target, median: median)
     }

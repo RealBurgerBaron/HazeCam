@@ -1,85 +1,86 @@
 import UIKit
 
-/// A word plus five hearts that fill up with the score.
-final class MeterView: UIView {
-    private let word = UILabel()
-    private var stars: [CAShapeLayer] = []
+/// The popup: score in a ring, a rating, and one thing to do next.
+final class ScoreCard: UIView {
+    private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private let fill = UIView()
+    private let track = CAShapeLayer()
+    private let arc = CAShapeLayer()
+    private let number = UILabel()
+    private let title = UILabel()
+    private let detail = UILabel()
+    private let arrow = UIImageView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        word.font = Theme.font(22, .heavy)
-        word.textColor = Theme.black
-        word.adjustsFontSizeToFitWidth = true
-        word.minimumScaleFactor = 0.7
-        addSubview(word)
-        for _ in 0..<5 {
-            let s = CAShapeLayer()
-            s.path = Theme.heart(10).cgPath
-            s.strokeColor = Theme.black.cgColor
-            s.lineWidth = 1.5
-            s.lineJoin = .round
-            s.contentsScale = UIScreen.main.scale
-            layer.addSublayer(s)
-            stars.append(s)
+        layer.cornerRadius = 22
+        clipsToBounds = true
+        isUserInteractionEnabled = false
+        fill.backgroundColor = .white
+        fill.alpha = 0
+        let circle = UIBezierPath(arcCenter: CGPoint(x: 36, y: 34), radius: 21, startAngle: -.pi / 2, endAngle: .pi * 1.5, clockwise: true)
+        for l in [track, arc] {
+            l.path = circle.cgPath
+            l.fillColor = UIColor.clear.cgColor
+            l.lineWidth = 3
+            l.contentsScale = UIScreen.main.scale
         }
+        arc.lineCap = .round
+        arc.strokeEnd = 0
+        number.font = .monospacedDigitSystemFont(ofSize: 16, weight: .semibold)
+        number.textAlignment = .center
+        title.font = .systemFont(ofSize: 17, weight: .semibold)
+        detail.font = .systemFont(ofSize: 15)
+        for l in [title, detail] {
+            l.adjustsFontSizeToFitWidth = true
+            l.minimumScaleFactor = 0.75
+        }
+        arrow.contentMode = .center
+        arrow.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+        addSubview(blur)
+        addSubview(fill)
+        layer.addSublayer(track)
+        layer.addSublayer(arc)
+        for v in [number, title, detail, arrow] as [UIView] { addSubview(v) }
         isAccessibilityElement = true
-        show(0, ready: false)
+        show(score: 0, title: "Haze Cam", detail: "Point at a light", move: .stay, ready: false)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        word.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 27)
-        for (i, s) in stars.enumerated() { s.position = CGPoint(x: 11 + CGFloat(i) * 23, y: 39) }
-    }
-
-    func show(_ score: Int, ready: Bool) {
-        let text = ready ? Copy.ready : score >= 70 ? Copy.close : score >= 45 ? Copy.warm : Copy.cold
-        if word.text != text { word.text = text }
-        let filled = ready ? 5 : min(4, score / 20)
-        for (i, s) in stars.enumerated() { s.fillColor = (i < filled ? Theme.cream : UIColor.clear).cgColor }
-        accessibilityLabel = "\(text), \(score) out of 100"
-    }
-}
-
-/// One look, shown as a round swatch.
-final class LookButton: UIButton {
-    private let swatch = CAGradientLayer()
-    private let ring = CAShapeLayer()
-
-    init(name: String, top: UIColor, bottom: UIColor) {
-        super.init(frame: .zero)
-        swatch.colors = [top.cgColor, bottom.cgColor]
-        ring.fillColor = Theme.cream.cgColor
-        ring.strokeColor = Theme.black.cgColor
-        ring.lineWidth = 2
-        layer.addSublayer(ring)
-        layer.addSublayer(swatch)
-        setTitle(name, for: .normal)
-        setTitleColor(Theme.black, for: .normal)
-        titleLabel?.textAlignment = .center
-        pick(false)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    func pick(_ on: Bool) {
-        ring.isHidden = !on
-        titleLabel?.font = Theme.font(14, on ? .black : .semibold)
-        accessibilityTraits = on ? [.button, .selected] : .button
-    }
-
-    override func titleRect(forContentRect r: CGRect) -> CGRect {
-        CGRect(x: 0, y: r.height - 18, width: r.width, height: 18)
-    }
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 68) }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let d: CGFloat = 38
-        let box = CGRect(x: (bounds.width - d) / 2, y: 5, width: d, height: d)
-        swatch.frame = box
-        swatch.cornerRadius = d / 2
-        ring.path = UIBezierPath(ovalIn: box.insetBy(dx: -4, dy: -4)).cgPath
+        blur.frame = bounds
+        fill.frame = bounds
+        number.frame = CGRect(x: 15, y: 13, width: 42, height: 42)
+        let w = bounds.width - 72 - 52
+        title.frame = CGRect(x: 72, y: 12, width: w, height: 22)
+        detail.frame = CGRect(x: 72, y: 35, width: w, height: 20)
+        arrow.frame = CGRect(x: bounds.width - 52, y: 12, width: 44, height: 44)
+    }
+
+    static func rating(_ score: Int) -> String {
+        score >= 85 ? "Great" : score >= 70 ? "Good" : score >= 45 ? "Okay" : "Keep looking"
+    }
+
+    func show(score: Int, title t: String, detail d: String, move: Move, ready: Bool) {
+        let ink: UIColor = ready ? .black : .white
+        number.text = "\(score)"
+        title.text = t
+        detail.text = d
+        number.textColor = ink
+        title.textColor = ink
+        detail.textColor = ink.withAlphaComponent(0.72)
+        arrow.tintColor = ink
+        track.strokeColor = ink.withAlphaComponent(0.2).cgColor
+        arc.strokeColor = ink.cgColor
+        arc.strokeEnd = CGFloat(min(100, max(0, score))) / 100
+        let names: [Move: String] = [.left: "arrow.left", .right: "arrow.right", .up: "arrow.up", .down: "arrow.down"]
+        arrow.image = names[move].flatMap { UIImage(systemName: $0) }
+        let solid: CGFloat = ready ? 1 : 0
+        if fill.alpha != solid { UIView.animate(withDuration: 0.2) { self.fill.alpha = solid } }
+        accessibilityLabel = "Score \(score). \(t). \(d)"
     }
 }

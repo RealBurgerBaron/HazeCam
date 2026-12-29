@@ -53,7 +53,7 @@ final class Camera: NSObject {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
-                self.fail("turn on Camera in Settings")
+                self.fail("Turn on Camera in Settings")
                 return
             }
             self.sessionQueue.async {
@@ -134,14 +134,14 @@ final class Camera: NSObject {
         video.setSampleBufferDelegate(self, queue: videoQueue)
         guard session.canAddOutput(video), session.canAddOutput(still) else {
             session.commitConfiguration()
-            fail("the camera would not start")
+            fail("The camera would not start")
             return
         }
         session.addOutput(video)
         session.addOutput(still)
         configured = use(.back)
         session.commitConfiguration()
-        if !configured { fail("no camera found") }
+        if !configured { fail("No camera found") }
     }
 
     @discardableResult
