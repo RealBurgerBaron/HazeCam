@@ -77,6 +77,21 @@ do {
     for i in 0..<150 { r.time += 0.2; let a = d.next(r); if let h = a.plan?.head { r.faces = i > 10 ? [h] : [] }; kinds.insert(a.plan?.recipe.kind.rawValue ?? "none"); if a.ready { bad += 1 } }
     print("lamp behind: ideas tried", kinds, "ready frames", bad)
 }
+// Follow the aim box: a lamp in a dark street, the phone turns towards the box
+for start in [(0.8, 0.7), (0.15, 0.2), (0.5, 0.5), (0.85, 0.15)] {
+    let d = Director(); var at = start; var said: [String] = []; var done = -1; var name = ""
+    for i in 0..<120 {
+        let c = at
+        var r = Reading(luma: grid { x, y in 18 + lamp(x, y, c.0, c.1, 0.06) }); r.roll = 6; r.time = Double(i) * 0.2
+        r.labels = ["street": 0.6]
+        let a = d.next(r)
+        if said.last != a.text { said.append(a.text) }
+        name = a.thing ?? name
+        if a.ready { done = i; break }
+        if let p = a.aim, i > 8 { at = (at.0 - (Double(p.x) - 0.5) * 0.12, at.1 - (Double(p.y) - 0.5) * 0.12) }
+    }
+    print("aim from", start, done < 0 ? "NOT READY" : "ready after \(done)", "lamp ends at", at, name, said)
+}
 // Places without people, with and without labels
 for (n, l, f) in [("bare brick wall", [String: Double](), { (x: Double, y: Double) -> Double in 90 + (Int(y * 32) % 2 == 0 ? 25 : 0) }),
                   ("lit shop", ["storefront": 0.6], { (x: Double, y: Double) -> Double in x > 0.15 && x < 0.75 && y > 0.2 && y < 0.9 ? 150 + lamp(x, y, 0.4, 0.3, 0.05) : 10 }),

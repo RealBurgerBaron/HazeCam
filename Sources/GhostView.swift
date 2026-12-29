@@ -9,6 +9,10 @@ final class GhostView: UIView {
     private let front = CAShapeLayer()
     private let dot = CAShapeLayer()
     private let label = UILabel()
+    private let line = CAShapeLayer()    // Dots from here to there
+    private let aimBox = CAShapeLayer()  // Bring the middle of the frame here
+    private let pill = PillLabel()
+    private var aimSize = CGSize.zero
     private var advice: Advice?
     private var drawn: Drawn?
 
@@ -43,13 +47,24 @@ final class GhostView: UIView {
         dot.fillColor = UIColor.white.cgColor
         dot.isHidden = true
         layer.addSublayer(dot)
-        for l in [back, front, dot] {
+        line.fillColor = UIColor.clear.cgColor
+        line.strokeColor = Theme.accent.cgColor
+        line.lineWidth = 3
+        line.lineCap = .round
+        line.lineDashPattern = [1, 8]
+        line.isHidden = true
+        layer.addSublayer(line)
+        aimBox.fillColor = UIColor.clear.cgColor
+        aimBox.lineWidth = 3
+        aimBox.isHidden = true
+        layer.addSublayer(aimBox)
+        for l in [back, front, dot, line, aimBox] {
             l.shadowColor = UIColor.black.cgColor
             l.shadowOpacity = 0.45
             l.shadowRadius = 3
             l.shadowOffset = .zero
         }
-        for l in [canvas, fade, back, backMask, front, dot] as [CALayer] { l.contentsScale = scale }
+        for l in [canvas, fade, back, backMask, front, dot, line, aimBox] as [CALayer] { l.contentsScale = scale }
         label.text = "Head here"
         label.font = .systemFont(ofSize: 13, weight: .semibold)
         label.textColor = .white
@@ -60,6 +75,8 @@ final class GhostView: UIView {
         label.isHidden = true
         label.sizeToFit()
         addSubview(label)
+        pill.isHidden = true
+        addSubview(pill)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -95,9 +112,12 @@ final class GhostView: UIView {
         quietly {
             draw(a.plan, motion: motion)
             style(ready: a.ready, person: a.plan?.head != nil)
+            canvas.opacity = a.aim == nil ? 1 : 0  // The aim box says enough
             moveDot(a, motion: motion)
+            moveAim(a, motion: motion)
         }
         placeLabel(a)
+        placePill(a)
     }
 
     private func draw(_ plan: Plan?, motion: Bool) {
@@ -149,17 +169,17 @@ final class GhostView: UIView {
     }
 
     private func style(ready: Bool, person: Bool) {
-        let line = ready ? Theme.accent : UIColor.white.withAlphaComponent(0.85)
+        let edge = ready ? Theme.good : UIColor.white.withAlphaComponent(0.85)
         let fill = person ? UIColor.white.withAlphaComponent(0.05) : UIColor.clear
         for l in [front, back] {
-            l.strokeColor = line.cgColor
+            l.strokeColor = edge.cgColor
             l.fillColor = fill.cgColor
             l.lineWidth = ready ? 3 : 2
         }
     }
 
     private func moveDot(_ a: Advice, motion: Bool) {
-        guard let s = a.subject, !a.ready, a.move != .stay else {
+        guard a.aim == nil, let s = a.subject, !a.ready, a.move != .stay else {
             dot.isHidden = true
             dot.removeAnimation(forKey: "position")
             return
@@ -176,6 +196,77 @@ final class GhostView: UIView {
         dot.position = to
     }
 
+    /// The aim box, kept inside the picture and clear of the popup.
+    private func aimFrame(_ p: CGPoint) -> CGRect {
+        let w = bounds.width * 0.27
+        let h = w * 4 / 3
+        let x = min(max(p.x * bounds.width - w / 2, 10), bounds.width - w - 10)
+        let y = min(max(p.y * bounds.height - h / 2, 10), bounds.height - h - 124)
+        return CGRect(x: x, y: y, width: w, height: h)
+    }
+
+    /// Dots lead from the middle of the frame to the aim box, or from a head to its place.
+    private func moveAim(_ a: Advice, motion: Bool) {
+        var from: CGPoint?
+        var to: CGPoint?
+        if let p = a.aim {
+            let f = aimFrame(a.ready ? CGPoint(x: 0.5, y: 0.5) : p)
+            let goal = CGPoint(x: f.midX, y: f.midY)
+            if aimSize != f.size {
+                aimSize = f.size
+                aimBox.path = UIBezierPath(roundedRect: CGRect(x: -f.width / 2, y: -f.height / 2, width: f.width, height: f.height),
+                                           cornerRadius: 14).cgPath
+            }
+            aimBox.strokeColor = (a.ready ? Theme.good : Theme.accent).cgColor
+            if motion, !aimBox.isHidden, aimBox.position != goal {
+                let m = CABasicAnimation(keyPath: "position")
+                m.fromValue = NSValue(cgPoint: aimBox.presentation()?.position ?? aimBox.position)
+                m.toValue = NSValue(cgPoint: goal)
+                m.duration = 0.2
+                aimBox.add(m, forKey: "position")
+            }
+            aimBox.position = goal
+            aimBox.isHidden = false
+            from = CGPoint(x: bounds.midX, y: bounds.midY)
+            to = goal
+        } else {
+            aimBox.isHidden = true
+            aimBox.removeAnimation(forKey: "position")
+            if let s = a.subject, let h = a.plan?.head, a.move != .stay {
+                from = CGPoint(x: s.x * bounds.width, y: s.y * bounds.height)
+                to = CGPoint(x: h.midX * bounds.width, y: h.midY * bounds.height)
+            }
+        }
+        guard !a.ready, let p = from, let q = to, hypot(q.x - p.x, q.y - p.y) > 24 else {
+            line.isHidden = true
+            line.removeAnimation(forKey: "path")
+            return
+        }
+        let path = CGMutablePath()
+        path.move(to: p)
+        path.addLine(to: q)
+        if motion, !line.isHidden { slide(line, to: path) }
+        line.path = path
+        line.isHidden = false
+    }
+
+    /// Names the target under the aim box, and says when everything fits.
+    private func placePill(_ a: Advice) {
+        if a.ready {
+            pill.show("Perfect", back: Theme.good, ink: .black)
+            pill.center = CGPoint(x: bounds.midX, y: bounds.height - 106)
+        } else if let p = a.aim {
+            let f = aimFrame(p)
+            pill.show(a.thing.map { "Aim here for the " + $0 } ?? "Aim here", back: UIColor.black.withAlphaComponent(0.55), ink: Theme.accent)
+            let half = pill.bounds.width / 2 + 8
+            pill.center = CGPoint(x: min(max(f.midX, half), bounds.width - half), y: f.maxY + 20)
+        } else {
+            pill.isHidden = true
+            return
+        }
+        pill.isHidden = false
+    }
+
     private func placeLabel(_ a: Advice) {
         guard let plan = a.plan, plan.head != nil, a.subject == nil,
               let head = GhostArt.make(plan, in: bounds.size).topHead else {
@@ -189,6 +280,28 @@ final class GhostView: UIView {
         // Setting the centre outside an animation block does not animate.
         label.center = CGPoint(x: x + s.width / 2, y: y + s.height / 2)
         label.isHidden = false
+    }
+}
+
+/// A short line of text on a rounded back.
+final class PillLabel: UILabel {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        font = .systemFont(ofSize: 13, weight: .semibold)
+        textAlignment = .center
+        clipsToBounds = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(_ words: String, back: UIColor, ink: UIColor) {
+        backgroundColor = back
+        textColor = ink
+        guard text != words else { return }
+        text = words
+        let s = intrinsicContentSize
+        bounds = CGRect(x: 0, y: 0, width: ceil(s.width) + 22, height: 27)
+        layer.cornerRadius = 13.5
     }
 }
 

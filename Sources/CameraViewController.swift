@@ -514,7 +514,7 @@ extension CameraViewController: CameraDelegate {
         }
         guide.update(a)
         follow(a.plan?.recipe.look)
-        shutterFill.backgroundColor = a.ready ? Theme.accent : .white
+        shutterFill.backgroundColor = a.ready ? Theme.good : .white
         if CACurrentMediaTime() > sayUntil {
             let detail = a.ready && auto ? "Hold still" : a.text
             card.show(score: a.score, title: a.title, detail: detail, move: a.move, ready: a.ready, swap: a.plan != nil && !a.ready)

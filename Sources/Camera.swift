@@ -44,6 +44,7 @@ final class Camera: NSObject {
     private var faces: [CGRect] = []
     private var bodies: [CGRect] = []
     private var salient: [CGRect] = []
+    private var salientName: String?
     private var labels: [String: Double] = [:]
     private var style: Double?
     private var smoothScore = 0.0
@@ -288,6 +289,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             r.bodies = bodies
             r.salient = salient
             r.labels = labels
+            r.salientName = salientName
             r.front = front
             r.people = people
             r.time = now
@@ -376,6 +378,15 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
             let labels = Scene.labels(from: scene)
+            // Look once more at the thing that stands out, to name it
+            var name: String?
+            if deep, let s = salient.max(by: { $0.width * $0.height < $1.width * $1.height }), s.width > 0.08, s.height > 0.08 {
+                let close = Scene.request()
+                close.regionOfInterest = CGRect(x: s.minX, y: 1 - s.maxY, width: s.width, height: s.height)
+                    .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+                try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:]).perform([close])
+                name = Scene.name(from: close)
+            }
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
                 self.visionBusy = false
@@ -384,6 +395,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 self.bodies = bodies
                 if deep {
                     self.salient = salient
+                    self.salientName = name
                     self.labels = labels
                     if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }

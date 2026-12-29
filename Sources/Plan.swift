@@ -36,6 +36,7 @@ struct Reading {
     var faces: [CGRect] = []
     var bodies: [CGRect] = []    // Upper bodies
     var salient: [CGRect] = []
+    var salientName: String?     // What the biggest salient box holds, such as "palm tree"
     var labels: [String: Double] = [:] // Vision classification: name to confidence
     var roll: Double?            // Camera roll in degrees, 0 = level
     var pitch: Double?           // 0 = level, + = pointing down

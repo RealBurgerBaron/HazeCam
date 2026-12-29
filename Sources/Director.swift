@@ -13,6 +13,8 @@ struct Advice {
     var plan: Plan?
     var parts: [Part]
     var subject: CGPoint?        // Where the head or subject is now
+    var aim: CGPoint? = nil      // Scenes: bring the middle of the frame here
+    var thing: String? = nil     // Scenes: what the shot is about, such as "lamp"
 }
 
 // MARK: - Recipes
@@ -1265,15 +1267,36 @@ final class Director {
             let seen = r.front ? CGPoint(x: 2 * aim.x - n.x, y: n.y) : n
             let across = turn(seen, aim, front: false)
             let along = turnUp(n, aim, front: false)
-            checks.append(Check(id: "across", tight: dx <= room, loose: dx <= room + 0.05, text: across.text, move: across.move))
-            checks.append(Check(id: "along", tight: dy <= room, loose: dy <= room + 0.05, text: along.text, move: along.move))
+            let sides = across.move == .left ? "left" : "right"
+            let ends = along.move == .up ? "up" : "down"
+            var words = "Move " + (dx >= dy ? sides : ends)
+            if min(dx, dy) > 0.06 { words = "Move " + sides + " and " + ends }
+            checks.append(Check(id: "aim", tight: dx <= room && dy <= room, loose: dx <= room + 0.05 && dy <= room + 0.05,
+                                text: words, move: dx >= dy ? across.move : along.move))
         }
         checks += angle.checks
         checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
 
         let parts = [Part(name: "Subject", value: subjectValue), Part(name: "Light", value: light),
                      Part(name: "Angle", value: angle.value), Part(name: "Steady", value: 1 - unit(r.shake))]
-        return finish(checks, parts, [40, 25, 20, 15], plan, now, r.time)
+        var advice = finish(checks, parts, [40, 25, 20, 15], plan, now, r.time)
+        if let n = now, !tooDark, !flat, !burnt {
+            let g = middle(goal)
+            advice.aim = CGPoint(x: 0.5 + n.x - g.x, y: 0.5 + n.y - g.y)
+            advice.thing = thingName(kind, n, r)
+        }
+        return advice
+    }
+
+    /// Names the subject. The camera's own name counts only when it belongs to the same spot.
+    private func thingName(_ kind: ShotKind, _ n: CGPoint, _ r: Reading) -> String {
+        if let s = largest(r.salient), s.contains(n), let name = r.salientName { return name }
+        switch kind {
+        case .shopWindow, .trainWindow: return "window"
+        case .sign: return "sign"
+        case .treat: return "treat"
+        default: return "light"
+        }
     }
 
     /// Finds the first step not met, then shows the pose line, then turns ready.
