@@ -1,7 +1,7 @@
 import CoreImage
 import CoreGraphics
 
-/// The haze look. All values run 0...1. Works in display (gamma) space, so use Look.context.
+/// The haze look. Values run 0...1; cool may go below 0 for a warm tint. Works in display (gamma) space, so use Look.context.
 struct Look {
     let name: String
     var haze, glow, streak, soft, cool, fade, grain: CGFloat
@@ -14,13 +14,13 @@ struct Look {
     var flash = false
 
     static let all: [Look] = [
-        Look(name: "Night", haze: 0.30, glow: 0.75, streak: 0.40, soft: 0.20, cool: 0.05, fade: 0.05, grain: 0.10),
-        Look(name: "Dusk", haze: 0.40, glow: 0.35, streak: 0.20, soft: 0.12, cool: 0.45, fade: 0.15, grain: 0.16),
-        Look(name: "Window", haze: 0.55, glow: 0.50, streak: 0.20, soft: 0.20, cool: 0.20, fade: 0.25, grain: 0.10),
-        Look(name: "Warm", haze: 0.30, glow: 0.50, streak: 0.30, soft: 0.24, cool: 0.00, fade: 0.10, grain: 0.12),
-        Look(name: "Faded", haze: 0.45, glow: 0.40, streak: 0.15, soft: 0.24, cool: 0.05, fade: 0.60, grain: 0.14),
-        Look(name: "Flash", haze: 0.08, glow: 0.18, streak: 0.05, soft: 0.06, cool: 0.10, fade: 0.04, grain: 0.30, contrast: 0.45, falloff: 0.60, flash: true),
-        Look(name: "Mono", haze: 0.10, glow: 0.22, streak: 0.05, soft: 0.08, cool: 0.00, fade: 0.08, grain: 0.38, contrast: 0.55, falloff: 0.45, mono: true, flash: true)
+        Look(name: "Night", haze: 0.32, glow: 0.75, streak: 0.32, soft: 0.28, cool: 0.03, fade: 0.18, grain: 0.07),
+        Look(name: "Dusk", haze: 0.40, glow: 0.42, streak: 0.12, soft: 0.22, cool: 0.24, fade: 0.26, grain: 0.10),
+        Look(name: "Window", haze: 0.55, glow: 0.55, streak: 0.16, soft: 0.28, cool: 0.12, fade: 0.26, grain: 0.06),
+        Look(name: "Warm", haze: 0.32, glow: 0.55, streak: 0.18, soft: 0.26, cool: -0.10, fade: 0.18, grain: 0.08),
+        Look(name: "Faded", haze: 0.45, glow: 0.36, streak: 0.10, soft: 0.24, cool: 0.12, fade: 0.65, grain: 0.10),
+        Look(name: "Flash", haze: 0.08, glow: 0.24, streak: 0.05, soft: 0.12, cool: 0.03, fade: 0.04, grain: 0.24, contrast: 0.42, falloff: 0.50, flash: true),
+        Look(name: "Mono", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true)
     ]
 
     static let options: [CIContextOption: Any] = [

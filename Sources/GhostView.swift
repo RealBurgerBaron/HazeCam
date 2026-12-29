@@ -404,7 +404,7 @@ enum GhostArt {
             switch kind {
             case .wallLean: fig = leaning
             case .fromAbove: fig = crouching
-            case .seated: fig = sitting
+            case .seated, .sitAlone: fig = sitting
             case .closeUp: fig = bust
             case .lookAway: fig = relaxed
             default: fig = standing

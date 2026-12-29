@@ -445,7 +445,8 @@ extension Camera {
         let env = ProcessInfo.processInfo.environment
         var r = Reading(luma: Coach.sample(cg).luma)
         r.people = env["HAZE_PEOPLE"] == "1"
-        r.roll = 6
+        r.roll = 5
+        r.labels = ["street": 0.2]
         r.pitch = Double(env["HAZE_PITCH"] ?? "") ?? 0
         let numbers = (env["HAZE_FACE"] ?? "").split(separator: ",").compactMap { Double(String($0)) }
         if numbers.count == 4 { r.faces = [CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])] }

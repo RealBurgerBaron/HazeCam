@@ -5,9 +5,9 @@ import Foundation
 
 enum ShotKind: String, CaseIterable {
     // People
-    case halfBody, wallLean, lookAway, fullBody, tiltedFull, doorway, fromAbove, closeUp, seated, pair
+    case halfBody, wallLean, lookAway, fullBody, tiltedFull, doorway, fromAbove, closeUp, seated, sitAlone, pair
     // Scenes
-    case shelves, shopWindow, trainWindow, sign, treat, station, street
+    case shelves, shopWindow, trainWindow, sign, treat, station, corridor, street
 }
 
 /// A shot worth recreating, measured from the references.

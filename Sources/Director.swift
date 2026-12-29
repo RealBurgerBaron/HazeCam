@@ -40,26 +40,28 @@ extension Recipe {
 
     /// For a pair or a seated group, `head` is one person's head, not the whole group.
     static let all: [Recipe] = [
-        person(.halfBody, "Half body in the dark", "One hand in a pocket",
-               CGRect(x: 0.36, y: 0.10, width: 0.18, height: 0.20), CGPoint(x: 0.44, y: 1.0), 2...14, "Flash"),
+        person(.halfBody, "Half body in the dark", "One hand up near your face",
+               CGRect(x: 0.34, y: 0.13, width: 0.24, height: 0.24), CGPoint(x: 0.46, y: 1.0), 0...8, "Flash"),
         person(.wallLean, "Lean on the wall", "Lean on the wall, look down",
-               CGRect(x: 0.44, y: 0.06, width: 0.16, height: 0.16), CGPoint(x: 0.28, y: 0.98), 8...24, "Flash"),
+               CGRect(x: 0.46, y: 0.05, width: 0.20, height: 0.18), CGPoint(x: 0.28, y: 0.98), 3...22, "Flash"),
         person(.lookAway, "Look into the dark", "Look at the dark side",
-               CGRect(x: 0.46, y: 0.16, width: 0.20, height: 0.22), CGPoint(x: 0.56, y: 1.0), 2...14, "Flash"),
-        person(.fullBody, "Full body, small", "Stand loose, look to the side",
-               CGRect(x: 0.45, y: 0.18, width: 0.10, height: 0.09), CGPoint(x: 0.50, y: 0.92), 2...12, "Dusk"),
+               CGRect(x: 0.39, y: 0.14, width: 0.28, height: 0.28), CGPoint(x: 0.54, y: 1.0), 0...10, "Flash"),
+        person(.fullBody, "Full body, small", "Hold an umbrella or a bag",
+               CGRect(x: 0.44, y: 0.20, width: 0.12, height: 0.12), CGPoint(x: 0.50, y: 0.92), 0...6, "Dusk"),
         person(.tiltedFull, "Tilted full body", "One foot forward, look away",
-               CGRect(x: 0.27, y: 0.16, width: 0.12, height: 0.11), CGPoint(x: 0.70, y: 0.95), 10...20, "Flash"),
+               CGRect(x: 0.19, y: 0.16, width: 0.13, height: 0.14), CGPoint(x: 0.65, y: 0.97), 10...20, "Flash"),
         person(.doorway, "In the doorway", "Stand still in the doorway",
-               CGRect(x: 0.58, y: 0.31, width: 0.08, height: 0.07), CGPoint(x: 0.52, y: 0.92), 0...12, "Night"),
-        person(.fromAbove, "From above", "Crouch down and look up",
-               CGRect(x: 0.42, y: 0.08, width: 0.24, height: 0.24), CGPoint(x: 0.50, y: 0.90), 0...20, "Flash"),
+               CGRect(x: 0.60, y: 0.31, width: 0.10, height: 0.08), CGPoint(x: 0.52, y: 0.92), 0...5, "Night"),
+        person(.fromAbove, "From above", "Kneel down and look up",
+               CGRect(x: 0.40, y: 0.08, width: 0.28, height: 0.30), CGPoint(x: 0.58, y: 0.92), 0...10, "Flash"),
         person(.closeUp, "Close up", "Look past the camera",
-               CGRect(x: 0.28, y: 0.15, width: 0.44, height: 0.52), CGPoint(x: 0.50, y: 1.0), 2...16, "Warm"),
+               CGRect(x: 0.22, y: 0.06, width: 0.54, height: 0.56), CGPoint(x: 0.50, y: 1.0), 0...10, "Warm"),
         person(.seated, "Sit on the steps", "Sit close, look around",
-               CGRect(x: 0.42, y: 0.32, width: 0.11, height: 0.10), CGPoint(x: 0.50, y: 0.85), 0...12, "Faded"),
+               CGRect(x: 0.42, y: 0.31, width: 0.12, height: 0.13), CGPoint(x: 0.50, y: 0.85), 0...5, "Faded"),
+        person(.sitAlone, "Sit alone", "Sit, one arm on your knee",
+               CGRect(x: 0.33, y: 0.10, width: 0.27, height: 0.28), CGPoint(x: 0.50, y: 1.0), 0...10, "Dusk"),
         person(.pair, "Two heads together", "Heads together, one higher",
-               CGRect(x: 0.52, y: 0.20, width: 0.20, height: 0.20), CGPoint(x: 0.55, y: 1.0), 3...16, "Faded"),
+               CGRect(x: 0.44, y: 0.15, width: 0.30, height: 0.28), CGPoint(x: 0.55, y: 1.0), 0...8, "Faded"),
 
         scene(.shelves, "Fill it with shelves", "Fill the frame, no gaps", 4...12, "Faded"),
         scene(.shopWindow, "Shop window at night", "Keep both sides dark", 0...8, "Night"),
@@ -67,6 +69,7 @@ extension Recipe {
         scene(.sign, "Lit sign", "Keep the lower half dark", 2...15, "Night"),
         scene(.treat, "Hold up the treat", "Hold it low, lights behind", 4...15, "Warm"),
         scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk"),
+        scene(.corridor, "Long corridor", "Let the lines meet up high", 0...5, "Faded"),
         scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk")
     ]
 
@@ -240,6 +243,27 @@ private struct Scan {
     func mean(_ box: CGRect) -> Double {
         let b = Scan.cells(box)
         return total(sum, b) / area(b)
+    }
+
+    /// The small spot that is brightest against what is around it. Stays with the last one when it can.
+    func spark(near last: CGPoint?) -> CGRect? {
+        var best: CGRect?
+        var top = 22.0
+        for i in 0..<17 {
+            for j in 0..<15 {
+                let x = 0.1 + 0.05 * Double(i)
+                let y = 0.1 + 0.05 * Double(j)
+                let spot = CGRect(x: x - 0.045, y: y - 0.04, width: 0.09, height: 0.08)
+                let around = CGRect(x: x - 0.14, y: y - 0.12, width: 0.28, height: 0.24)
+                var force = mean(spot) - mean(around)
+                if let p = last, hypot(Double(p.x) - x, Double(p.y) - y) < 0.15 { force = force * 1.5 + 8 }
+                if force > top {
+                    top = force
+                    best = spot
+                }
+            }
+        }
+        return best
     }
 
     func spread(_ box: CGRect) -> Double {
@@ -877,6 +901,8 @@ final class Director {
                 kind += 0.50 * label(r, ["stair", "stairs", "staircase", "step", "couch", "sofa", "bench", "bleacher"])
                 if group == 2 { kind = max(kind, 0.65) + 0.15 * scan.stripes }
                 if group >= 3 { kind = 0.98 }
+            case .sitAlone:
+                kind = 0.32 + 0.55 * label(r, ["stair", "stairs", "staircase", "step", "couch", "sofa", "bench", "chair", "bed", "window"])
             case .pair:
                 kind = group == 2 ? 0.92 : 0.15
             default:
@@ -1008,6 +1034,8 @@ final class Director {
             case .station:
                 fit = 0.12 + 0.75 * label(r, ["station", "platform", "airport", "terminal", "escalator", "underground", "subway"])
                 fit += 0.20 * topLit * clearFloor
+            case .corridor:
+                fit = 0.05 + 0.85 * label(r, ["corridor", "hallway", "tunnel", "aisle"])
             default:
                 fit = 0.42 + 0.40 * label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight"])
                 fit += 0.15 * topLit * topEven
@@ -1029,7 +1057,13 @@ final class Director {
             if let o = scan.opening { return o }
             if let b = scan.blob, b.width > 0.15, b.height > 0.2 { return b }
             return salient
-        case .sign, .street:
+        case .street:
+            // Something small to aim at: a light, then what stands out, then the brightest spot
+            let small: (CGRect) -> Bool = { $0.width < 0.6 && $0.height < 0.6 }
+            if let b = scan.blob, small(b) { return b }
+            if let s = salient, small(s) { return s }
+            return scan.spark(near: thing.map { middle($0) })
+        case .sign:
             if let b = scan.blob, b.width < 0.9 { return b }
             return salient
         case .treat:
@@ -1252,7 +1286,7 @@ final class Director {
                 checks.append(Check(id: "find", tight: false, loose: false, text: words, move: .stay))
                 subjectValue = 0.2
             }
-        } else if kind == .street && thing == nil && label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight", "crosswalk"]) < 0.15 {
+        } else if kind == .street && (scan.blob == nil || (scan.blob?.width ?? 0) >= 0.6) && label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight", "crosswalk"]) < 0.15 {
             checks.append(Check(id: "view", tight: false, loose: false, text: "Find a street or a light", move: .stay))
             subjectValue = 0.4
         } else if kind == .street, let t = thing, t.width < 0.6, t.height < 0.6, goal.width < 0.7 {
