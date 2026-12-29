@@ -14,13 +14,15 @@ struct Look {
     var flash = false
 
     static let all: [Look] = [
-        Look(name: "Night", haze: 0.32, glow: 0.75, streak: 0.32, soft: 0.28, cool: 0.03, fade: 0.18, grain: 0.07),
-        Look(name: "Dusk", haze: 0.40, glow: 0.42, streak: 0.12, soft: 0.22, cool: 0.24, fade: 0.26, grain: 0.10),
+        Look(name: "Night", haze: 0.24, glow: 0.60, streak: 0.24, soft: 0.28, cool: -0.03, fade: 0.17, grain: 0.05),
+        Look(name: "Dusk", haze: 0.34, glow: 0.42, streak: 0.12, soft: 0.22, cool: 0.04, fade: 0.24, grain: 0.06),
         Look(name: "Window", haze: 0.55, glow: 0.55, streak: 0.16, soft: 0.28, cool: 0.12, fade: 0.26, grain: 0.06),
         Look(name: "Warm", haze: 0.32, glow: 0.55, streak: 0.18, soft: 0.26, cool: -0.10, fade: 0.18, grain: 0.08),
-        Look(name: "Faded", haze: 0.45, glow: 0.36, streak: 0.10, soft: 0.24, cool: 0.12, fade: 0.65, grain: 0.10),
-        Look(name: "Flash", haze: 0.08, glow: 0.24, streak: 0.05, soft: 0.12, cool: 0.03, fade: 0.04, grain: 0.24, contrast: 0.42, falloff: 0.50, flash: true),
-        Look(name: "Mono", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true)
+        Look(name: "Faded", haze: 0.45, glow: 0.36, streak: 0.10, soft: 0.24, cool: 0.04, fade: 0.55, grain: 0.06),
+        Look(name: "Flash", haze: 0.10, glow: 0.26, streak: 0.05, soft: 0.22, cool: 0.0, fade: 0.20, grain: 0.05, contrast: 0.16, falloff: 0.22, flash: true),
+        Look(name: "Mono", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true),
+        Look(name: "Mist", haze: 0.95, glow: 0.45, streak: 0.50, soft: 0.30, cool: 0.36, fade: 0.85, grain: 0.04, flash: true),
+        Look(name: "Deep", haze: 0.04, glow: 0.10, streak: 0.03, soft: 0.06, cool: 0.16, fade: 0.14, grain: 0.03, light: -0.40, falloff: 0.14)
     ]
 
     static let options: [CIContextOption: Any] = [
@@ -73,7 +75,7 @@ struct Look {
         img = Look.clamp(img.applyingFilter("CIColorPolynomial", parameters: [
             "inputRedCoefficients": curve(-0.22, lift),
             "inputGreenCoefficients": curve(-0.02, lift),
-            "inputBlueCoefficients": curve(0.28, lift + 0.02 * cool),
+            "inputBlueCoefficients": curve(0.28, lift + 0.06 * cool),
             "inputAlphaCoefficients": CIVector(x: 0, y: 1, z: 0, w: 0)
         ])).cropped(to: rect)
 

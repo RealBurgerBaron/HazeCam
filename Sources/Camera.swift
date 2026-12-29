@@ -30,15 +30,25 @@ final class Camera: NSObject {
     private var bias: Float = 0
     private var wantsFlash = false
     private var flashAlways = false
+    private var aimsAtPeople = true
+    private var dark = false
+    private var deep = false
+    private var photoSide = 0
 
     // Video queue only
     private let director = Director()
     private var front = false
-    private var people = false
+    private var mode = GuideMode.any
+    private var solo = false
+    private var side = 0  // Phone on its side: -1 with the home button right, 1 with it left
     private var flashMode = false
     private var lastJudge = 0.0
     private var lastFaces = 0.0
     private var lastScene = 0.0
+    private var lastTap = -100.0
+    private var lastAim = 0.0
+    private var lastFaceSeen = 0.0
+    private var aimed: CGPoint?
     private var visionBusy = false
     private var generation = 0
     private var faces: [CGRect] = []
@@ -110,18 +120,37 @@ final class Camera: NSObject {
         videoQueue.async { self.flashMode = on }
     }
 
+    /// Holds places darker, for the Deep look.
+    func setDeep(_ on: Bool) {
+        sessionQueue.async { self.deep = on }
+    }
+
     /// Keeps the background dark behind a flash-lit person.
     private func applyFlashBias(_ d: AVCaptureDevice) {
         guard (try? d.lockForConfiguration()) != nil else { return }
-        bias = wantsFlash ? max(d.minExposureTargetBias, -0.7) : 0
+        bias = wantsFlash ? max(d.minExposureTargetBias, -0.5) : 0
         d.setExposureTargetBias(bias, completionHandler: nil)
         d.unlockForConfiguration()
     }
 
-    /// Switches between directing a person and framing a scene.
-    func setPeople(_ on: Bool) {
+    /// Limits blur: 1/30 s with a person, 1/15 s for a place. Session queue, after commitConfiguration, which resets it.
+    private func limitExposure() {
+        guard let d = input?.device, (try? d.lockForConfiguration()) != nil else { return }
+        let f = d.activeFormat
+        let wanted = CMTime(value: 1, timescale: aimsAtPeople ? 30 : 15)
+        d.activeMaxExposureDuration = CMTimeMaximum(f.minExposureDuration, CMTimeMinimum(f.maxExposureDuration, wanted))
+        d.unlockForConfiguration()
+    }
+
+    /// Any shot, only poses, or only pictures without people. Solo is for one person and a propped-up phone.
+    func setMode(_ mode: GuideMode, solo: Bool) {
+        sessionQueue.async {
+            self.aimsAtPeople = mode != .scene
+            if self.configured { self.limitExposure() }
+        }
         videoQueue.async {
-            self.people = on
+            self.mode = mode
+            self.solo = solo
             self.lastFaces = 0
             self.director.reset()
         }
@@ -139,10 +168,40 @@ final class Camera: NSObject {
             self.session.beginConfiguration()
             self.use(next)
             self.session.commitConfiguration()
+            self.limitExposure()
         }
     }
 
     func focus(at point: CGPoint) {
+        videoQueue.async {
+            self.lastTap = CACurrentMediaTime()
+            self.aimed = nil
+        }
+        aim(at: point)
+    }
+
+    /// Focuses and exposes on the largest face, and returns to the middle when it has gone. Video queue.
+    private func followFace(_ now: Double) {
+        guard now - lastTap > 6 else { return }
+        guard let f = faces.max(by: { $0.width * $0.height < $1.width * $1.height }) else {
+            if aimed != nil && now - lastFaceSeen > 3 {
+                aimed = nil
+                aim(at: CGPoint(x: 0.5, y: 0.5))
+            }
+            return
+        }
+        lastFaceSeen = now
+        // Faces are in the picture as the person sees it; turn them back to the upright frame
+        let u = min(1, max(0, f.midX)), v = min(1, max(0, f.midY))
+        let p = side == 0 ? CGPoint(x: u, y: v) : side < 0 ? CGPoint(x: 1 - v, y: u) : CGPoint(x: v, y: 1 - u)
+        if let a = aimed, hypot(a.x - p.x, a.y - p.y) < 0.08 { return }
+        guard now - lastAim > 0.8 else { return }
+        lastAim = now
+        aimed = p
+        aim(at: p)
+    }
+
+    private func aim(at point: CGPoint) {
         // `point` is 0...1 from the top left of the upright frame. The sensor is rotated.
         sessionQueue.async {
             guard let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
@@ -182,6 +241,9 @@ final class Camera: NSObject {
                 s = AVCapturePhotoSettings()
             }
             let flash: AVCaptureDevice.FlashMode = !self.wantsFlash ? .off : self.flashAlways ? .on : .auto
+            if c.isVideoOrientationSupported {
+                c.videoOrientation = self.photoSide == 0 ? .portrait : self.photoSide < 0 ? .landscapeRight : .landscapeLeft
+            }
             s.flashMode = self.still.supportedFlashModes.contains(flash) ? flash : .off
             self.still.capturePhoto(with: s, delegate: self)
         }
@@ -207,6 +269,7 @@ final class Camera: NSObject {
         session.addOutput(still)
         configured = use(.back)
         session.commitConfiguration()
+        limitExposure()
         if !configured { fail("No camera found") }
     }
 
@@ -233,9 +296,13 @@ final class Camera: NSObject {
             }
         }
         let isFront = position == .front
+        photoSide = 0
         videoQueue.async {
             self.front = isFront
+            self.side = 0
             self.generation += 1
+            self.aimed = nil
+            self.lastTap = -100
             self.faces = []
             self.bodies = []
             self.salient = []
@@ -247,13 +314,23 @@ final class Camera: NSObject {
         return true
     }
 
-    /// Nudges exposure so the middle tone stays dim, as in the look.
-    private func steer(_ median: Double) {
+    /// Without flash. A lit face at night sits 0.7 stop under normal; with no face the middle tone is kept dim.
+    private func steer(_ median: Double, face: Bool) {
         sessionQueue.async {
             guard let d = self.input?.device else { return }
+            // Seconds times ISO: high means little light
+            let need = d.exposureDuration.seconds * Double(d.iso)
+            if need > 7 { self.dark = true } else if need < 3 { self.dark = false }
             var b = self.bias
-            if median > 110 { b -= 0.12 } else if median < 45 { b += 0.12 } else { return }
-            b = max(-1.8, min(0.6, b))
+            if face || self.wantsFlash {
+                let goal: Float = self.wantsFlash ? (self.dark ? -0.5 : 0) : (self.dark ? -0.7 : -0.2)
+                b += max(-0.12, min(0.12, goal - b))
+            } else {
+                let low: Double = self.deep || self.dark ? 35 : 45
+                let high: Double = self.deep ? 60 : self.dark ? 80 : 110
+                if median > high { b -= 0.12 } else if median < low { b += 0.12 } else { return }
+                b = max(self.dark && !self.deep ? -1.5 : -1.8, min(self.dark ? 0.3 : 0.6, b))
+            }
             b = max(d.minExposureTargetBias, min(d.maxExposureTargetBias, b))
             guard abs(b - self.bias) > 0.01, (try? d.lockForConfiguration()) != nil else { return }
             d.setExposureTargetBias(b, completionHandler: nil)
@@ -271,7 +348,8 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         let now = CACurrentMediaTime()
         if !visionBusy {
-            if now - lastScene > (people ? 4 : 1.6) {
+            let people = mode != .scene
+            if now - lastScene > (director.directing ? 4 : 1.6) {
                 lastScene = now
                 lastFaces = now
                 look(at: buffer, deep: true)
@@ -282,8 +360,11 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         }
         if now - lastJudge > 0.2 {
             lastJudge = now
-            let grid = Camera.luma(buffer)
-            if !flashMode && faces.isEmpty { steer(grid.sorted()[grid.count / 2]) }
+            let m = motion.deviceMotion
+            if let g = m?.gravity { turn(g) }
+            let grid = Camera.luma(buffer, side: side)
+            steer(grid.sorted()[grid.count / 2], face: !faces.isEmpty)
+            followFace(now)
             var r = Reading(luma: grid)
             r.faces = faces
             r.bodies = bodies
@@ -291,20 +372,46 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             r.labels = labels
             r.salientName = salientName
             r.front = front
-            r.people = people
+            r.people = mode == .pose
+            r.scenes = mode == .scene
+            r.solo = solo
+            r.wide = side != 0
             r.time = now
-            if let m = motion.deviceMotion {
+            if let m = m {
                 let g = m.gravity
-                if hypot(g.x, g.y) > 0.35 { r.roll = atan2(g.x, -g.y) * 180 / .pi }
+                if hypot(g.x, g.y) > 0.35 { r.roll = atan2(g.x, -g.y) * 180 / .pi - 90 * Double(side) }
                 r.pitch = asin(max(-1, min(1, -g.z))) * (front ? -180 : 180) / .pi
                 let w = m.rotationRate
                 let speed = (w.x * w.x + w.y * w.y + w.z * w.z).squareRoot()
                 shake = shake * 0.6 + min(1, speed / 1.2) * 0.4
                 r.shake = shake
             }
-            let a = finishing(director.next(r))
+            var a = finishing(director.next(r))
+            a.side = side
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
+    }
+
+    /// Notices when the phone is held sideways. The front camera stays upright.
+    private func turn(_ g: CMAcceleration) {
+        var next = side
+        if front {
+            next = 0
+        } else if abs(g.x) > 0.6 && abs(g.x) > abs(g.y) * 1.6 {
+            next = g.x < 0 ? -1 : 1
+        } else if abs(g.y) > 0.6 && abs(g.y) > abs(g.x) * 1.6 {
+            next = 0
+        }
+        guard next != side else { return }
+        side = next
+        generation += 1
+        faces = []
+        bodies = []
+        salient = []
+        salientName = nil
+        lastFaces = 0
+        lastScene = 0
+        sessionQueue.async { self.photoSide = next }
     }
 
     /// Mixes in the learned style and steadies the number.
@@ -322,7 +429,8 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     /// Averages a few pixels per cell straight from the BGRA buffer.
-    private static func luma(_ buffer: CVPixelBuffer) -> [Double] {
+    /// On its side, the grid covers the picture the way the person sees it.
+    private static func luma(_ buffer: CVPixelBuffer, side: Int) -> [Double] {
         let cols = Coach.cols, rows = Coach.rows
         var out = [Double](repeating: 0, count: cols * rows)
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
@@ -336,10 +444,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 var sum = 0.0
                 for j in 0..<3 {
                     for i in 0..<3 {
-                        let cx: Int = (x * 3 + i) * w / (cols * 3)
-                        let cy: Int = (y * 3 + j) * h / (rows * 3)
-                        let px: Int = min(w - 1, cx + w / (cols * 6))
-                        let py: Int = min(h - 1, cy + h / (rows * 6))
+                        let u = (Double(x * 3 + i) + 0.5) / Double(cols * 3)
+                        let v = (Double(y * 3 + j) + 0.5) / Double(rows * 3)
+                        let across = side == 0 ? u : side < 0 ? 1 - v : v
+                        let down = side == 0 ? v : side < 0 ? u : 1 - u
+                        let px: Int = min(w - 1, Int(across * Double(w)))
+                        let py: Int = min(h - 1, Int(down * Double(h)))
                         let o = py * stride + px * 4
                         let blue = Double(p[o])
                         let green = Double(p[o + 1])
@@ -359,7 +469,8 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
         let g = generation
-        let wantsBodies = people
+        let wantsBodies = mode != .scene
+        let way: CGImagePropertyOrientation = side == 0 ? .up : side < 0 ? .left : .right
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
             let body = VNDetectHumanRectanglesRequest()
@@ -373,7 +484,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 requests.append(scene)
                 if Taste.shared.count >= Taste.needed { requests.append(print) }
             }
-            try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:]).perform(requests)
+            try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:]).perform(requests)
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
@@ -384,7 +495,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 let close = Scene.request()
                 close.regionOfInterest = CGRect(x: s.minX, y: 1 - s.maxY, width: s.width, height: s.height)
                     .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
-                try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:]).perform([close])
+                try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:]).perform([close])
                 name = Scene.name(from: close)
             }
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
@@ -445,6 +556,7 @@ extension Camera {
         let env = ProcessInfo.processInfo.environment
         var r = Reading(luma: Coach.sample(cg).luma)
         r.people = env["HAZE_PEOPLE"] == "1"
+        r.wide = env["HAZE_WIDE"] == "1"
         r.roll = 5
         r.labels = ["street": 0.2]
         r.pitch = Double(env["HAZE_PITCH"] ?? "") ?? 0
@@ -460,7 +572,8 @@ extension Camera {
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             r.time += 0.25
-            let a = test.next(r)
+            var a = test.next(r)
+            if r.wide { a.side = -1 }
             if onSpot, let h = a.plan?.head { r.faces = [h] }
             DispatchQueue.global().async { self.delegate?.camera(self, frame: image) }
             self.delegate?.camera(self, advice: a)

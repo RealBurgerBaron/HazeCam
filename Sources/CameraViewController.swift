@@ -1,12 +1,13 @@
 import UIKit
 import Photos
 import CoreImage
+import AVFoundation
 
 final class CameraViewController: UIViewController {
     private let camera = Camera()
     private let box = UIView()
     private let preview = PreviewView()
-    private let guide = GhostView()
+    private let guide = GuideView()
     private let card = ScoreCard()
     private let stamp = UILabel()
     private let slider = UISlider()
@@ -15,8 +16,11 @@ final class CameraViewController: UIViewController {
     private let shutterFill = UIView()
     private let thumb = UIButton(type: .custom)
     private var autoButton = UIButton()
+    private var modeButtons: [UIButton] = []
+    private var turning: [UIView] = []  // Icons that follow the phone when it is on its side
+    private var side = 0
+    private let voice = Voice()
     private var dateButton = UIButton()
-    private var peopleButton = UIButton()
     private var hazeButton = UIButton()
     private var lookButtons: [UIButton] = []
     private let lookScroll = UIScrollView()
@@ -32,7 +36,7 @@ final class CameraViewController: UIViewController {
     private var picked = 0
     private var autoLook = true
     private var flashState = 0  // 0 off, 1 only when dark, 2 always
-    private var people = false
+    private var mode = GuideMode.any
     private var wantedLook = -1
     private var auto = false
     private var dated = false
@@ -73,8 +77,9 @@ final class CameraViewController: UIViewController {
         busy = false
         UIApplication.shared.isIdleTimerDisabled = true
         camera.start()
+        camera.setMode(mode, solo: auto)
         #if targetEnvironment(simulator)
-        people = ProcessInfo.processInfo.environment["HAZE_PEOPLE"] == "1"
+        if ProcessInfo.processInfo.environment["HAZE_PEOPLE"] == "1" { mode = .pose }
         refresh()
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
         if act == "teach" || act == "taste" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.teach() } }
@@ -94,20 +99,31 @@ final class CameraViewController: UIViewController {
 
     @objc private func rest() {
         UIApplication.shared.isIdleTimerDisabled = false
+        voice.stop()
         camera.stop()
     }
 
     // MARK: Layout
 
     private func build() {
-        autoButton = icon("a.circle", "Auto shot", #selector(toggleAuto))
-        peopleButton = icon("person", "Take a photo of someone", #selector(togglePeople))
+        autoButton = icon("timer", "Hands free", #selector(toggleAuto))
+        for (i, name) in ["For you", "Pose", "Filler"].enumerated() {
+            let b = UIButton(type: .custom)
+            b.tag = i
+            b.setTitle(name, for: .normal)
+            b.heightAnchor.constraint(equalToConstant: 46).isActive = true
+            b.addTarget(self, action: #selector(chooseMode(_:)), for: .touchUpInside)
+            modeButtons.append(b)
+        }
+        let modes = UIStackView(arrangedSubviews: modeButtons)
+        modes.spacing = 14
         dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
-        let tools = UIStackView(arrangedSubviews: [peopleButton, hazeButton,
+        let tools = UIStackView(arrangedSubviews: [modes, hazeButton,
                                                    icon("heart", "Teach it your style", #selector(teach)),
                                                    icon("bag", "Outfits", #selector(outfits)),
                                                    icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
+        turning = Array(tools.arrangedSubviews.dropFirst())
         tools.distribution = .equalSpacing
 
         box.clipsToBounds = true
@@ -184,13 +200,14 @@ final class CameraViewController: UIViewController {
         thumb.isEnabled = false
         thumb.isHidden = true
         let flip = icon("camera.rotate", "Switch camera", #selector(flipCamera))
+        turning += [flip, thumb]
 
         for v in [tools, box, looks, shutter, thumb, flip] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
         for v in [preview, guide, stamp, card, sliderBox] as [UIView] {
-            v.translatesAutoresizingMaskIntoConstraints = false
+            v.translatesAutoresizingMaskIntoConstraints = v === guide || v === card  // These two turn with the phone
             box.addSubview(v)
         }
         let s = view.safeAreaLayoutGuide
@@ -200,23 +217,19 @@ final class CameraViewController: UIViewController {
         view.addLayoutGuide(low)
         NSLayoutConstraint.activate([
             tools.topAnchor.constraint(equalTo: s.topAnchor),
-            tools.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 14),
-            tools.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -14),
+            tools.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
+            tools.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -8),
             tools.heightAnchor.constraint(equalToConstant: 46),
             box.topAnchor.constraint(equalTo: tools.bottomAnchor),
             box.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             box.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor),
             box.heightAnchor.constraint(equalTo: box.widthAnchor, multiplier: 4.0 / 3),
             wide,
-            card.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            card.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
-            card.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
-            card.heightAnchor.constraint(equalToConstant: 68),
             stamp.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
-            stamp.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -10),
+            stamp.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -90),
             sliderBox.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
-            sliderBox.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            sliderBox.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            sliderBox.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            sliderBox.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
             sliderBox.heightAnchor.constraint(equalToConstant: 48),
             slider.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 14),
             slider.trailingAnchor.constraint(equalTo: autoButton.leadingAnchor, constant: -6),
@@ -243,12 +256,32 @@ final class CameraViewController: UIViewController {
             flip.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -28),
             flip.centerYAnchor.constraint(equalTo: shutter.centerYAnchor)
         ])
-        for v in [preview, guide] as [UIView] {
+        for v in [preview] as [UIView] {
             NSLayoutConstraint.activate([
                 v.topAnchor.constraint(equalTo: box.topAnchor), v.bottomAnchor.constraint(equalTo: box.bottomAnchor),
                 v.leadingAnchor.constraint(equalTo: box.leadingAnchor), v.trailingAnchor.constraint(equalTo: box.trailingAnchor)
             ])
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.layoutIfNeeded()
+        placeGuide()
+    }
+
+    /// Puts the box and the popup the way up that the phone is held.
+    private func placeGuide() {
+        let w = box.bounds.width, h = box.bounds.height
+        guard w > 0 else { return }
+        let turn = CGAffineTransform(rotationAngle: -.pi / 2 * CGFloat(side))
+        guide.transform = turn
+        guide.bounds = CGRect(x: 0, y: 0, width: side == 0 ? w : h, height: side == 0 ? h : w)
+        guide.center = CGPoint(x: w / 2, y: h / 2)
+        card.transform = turn
+        card.bounds = CGRect(x: 0, y: 0, width: min(side == 0 ? w - 24 : h - 24, 420), height: 68)
+        card.center = side == 0 ? CGPoint(x: w / 2, y: h - 46) : CGPoint(x: side < 0 ? 46 : w - 46, y: h / 2)
+        for v in turning { v.transform = turn }
     }
 
     private func icon(_ name: String, _ title: String, _ action: Selector) -> UIButton {
@@ -257,7 +290,7 @@ final class CameraViewController: UIViewController {
         b.tintColor = .white
         b.accessibilityLabel = title
         b.addTarget(self, action: action, for: .touchUpInside)
-        b.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        b.widthAnchor.constraint(equalToConstant: 44).isActive = true
         b.heightAnchor.constraint(equalToConstant: 46).isActive = true
         return b
     }
@@ -269,8 +302,15 @@ final class CameraViewController: UIViewController {
             b.setTitleColor(on ? Theme.accent : b.tag == picked ? .white : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
-        for (b, on) in [(peopleButton, people), (autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
+        for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
             b.tintColor = on ? Theme.accent : .white
+            b.accessibilityTraits = on ? [.button, .selected] : .button
+        }
+        for b in modeButtons {
+            let on = b.tag == mode.rawValue
+            b.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+            b.setTitleColor(on ? .white : Theme.quiet, for: .normal)
+            b.alpha = on ? 1 : 0.75
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         if let b = lookButtons.first(where: { autoLook ? $0.tag == -1 : $0.tag == picked }), lookScroll.bounds.width > 0 {
@@ -281,6 +321,7 @@ final class CameraViewController: UIViewController {
         lock.lock()
         sharedLook = next
         lock.unlock()
+        camera.setDeep(next.name == "Deep")
         let flash = !next.flash ? 0 : autoLook ? 1 : 2
         if flash != flashState {
             flashState = flash
@@ -311,14 +352,20 @@ final class CameraViewController: UIViewController {
     @objc private func toggleAuto() {
         auto.toggle()
         readySince = nil
-        say(auto ? "Auto shot on" : "Auto shot off", auto ? "Hold still when the popup turns white" : "Press the button to shoot")
+        camera.setMode(mode, solo: auto)
+        say(auto ? "Hands free on" : "Hands free off", auto ? "Prop up the phone. It talks and shoots" : "Press the button to shoot")
+        if auto { voice.say("Hands free. Stand in the box.", now: true) } else { voice.stop() }
         refresh()
     }
 
-    @objc private func togglePeople() {
-        people.toggle()
-        camera.setPeople(people)
-        say(people ? "Photo of a person" : "Photo of a place", people ? "The outline shows where they stand" : "Point at something you like")
+    @objc private func chooseMode(_ b: UIButton) {
+        mode = GuideMode(rawValue: b.tag) ?? .any
+        camera.setMode(mode, solo: auto)
+        switch mode {
+        case .any: say("For you", "Picks a pose or a filler shot")
+        case .pose: say("Pose", "The box shows where they go")
+        case .scene: say("Filler", "Views, food and small details")
+        }
         refresh()
     }
 
@@ -465,8 +512,9 @@ final class CameraViewController: UIViewController {
     /// In Auto, uses the look that suits the chosen shot once it is asked for twice.
     private func follow(_ name: String?) {
         guard autoLook, let n = name, let j = Look.all.firstIndex(where: { $0.name == n }) else { return }
-        // The flash is only for photos of people that were asked for
-        let i = Look.all[j].flash && !people ? 0 : j
+        // The flash is only for poses
+        let posing = mode != .scene && advice?.plan?.head != nil
+        let i = Look.all[j].flash && !posing ? 0 : j
         defer { wantedLook = i }
         guard i == wantedLook, i != picked else { return }
         picked = i
@@ -510,7 +558,12 @@ extension CameraViewController: CameraDelegate {
         guard presentedViewController == nil else {
             readySince = nil
             wasReady = false
+            voice.stop()
             return
+        }
+        if a.side != side {
+            side = a.side
+            UIView.animate(withDuration: 0.25) { self.placeGuide() }
         }
         guide.update(a)
         follow(a.plan?.recipe.look)
@@ -525,13 +578,18 @@ extension CameraViewController: CameraDelegate {
         let now = CACurrentMediaTime()
         guard a.ready else {
             readySince = nil
+            if auto && !busy { voice.say(a.text, now: false) }
             return
         }
         let since = readySince ?? now
         readySince = since
-        if auto, presentedViewController == nil, !busy, now - since > 0.8, now - lastAuto > 4 {
-            lastAuto = now
-            shoot()
+        if auto, presentedViewController == nil, !busy, now - lastAuto > 6 {
+            if readySince == now { voice.say("Perfect. Hold still. Three. Two. One.", now: true) }
+            if now - since > 3 {
+                lastAuto = now
+                shoot()
+                readySince = nil
+            }
         }
     }
 
