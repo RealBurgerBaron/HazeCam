@@ -1,0 +1,269 @@
+import AVFoundation
+import CoreImage
+import QuartzCore
+import Vision
+
+protocol CameraDelegate: AnyObject {
+    /// Called on a background queue.
+    func camera(_ camera: Camera, frame: CIImage)
+    /// Called on the main queue.
+    func camera(_ camera: Camera, advice: Advice)
+    func camera(_ camera: Camera, photo: Data?)
+    func cameraFailed(_ camera: Camera, message: String)
+}
+
+final class Camera: NSObject {
+    weak var delegate: CameraDelegate?
+
+    private let session = AVCaptureSession()
+    private let video = AVCaptureVideoDataOutput()
+    private let still = AVCapturePhotoOutput()
+    private let sessionQueue = DispatchQueue(label: "haze.session")
+    private let videoQueue = DispatchQueue(label: "haze.video", autoreleaseFrequency: .workItem)
+    private let visionQueue = DispatchQueue(label: "haze.vision", qos: .utility, autoreleaseFrequency: .workItem)
+
+    // Session queue only
+    private var input: AVCaptureDeviceInput?
+    private var configured = false
+    private var bias: Float = 0
+
+    // Video queue only
+    private var front = false
+    private var lastJudge = 0.0
+    private var lastVision = 0.0
+    private var visionBusy = false
+    private var face: CGPoint?
+    private var interest: CGPoint?
+    private var smoothScore = 0.0
+    private var lastTarget: CGPoint?
+
+    // Photo callbacks only
+    private var shot: Data?
+
+    func start() {
+        AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
+            guard let self = self else { return }
+            guard ok else {
+                self.fail("Camera access is off. Turn it on in Settings, Privacy, Camera.")
+                return
+            }
+            self.sessionQueue.async {
+                if !self.configured { self.configure() }
+                if self.configured && !self.session.isRunning { self.session.startRunning() }
+            }
+        }
+    }
+
+    func stop() {
+        sessionQueue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
+    func flip() {
+        sessionQueue.async {
+            guard self.configured else { return }
+            let next: AVCaptureDevice.Position = self.input?.device.position == .front ? .back : .front
+            self.session.beginConfiguration()
+            self.use(next)
+            self.session.commitConfiguration()
+        }
+    }
+
+    func focus(at point: CGPoint) {
+        // `point` is 0...1 from the top left of the upright frame. The sensor is rotated.
+        sessionQueue.async {
+            guard let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
+            let x = d.position == .front ? 1 - point.x : point.x
+            let p = CGPoint(x: point.y, y: 1 - x)
+            if d.isFocusPointOfInterestSupported && d.isFocusModeSupported(.continuousAutoFocus) {
+                d.focusPointOfInterest = p
+                d.focusMode = .continuousAutoFocus
+            }
+            if d.isExposurePointOfInterestSupported && d.isExposureModeSupported(.continuousAutoExposure) {
+                d.exposurePointOfInterest = p
+                d.exposureMode = .continuousAutoExposure
+            }
+            d.unlockForConfiguration()
+        }
+    }
+
+    func shoot() {
+        sessionQueue.async {
+            guard self.session.isRunning, let c = self.still.connection(with: .video), c.isActive else {
+                DispatchQueue.main.async { self.delegate?.camera(self, photo: nil) }
+                return
+            }
+            let s: AVCapturePhotoSettings
+            if self.still.availablePhotoCodecTypes.contains(.jpeg) {
+                s = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+            } else {
+                s = AVCapturePhotoSettings()
+            }
+            s.flashMode = .off
+            self.still.capturePhoto(with: s, delegate: self)
+        }
+    }
+
+    private func fail(_ message: String) {
+        DispatchQueue.main.async { self.delegate?.cameraFailed(self, message: message) }
+    }
+
+    private func configure() {
+        session.beginConfiguration()
+        session.sessionPreset = .photo
+        session.automaticallyConfiguresCaptureDeviceForWideColor = false
+        video.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        video.alwaysDiscardsLateVideoFrames = true
+        video.setSampleBufferDelegate(self, queue: videoQueue)
+        guard session.canAddOutput(video), session.canAddOutput(still) else {
+            session.commitConfiguration()
+            fail("This phone would not start the camera.")
+            return
+        }
+        session.addOutput(video)
+        session.addOutput(still)
+        configured = use(.back)
+        session.commitConfiguration()
+        if !configured { fail("No camera was found.") }
+    }
+
+    @discardableResult
+    private func use(_ position: AVCaptureDevice.Position) -> Bool {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+              let next = try? AVCaptureDeviceInput(device: device) else { return false }
+        let old = input
+        if let o = old { session.removeInput(o) }
+        guard session.canAddInput(next) else {
+            if let o = old, session.canAddInput(o) { session.addInput(o) }
+            return false
+        }
+        session.addInput(next)
+        input = next
+        bias = device.exposureTargetBias
+        for output in [video, still] as [AVCaptureOutput] {
+            guard let c = output.connection(with: .video) else { continue }
+            if c.isVideoOrientationSupported { c.videoOrientation = .portrait }
+            if c.isVideoMirroringSupported {
+                c.automaticallyAdjustsVideoMirroring = false
+                c.isVideoMirrored = position == .front
+            }
+        }
+        let isFront = position == .front
+        videoQueue.async {
+            self.front = isFront
+            self.face = nil
+            self.interest = nil
+            self.lastTarget = nil
+        }
+        return true
+    }
+
+    /// Nudges exposure so the middle tone stays dim, as in the look.
+    private func steer(_ median: Double) {
+        sessionQueue.async {
+            guard let d = self.input?.device else { return }
+            var b = self.bias
+            if median > 110 { b -= 0.12 } else if median < 45 { b += 0.12 } else { return }
+            b = max(-1.8, min(0.6, b))
+            b = max(d.minExposureTargetBias, min(d.maxExposureTargetBias, b))
+            guard abs(b - self.bias) > 0.01, (try? d.lockForConfiguration()) != nil else { return }
+            d.setExposureTargetBias(b, completionHandler: nil)
+            d.unlockForConfiguration()
+            self.bias = b
+        }
+    }
+}
+
+extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let image = CIImage(cvPixelBuffer: buffer)
+        delegate?.camera(self, frame: image)
+
+        let now = CACurrentMediaTime()
+        if now - lastVision > 0.6 && !visionBusy {
+            lastVision = now
+            look(at: buffer)
+        }
+        if now - lastJudge > 0.2 {
+            lastJudge = now
+            var a = Coach.judge(luma: Camera.luma(buffer), face: face, interest: interest,
+                                front: front, last: lastTarget)
+            lastTarget = face == nil ? a.target : nil
+            smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
+            a.score = Int(smoothScore.rounded())
+            steer(a.median)
+            DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
+        }
+    }
+
+    /// Averages a few pixels per cell straight from the BGRA buffer.
+    private static func luma(_ buffer: CVPixelBuffer) -> [Double] {
+        let cols = Coach.cols, rows = Coach.rows
+        var out = [Double](repeating: 0, count: cols * rows)
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let raw = CVPixelBufferGetBaseAddress(buffer) else { return out }
+        let p = raw.assumingMemoryBound(to: UInt8.self)
+        let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer)
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        for y in 0..<rows {
+            for x in 0..<cols {
+                var sum = 0.0
+                for j in 0..<3 {
+                    for i in 0..<3 {
+                        let cx: Int = (x * 3 + i) * w / (cols * 3)
+                        let cy: Int = (y * 3 + j) * h / (rows * 3)
+                        let px: Int = min(w - 1, cx + w / (cols * 6))
+                        let py: Int = min(h - 1, cy + h / (rows * 6))
+                        let o = py * stride + px * 4
+                        let blue = Double(p[o])
+                        let green = Double(p[o + 1])
+                        let red = Double(p[o + 2])
+                        sum += 0.11 * blue
+                        sum += 0.59 * green
+                        sum += 0.30 * red
+                    }
+                }
+                out[y * cols + x] = sum / 9
+            }
+        }
+        return out
+    }
+
+    private func look(at buffer: CVPixelBuffer) {
+        visionBusy = true
+        visionQueue.async {
+            let faces = VNDetectFaceRectanglesRequest()
+            let saliency = VNGenerateAttentionBasedSaliencyImageRequest()
+            let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
+            try? handler.perform([faces, saliency])
+            // Vision counts from the bottom left, so flip y.
+            let f = faces.results?
+                .filter { $0.boundingBox.width > 0.08 }
+                .max { $0.boundingBox.width < $1.boundingBox.width }
+                .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
+            let s = saliency.results?.first?.salientObjects?
+                .filter { $0.boundingBox.width * $0.boundingBox.height < 0.35 }
+                .max { $0.confidence < $1.confidence }
+                .map { CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY) }
+            self.videoQueue.async {
+                self.face = f
+                self.interest = s
+                self.visionBusy = false
+            }
+        }
+    }
+}
+
+extension Camera: AVCapturePhotoCaptureDelegate {
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        shot = error == nil ? photo.fileDataRepresentation() : nil
+    }
+
+    /// Always the last callback, even when a capture is cut short.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        let data = shot
+        shot = nil
+        DispatchQueue.main.async { self.delegate?.camera(self, photo: data) }
+    }
+}
