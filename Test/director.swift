@@ -70,4 +70,19 @@ for (name, pitch, f) in places {
     print("   head", String(format: "%.2f %.2f %.2f %.2f", p.minX, p.minY, p.width, p.height), "steps", texts)
     print("   another", next, "parts", a.parts.map { "\($0.name) \(Int($0.value * 100))" })
 }
+// Lamp that stays behind the head wherever the friend goes: must never be ready
+do {
+    let d = Director(); var r = Reading(luma: grid { x, y in 20 + lamp(x, y, 0.45, 0.2, 0.12) }); r.people = true; r.roll = 8
+    var kinds = Set<String>(), bad = 0
+    for i in 0..<150 { r.time += 0.2; let a = d.next(r); if let h = a.plan?.head { r.faces = i > 10 ? [h] : [] }; kinds.insert(a.plan?.recipe.kind.rawValue ?? "none"); if a.ready { bad += 1 } }
+    print("lamp behind: ideas tried", kinds, "ready frames", bad)
+}
+// Places without people, with and without labels
+for (n, l, f) in [("bare brick wall", [String: Double](), { (x: Double, y: Double) -> Double in 90 + (Int(y * 32) % 2 == 0 ? 25 : 0) }),
+                  ("lit shop", ["storefront": 0.6], { (x: Double, y: Double) -> Double in x > 0.15 && x < 0.75 && y > 0.2 && y < 0.9 ? 150 + lamp(x, y, 0.4, 0.3, 0.05) : 10 }),
+                  ("book shelf", ["bookshelf": 0.8], { (x: Double, y: Double) -> Double in 90 + 70 * sin(x * 60) * (Int(y * 8) % 2 == 0 ? 1 : 0.6) })] as [(String, [String: Double], (Double, Double) -> Double)] {
+    let d = Director(); var r = Reading(luma: grid(f)); r.roll = 6; var a = d.next(r)
+    for i in 0..<30 { r.time += 0.2; if i > 5 { r.labels = l }; a = d.next(r) }
+    print("place", n, "->", a.plan?.recipe.title ?? "none", "|", a.title, "|", a.text, a.score, a.ready)
+}
 print("reached the shot in \(good) of \(places.count) places")

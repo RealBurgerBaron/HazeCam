@@ -47,7 +47,7 @@ extension Recipe {
         person(.fullBody, "Full body, small", "Stand loose, look to the side",
                CGRect(x: 0.45, y: 0.18, width: 0.10, height: 0.09), CGPoint(x: 0.50, y: 0.92), 2...12, "Dusk"),
         person(.tiltedFull, "Tilted full body", "One foot forward, look away",
-               CGRect(x: 0.27, y: 0.16, width: 0.12, height: 0.11), CGPoint(x: 0.70, y: 0.95), 10...20, "Mono"),
+               CGRect(x: 0.27, y: 0.16, width: 0.12, height: 0.11), CGPoint(x: 0.70, y: 0.95), 10...20, "Flash"),
         person(.doorway, "In the doorway", "Stand still in the doorway",
                CGRect(x: 0.58, y: 0.31, width: 0.08, height: 0.07), CGPoint(x: 0.52, y: 0.92), 0...12, "Night"),
         person(.fromAbove, "From above", "Crouch down and look up",
@@ -516,6 +516,8 @@ final class Director {
     private var changeLast = 0.0
     private var worse = false
     private var tick = 0
+    private var hadLabels = false
+    private var recent: [ShotKind] = []  // Kept over resets, so ideas stay fresh
     private var lastTime: Double?
 
     private var personSince: Double?
@@ -552,6 +554,7 @@ final class Director {
         changeSince = nil
         worse = false
         tick = 0
+        hadLabels = false
         lastTime = nil
         personSince = nil
         personLast = nil
@@ -582,6 +585,11 @@ final class Director {
             if p < 22 { steep = false }
         } else {
             steep = false
+        }
+        // The first guess is made before the place is recognised, so choose once more
+        if !hadLabels && !r.labels.isEmpty {
+            hadLabels = true
+            if !manual && head == nil { locked = nil }
         }
         updatePlan(r, scan)
         guard let choice = locked else {
@@ -701,7 +709,7 @@ final class Director {
         }
         wantsAnother = false
         guard let now = locked else {
-            if let pick = top(choices(r, scan)) { lock(pick, scan, byHand: false) }
+            if let pick = top(fresh(choices(r, scan))) { lock(pick, scan, byHand: false) }
             return
         }
 
@@ -764,6 +772,9 @@ final class Director {
     }
 
     private func lock(_ c: Choice, _ scan: Scan, byHand: Bool) {
+        recent.removeAll { $0 == c.plan.recipe.kind }
+        recent.append(c.plan.recipe.kind)
+        if recent.count > 2 { recent.removeFirst() }
         locked = c
         manual = byHand
         baseTone = scan.tone
@@ -784,6 +795,13 @@ final class Director {
         badSince = nil
         failing = ""
         lightSince = nil
+    }
+
+    /// Marks down the last two shots a little, so the same one does not come up everywhere.
+    private func fresh(_ list: [Choice]) -> [Choice] {
+        var out = list
+        for i in out.indices where recent.contains(out[i].plan.recipe.kind) && out[i].plan.head != nil { out[i].fit -= 0.07 }
+        return out
     }
 
     private func choices(_ r: Reading, _ scan: Scan) -> [Choice] {
@@ -830,7 +848,7 @@ final class Director {
             case .lookAway:
                 kind = 0.30 + 0.55 * unit((darkest - 0.6) / 0.35) * (0.3 + 0.7 * sideGap)
             case .fullBody:
-                kind = 0.30 + 0.50 * depth
+                kind = 0.28 + 0.42 * depth
                 kind += 0.15 * label(r, ["street", "road", "alley", "gate", "path", "corridor", "hallway", "plant", "tree"])
             case .tiltedFull:
                 kind = 0.28 + 0.50 * depth + (roll >= 10 ? 0.10 : 0)
@@ -1180,7 +1198,11 @@ final class Director {
         let kind = old.plan.recipe.kind
         guard let new = peopleChoices(r, scan).first(where: { $0.plan.recipe.kind == kind }) else { return }
         guard let a = old.plan.head, let b = new.plan.head else { return }
-        if far(middle(a), middle(b)) > 0.04 && new.spot > scan.spot(a) { lock(new, scan, byHand: manual) }
+        if far(middle(a), middle(b)) > 0.04 && new.spot > scan.spot(a) + 0.02 {
+            lock(new, scan, byHand: manual)
+        } else {
+            wantsAnother = true
+        }
     }
 
     private func guideScene(_ r: Reading, _ scan: Scan, _ choice: Choice) -> Advice {
@@ -1228,6 +1250,9 @@ final class Director {
                 checks.append(Check(id: "find", tight: false, loose: false, text: words, move: .stay))
                 subjectValue = 0.2
             }
+        } else if kind == .street && thing == nil && label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight", "crosswalk"]) < 0.15 {
+            checks.append(Check(id: "view", tight: false, loose: false, text: "Find a street or a light", move: .stay))
+            subjectValue = 0.4
         } else if kind == .street, let t = thing, t.width < 0.6, t.height < 0.6, goal.width < 0.7 {
             now = middle(t)
             subjectValue = 1 - unit(max(0, far(middle(t), middle(goal)) - 0.06) / 0.5)
