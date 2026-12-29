@@ -19,15 +19,15 @@ final class EditViewController: UIViewController {
     private static let tools: [Tool] = [
         Tool(name: "Haze", low: 0, high: 1, get: { $0.look.haze }, set: { $0.look.haze = $1 }),
         Tool(name: "Glow", low: 0, high: 1.2, get: { $0.look.glow }, set: { $0.look.glow = $1 }),
-        Tool(name: "Light", low: -1, high: 1, get: { $0.look.light }, set: { $0.look.light = $1 }),
+        Tool(name: "Brightness", low: -1, high: 1, get: { $0.look.light }, set: { $0.look.light = $1 }),
         Tool(name: "Contrast", low: 0, high: 1, get: { $0.look.contrast }, set: { $0.look.contrast = $1 }),
-        Tool(name: "Soft", low: 0, high: 0.8, get: { $0.look.soft }, set: { $0.look.soft = $1 }),
+        Tool(name: "Blur", low: 0, high: 0.8, get: { $0.look.soft }, set: { $0.look.soft = $1 }),
         Tool(name: "Warmth", low: -1, high: 0.6, get: { -$0.look.cool }, set: { $0.look.cool = -$1 }),
-        Tool(name: "Fade", low: 0, high: 1, get: { $0.look.fade }, set: { $0.look.fade = $1 }),
-        Tool(name: "Streaks", low: 0, high: 1, get: { $0.look.streak }, set: { $0.look.streak = $1 }),
+        Tool(name: "Faded blacks", low: 0, high: 1, get: { $0.look.fade }, set: { $0.look.fade = $1 }),
+        Tool(name: "Light streaks", low: 0, high: 1, get: { $0.look.streak }, set: { $0.look.streak = $1 }),
         Tool(name: "Grain", low: 0, high: 0.6, get: { $0.look.grain }, set: { $0.look.grain = $1 }),
-        Tool(name: "Corners", low: 0, high: 1, get: { $0.look.falloff }, set: { $0.look.falloff = $1 }),
-        Tool(name: "Tilt", low: -12, high: 12, get: { $0.angle }, set: { $0.angle = $1 })
+        Tool(name: "Dark corners", low: 0, high: 1, get: { $0.look.falloff }, set: { $0.look.falloff = $1 }),
+        Tool(name: "Rotate", low: -12, high: 12, get: { $0.angle }, set: { $0.angle = $1 })
     ]
 
     private let data: Data
@@ -70,7 +70,7 @@ final class EditViewController: UIViewController {
             guard let img = Developer.open(self.data, longest: 1080),
                   let cg = Look.context.createCGImage(img, from: img.extent, format: .RGBA8,
                                                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
-                DispatchQueue.main.async { self.note.text = "Can't read that photo" }
+                DispatchQueue.main.async { self.note.text = "Can't open that photo" }
                 return
             }
             let s = Coach.sample(cg)
@@ -216,7 +216,7 @@ final class EditViewController: UIViewController {
     @objc private func auto() {
         lookIndex = autoLook ?? 0
         edit = Edit(look: Look.all[lookIndex])
-        edit.look.light = autoLight
+        edit.look.light = max(-1, min(1, autoLight + edit.look.light))
         refresh()
         render()
     }
@@ -227,10 +227,11 @@ final class EditViewController: UIViewController {
     }
 
     @objc private func chooseLook(_ b: UIButton) {
+        // Keep the brightness that was set by hand, and swap only the filter's own
+        let light = edit.look.light - Look.all[lookIndex].light
         lookIndex = b.tag
-        let light = edit.look.light
         edit.look = Look.all[lookIndex]
-        edit.look.light = light
+        edit.look.light = max(-1, min(1, light + edit.look.light))
         refresh()
         render()
     }
@@ -284,7 +285,7 @@ final class EditViewController: UIViewController {
             guard let img = Developer.open(self.data, longest: 2400),
                   let out = Developer.render(img, look: e.look, angle: e.angle),
                   let jpg = out.jpegData(compressionQuality: 0.92) else {
-                finish("That didn't work. Try again")
+                finish("Photo didn't save. Try again")
                 return
             }
             Developer.save(jpg) { finish($0.map { "Not saved. " + $0 } ?? "Saved to Photos as a new copy") }

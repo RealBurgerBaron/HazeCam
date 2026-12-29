@@ -34,7 +34,7 @@ struct Outfit {
     let name: String
     let slots: [OutfitSlot]
     let hotSwap: String
-    /// Name of the camera look: Night, Dusk, Window, Warm, Faded, Flash or Mono.
+    /// Name of the camera look, exactly as in Look.all.
     let look: String
     let place: String
     let pose: String
@@ -73,9 +73,9 @@ struct WardrobeTip {
 
     var text: String {
         if completes > 0 {
-            return "Best next piece: \(garment.lower). It completes \(completes) \(completes == 1 ? "outfit" : "outfits")."
+            return "Get this next: \(garment.lower). It finishes \(completes) \(completes == 1 ? "outfit" : "outfits")."
         }
-        return "Best next piece: \(garment.lower). It helps with \(helps) \(helps == 1 ? "outfit" : "outfits")."
+        return "Get this next: \(garment.lower). It works in \(helps) \(helps == 1 ? "outfit" : "outfits")."
     }
 }
 
@@ -202,48 +202,47 @@ final class Wardrobe {
     static let garments: [Garment] = [
         Garment(id: "plainTee", name: "White or plain tee", group: .tops),
         Garment(id: "blackTee", name: "Black tee", group: .tops),
+        Garment(id: "graphicTee", name: "Graphic tee", group: .tops),
+        Garment(id: "tank", name: "Black tank top", group: .tops),
         Garment(id: "stripedTop", name: "Striped long sleeve tee", group: .tops),
         Garment(id: "blackLong", name: "Black fitted long sleeve", group: .tops),
-        Garment(id: "laceTop", name: "Black lace top", group: .tops),
-        Garment(id: "polka", name: "Polka dot piece", group: .tops),
-        Garment(id: "darkShirt", name: "Dark shirt", group: .tops),
-        Garment(id: "collarShirt", name: "Light collared shirt", group: .tops),
-        Garment(id: "mesh", name: "Mesh or sheer top", group: .tops),
+        Garment(id: "laceTop", name: "Lace top", group: .tops),
+        Garment(id: "mesh", name: "Mesh or see-through top", group: .tops),
 
         Garment(id: "thinShirt", name: "Thin shirt to wear open", group: .layers),
         Garment(id: "leather", name: "Black leather jacket", group: .layers),
-        Garment(id: "zipHoodie", name: "Light zip hoodie", group: .layers),
-        Garment(id: "graphicHoodie", name: "Faded graphic zip hoodie", group: .layers),
-        Garment(id: "greyHoodie", name: "Oversized grey hoodie", group: .layers),
-        Garment(id: "stripedCardigan", name: "Striped cardigan", group: .layers),
-        Garment(id: "darkCardigan", name: "Navy or dark cardigan", group: .layers),
-        Garment(id: "darkCoat", name: "Long dark coat or parka", group: .layers),
-        Garment(id: "greyCoat", name: "Long grey coat with buttons", group: .layers),
+        Garment(id: "puffer", name: "Black puffer vest", group: .layers),
+        Garment(id: "zipHoodie", name: "Short, boxy zip hoodie", group: .layers),
+        Garment(id: "graphicHoodie", name: "Zip hoodie with a big print", group: .layers),
+        Garment(id: "greyHoodie", name: "Big grey hoodie", group: .layers),
+        Garment(id: "trackJacket", name: "Track jacket", group: .layers),
+        Garment(id: "stripedCardigan", name: "Striped knit or cardigan", group: .layers),
+        Garment(id: "darkCardigan", name: "Black or dark cardigan", group: .layers),
 
-        Garment(id: "straightJeans", name: "Dark straight jeans", group: .bottoms),
         Garment(id: "baggyJeans", name: "Baggy jeans", group: .bottoms),
-        Garment(id: "trousers", name: "Dark trousers", group: .bottoms),
-        Garment(id: "coated", name: "Black leather or coated trousers", group: .bottoms),
-        Garment(id: "darkSkirt", name: "Dark skirt", group: .bottoms),
+        Garment(id: "straightJeans", name: "Dark straight jeans", group: .bottoms),
+        Garment(id: "trousers", name: "Loose black trousers", group: .bottoms),
+        Garment(id: "darkSkirt", name: "Black skirt", group: .bottoms),
         Garment(id: "plaid", name: "Plaid skirt or trousers", group: .bottoms),
         Garment(id: "shorts", name: "Long baggy shorts", group: .bottoms),
 
         Garment(id: "boots", name: "Black boots", group: .shoes),
         Garment(id: "slouchBoots", name: "Slouchy boots", group: .shoes),
+        Garment(id: "sneakers", name: "Chunky sneakers", group: .shoes),
 
         Garment(id: "beanie", name: "Black beanie", group: .extras),
-        Garment(id: "cap", name: "Bright embroidered cap", group: .extras),
+        Garment(id: "cap", name: "Black cap", group: .extras),
         Garment(id: "headband", name: "Headband or bandana", group: .extras),
-        Garment(id: "furHood", name: "Fur-trim hood or collar", group: .extras),
+        Garment(id: "furHood", name: "Fur hood or collar", group: .extras),
         Garment(id: "scarf", name: "Black scarf", group: .extras),
-        Garment(id: "silver", name: "Silver rings and chain", group: .extras),
-        Garment(id: "pendant", name: "Long pendant", group: .extras),
+        Garment(id: "silver", name: "Silver chains and rings", group: .extras),
+        Garment(id: "pendant", name: "Long necklace", group: .extras),
         Garment(id: "choker", name: "Thin choker", group: .extras),
-        Garment(id: "wristbands", name: "Wristbands", group: .extras),
+        Garment(id: "wristbands", name: "Black wristbands", group: .extras),
+        Garment(id: "armWarmers", name: "Arm warmers", group: .extras),
         Garment(id: "belt", name: "Studded belt", group: .extras),
-        Garment(id: "socks", name: "Dark tights or tall socks", group: .extras),
-        Garment(id: "silverBag", name: "Small silver bag", group: .extras),
-        Garment(id: "shoulderBag", name: "Shoulder bag", group: .extras),
+        Garment(id: "socks", name: "Tall socks or tights", group: .extras),
+        Garment(id: "shoulderBag", name: "Big shoulder bag", group: .extras),
         Garment(id: "umbrella", name: "Clear umbrella", group: .extras),
         Garment(id: "earphones", name: "Wired earphones", group: .extras)
     ]
@@ -252,131 +251,139 @@ final class Wardrobe {
 
     static let outfits: [Outfit] = [
         Outfit(
-            name: "Leather and stripes",
+            name: "Leather jacket and stripes",
             slots: [
-                OutfitSlot(["leather"], hot: ["mesh", "thinShirt"]),
-                OutfitSlot(["stripedTop", "blackLong"]),
-                OutfitSlot(["straightJeans", "baggyJeans", "trousers"]),
-                OutfitSlot(["beanie", "headband"], hot: ["headband"]),
+                OutfitSlot(["leather", "zipHoodie"], hot: ["thinShirt"]),
+                OutfitSlot(["stripedTop", "blackLong"], hot: ["stripedTop", "blackTee"]),
+                OutfitSlot(["baggyJeans", "straightJeans"]),
+                OutfitSlot(["beanie", "cap"], hot: ["cap", "headband"]),
                 OutfitSlot(["belt"]),
                 OutfitSlot(["silver", "pendant"])
             ],
-            hotSwap: "Layer mesh or a thin open shirt in place of leather. Push the sleeves up and trade the beanie for a bandana.",
+            hotSwap: "Swap the jacket for a thin shirt, worn open. Push your sleeves up.",
             look: "Flash",
-            place: "A brick wall, close behind you.",
-            pose: "Lean one shoulder on the wall and look past the camera."),
+            place: "Outside at night, next to a wall or tree.",
+            pose: "One hand in your pocket, one near your chin. Look away."),
         Outfit(
-            name: "Fur hood",
+            name: "Fur hood and zip hoodie",
             slots: [
-                OutfitSlot(["zipHoodie", "graphicHoodie", "greyHoodie"], hot: ["thinShirt"]),
-                OutfitSlot(["furHood", "scarf"], hot: []),
+                OutfitSlot(["zipHoodie", "greyHoodie", "graphicHoodie"], hot: ["tank", "blackTee"]),
+                OutfitSlot(["furHood", "scarf"], hot: ["headband"]),
+                OutfitSlot(["blackTee", "tank"], hot: []),
                 OutfitSlot(["baggyJeans", "straightJeans"], hot: ["shorts", "baggyJeans"]),
-                OutfitSlot(["blackTee", "plainTee"]),
-                OutfitSlot(["wristbands", "silver"])
+                OutfitSlot(["belt", "wristbands"]),
+                OutfitSlot(["silver", "pendant"])
             ],
-            hotSwap: "Leave the fur at home. Wear a loose thin shirt open, with long baggy shorts for the same wide shape.",
-            look: "Night",
-            place: "A closed shop shutter under a street light.",
-            pose: "Hands in pockets, chin down, eyes up."),
+            hotSwap: "No fur, no hoodie. Wear a black tank top, long baggy shorts and a headband.",
+            look: "Flash",
+            place: "A dark street with parked bikes or cars.",
+            pose: "Hood up, both hands low in front. Look down."),
         Outfit(
-            name: "Star hoodie",
+            name: "Puffer vest and hoodie",
             slots: [
-                OutfitSlot(["graphicHoodie", "zipHoodie", "greyHoodie"], hot: ["thinShirt"]),
-                OutfitSlot(["plainTee", "blackTee"]),
+                OutfitSlot(["puffer", "leather"], hot: ["thinShirt"]),
+                OutfitSlot(["zipHoodie", "greyHoodie", "blackLong"], hot: []),
+                OutfitSlot(["graphicTee", "plainTee", "blackTee"]),
+                OutfitSlot(["trousers", "baggyJeans"], hot: ["shorts", "baggyJeans"]),
+                OutfitSlot(["beanie", "cap"], hot: ["cap", "headband"]),
+                OutfitSlot(["sneakers", "boots"])
+            ],
+            hotSwap: "Skip the vest and hoodie. Wear the tee under a thin open shirt, with long shorts.",
+            look: "Old phone",
+            place: "An empty alley in the daytime.",
+            pose: "Both hands in your pockets. Look down, no smile."),
+        Outfit(
+            name: "Printed hoodie, hood up",
+            slots: [
+                OutfitSlot(["graphicHoodie", "zipHoodie", "greyHoodie"]),
+                OutfitSlot(["plainTee", "graphicTee", "blackTee"], hot: ["tank", "plainTee"]),
                 OutfitSlot(["baggyJeans", "straightJeans"], hot: ["shorts", "baggyJeans"]),
-                OutfitSlot(["headband", "beanie"], hot: ["headband"]),
-                OutfitSlot(["pendant", "silver"])
+                OutfitSlot(["wristbands", "silver"]),
+                OutfitSlot(["sneakers", "boots"])
             ],
-            hotSwap: "Wear a big thin shirt open in place of the hoodie, with long baggy shorts.",
-            look: "Faded",
-            place: "Concrete steps or a quiet car park.",
-            pose: "Sit low, elbows on knees, hands loose."),
+            hotSwap: "Put the hoodie on just for the photo. Wear a tank top under it and long shorts.",
+            look: "Flash",
+            place: "A plain wall or a dark shop window.",
+            pose: "Hold the hood with both hands. Chin up."),
         Outfit(
-            name: "Lace and cardigan",
+            name: "Track jacket and big bag",
             slots: [
-                OutfitSlot(["laceTop", "mesh"]),
-                OutfitSlot(["stripedCardigan", "darkCardigan"]),
-                OutfitSlot(["darkSkirt", "trousers", "straightJeans"]),
+                OutfitSlot(["trackJacket", "zipHoodie"], hot: ["thinShirt", "trackJacket"]),
+                OutfitSlot(["blackTee", "tank"], hot: ["tank", "blackTee"]),
+                OutfitSlot(["baggyJeans", "straightJeans"]),
+                OutfitSlot(["shoulderBag"]),
+                OutfitSlot(["beanie", "cap"], hot: ["cap", "headband"]),
+                OutfitSlot(["belt", "silver"])
+            ],
+            hotSwap: "Leave the jacket open over a tank top, or swap it for a thin shirt.",
+            look: "Flash",
+            place: "A narrow alley with brick or painted walls.",
+            pose: "Hold the bag strap, other hand in your pocket. Chin up."),
+        Outfit(
+            name: "Lace top and striped knit",
+            slots: [
+                OutfitSlot(["laceTop", "mesh", "tank"]),
+                OutfitSlot(["stripedCardigan", "darkCardigan", "thinShirt"], hot: ["thinShirt", "stripedCardigan"]),
+                OutfitSlot(["baggyJeans", "darkSkirt", "trousers"]),
                 OutfitSlot(["pendant", "silver"]),
-                OutfitSlot(["silverBag", "shoulderBag"])
+                OutfitSlot(["shoulderBag"])
             ],
-            hotSwap: "Let the cardigan slip off both shoulders, or tie it at your waist. The lace is cool enough alone.",
-            look: "Window",
-            place: "Beside a window with soft daylight.",
-            pose: "Turn side on and look back towards the light."),
+            hotSwap: "Swap the knit for a thin open shirt, or tie the knit around your waist.",
+            look: "Night lights",
+            place: "In front of a metal gate or fence.",
+            pose: "Tilt your head a little. Arms down, no smile."),
         Outfit(
-            name: "Rain day",
+            name: "Plaid and a clear umbrella",
             slots: [
                 OutfitSlot(["umbrella"]),
-                OutfitSlot(["blackLong", "laceTop", "blackTee"], hot: ["mesh", "laceTop", "blackTee"]),
-                OutfitSlot(["plaid", "darkSkirt"]),
+                OutfitSlot(["blackLong", "laceTop", "blackTee"], hot: ["mesh", "tank", "blackTee"]),
+                OutfitSlot(["plaid", "darkSkirt", "trousers"]),
                 OutfitSlot(["choker", "pendant", "silver"]),
-                OutfitSlot(["shoulderBag", "silverBag"])
+                OutfitSlot(["shoulderBag"]),
+                OutfitSlot(["boots", "slouchBoots", "sneakers"])
             ],
-            hotSwap: "Wear a fitted mesh top or black tee in place of the long sleeve.",
-            look: "Dusk",
-            place: "A wet pavement with lights behind you.",
-            pose: "Rest the umbrella on your shoulder and pause mid-step."),
+            hotSwap: "Wear a mesh top or a tank top instead of long sleeves.",
+            look: "Flash",
+            place: "A wet street with shop lights behind you.",
+            pose: "Umbrella up, one hand on the handle. Look at the phone."),
         Outfit(
-            name: "Polka and boots",
+            name: "Arm warmers and boots",
             slots: [
-                OutfitSlot(["polka"]),
-                OutfitSlot(["darkCardigan", "stripedCardigan"], hot: ["thinShirt"]),
-                OutfitSlot(["socks"]),
-                OutfitSlot(["slouchBoots", "boots"]),
-                OutfitSlot(["silverBag", "shoulderBag"])
+                OutfitSlot(["tank", "blackTee"]),
+                OutfitSlot(["armWarmers", "wristbands"], hot: ["wristbands"]),
+                OutfitSlot(["darkSkirt", "shorts", "trousers"]),
+                OutfitSlot(["socks"], hot: []),
+                OutfitSlot(["boots", "slouchBoots", "sneakers"]),
+                OutfitSlot(["belt", "choker"])
             ],
-            hotSwap: "Use a thin collared shirt, open, in place of the cardigan. Choose tall socks over tights.",
-            look: "Warm",
-            place: "A cafe front or a warm lit doorway.",
-            pose: "Cross one boot in front and hold the bag low."),
+            hotSwap: "Swap the arm warmers for wristbands and skip the tall socks.",
+            look: "Black & white",
+            place: "Stone steps or a doorstep at night.",
+            pose: "Sit down, arms on your knees. Look up."),
         Outfit(
-            name: "Grey hoodie",
+            name: "Grey hoodie and earphones",
             slots: [
-                OutfitSlot(["greyHoodie", "zipHoodie"], hot: ["thinShirt"]),
+                OutfitSlot(["greyHoodie", "zipHoodie"], hot: ["plainTee", "graphicTee"]),
                 OutfitSlot(["baggyJeans", "straightJeans"], hot: ["shorts", "baggyJeans"]),
-                OutfitSlot(["plainTee", "blackTee"]),
-                OutfitSlot(["earphones"])
+                OutfitSlot(["earphones"]),
+                OutfitSlot(["sneakers", "boots"])
             ],
-            hotSwap: "Wear an oversized thin shirt open over the tee, with long baggy shorts.",
-            look: "Night",
-            place: "An empty platform or a bus stop.",
-            pose: "Look down the line as if you are waiting."),
+            hotSwap: "Swap the hoodie for the biggest tee you own, with long baggy shorts.",
+            look: "Low light",
+            place: "A balcony or bridge with city lights behind.",
+            pose: "Lean on the railing, one hand in your hair. Look down."),
         Outfit(
-            name: "Dusk layers",
+            name: "All black",
             slots: [
-                OutfitSlot(["darkCoat", "greyCoat"], hot: ["thinShirt"]),
-                OutfitSlot(["scarf"], hot: []),
-                OutfitSlot(["blackTee", "blackLong"]),
-                OutfitSlot(["trousers", "coated", "straightJeans"])
+                OutfitSlot(["blackLong", "blackTee"], hot: ["blackTee", "tank"]),
+                OutfitSlot(["trousers", "straightJeans"]),
+                OutfitSlot(["darkCardigan", "scarf"], hot: []),
+                OutfitSlot(["silver", "pendant"]),
+                OutfitSlot(["boots", "slouchBoots", "sneakers"])
             ],
-            hotSwap: "Skip the scarf. Wear a long thin shirt open, so it still moves like a coat.",
-            look: "Dusk",
-            place: "A footbridge or rooftop just after sunset.",
-            pose: "Walk slowly across the frame and look away."),
-        Outfit(
-            name: "Military coat",
-            slots: [
-                OutfitSlot(["greyCoat", "darkCoat"], hot: ["thinShirt"]),
-                OutfitSlot(["darkShirt", "blackLong", "blackTee"], hot: ["blackTee", "mesh"]),
-                OutfitSlot(["coated", "trousers", "straightJeans"], hot: ["trousers", "straightJeans"]),
-                OutfitSlot(["boots", "slouchBoots"])
-            ],
-            hotSwap: "Wear a long thin shirt open over a black tee, with light dark trousers. Keep the boots.",
-            look: "Mono",
-            place: "A plain concrete wall or stone columns.",
-            pose: "Stand straight, arms down, and face the camera."),
-        Outfit(
-            name: "Cap and cardigan",
-            slots: [
-                OutfitSlot(["cap"]),
-                OutfitSlot(["darkCardigan", "stripedCardigan"]),
-                OutfitSlot(["collarShirt", "plainTee"]),
-                OutfitSlot(["baggyJeans", "straightJeans"], hot: ["shorts", "baggyJeans"])
-            ],
-            hotSwap: "Drape the cardigan over your shoulders and roll the shirt sleeves. Long baggy shorts work too.",
-            look: "Warm",
-            place: "A quiet street in late sun.",
-            pose: "Touch the cap brim and look to one side.")
+            hotSwap: "Wear only a black tee and loose black trousers. Keep the chains.",
+            look: "Cold blue",
+            place: "A quiet street or station at night.",
+            pose: "Sit and hug one knee. Look down.")
     ]
 }

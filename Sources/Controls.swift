@@ -42,7 +42,7 @@ final class ScoreCard: UIView {
         layer.addSublayer(arc)
         for v in [number, title, detail, arrow] as [UIView] { addSubview(v) }
         isAccessibilityElement = true
-        show(score: nil, title: "BurgerBooth", detail: "Point at a light", move: .stay, ready: false)
+        show(score: nil, title: "BurgerBooth", detail: "Point phone at a light", move: .stay, ready: false)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -62,7 +62,7 @@ final class ScoreCard: UIView {
     }
 
     static func rating(_ score: Int) -> String {
-        score >= 85 ? "Great" : score >= 70 ? "Good" : score >= 45 ? "Okay" : "Keep looking"
+        score >= 85 ? "Great" : score >= 70 ? "Good" : score >= 45 ? "Okay" : "Could be better"
     }
 
     func show(score: Int?, title t: String, detail d: String, move: Move, ready: Bool, swap: Bool = false) {

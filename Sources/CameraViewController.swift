@@ -118,10 +118,10 @@ final class CameraViewController: UIViewController {
         }
         let modes = UIStackView(arrangedSubviews: modeButtons)
         modes.spacing = 14
-        dateButton = icon("calendar", "Date stamp", #selector(toggleDate))
-        hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
+        dateButton = icon("calendar", "Date on photo", #selector(toggleDate))
+        hazeButton = icon("slider.horizontal.3", "Filter strength", #selector(toggleSlider))
         let tools = UIStackView(arrangedSubviews: [modes, hazeButton,
-                                                   icon("heart", "Teach it your style", #selector(teach)),
+                                                   icon("heart", "Learn my style", #selector(teach)),
                                                    icon("bag", "Outfits", #selector(outfits)),
                                                    icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
         turning = Array(tools.arrangedSubviews.dropFirst())
@@ -139,7 +139,7 @@ final class CameraViewController: UIViewController {
         sliderBox.clipsToBounds = true
         sliderBox.isHidden = true
         slider.minimumTrackTintColor = .white
-        slider.accessibilityLabel = "Haze amount"
+        slider.accessibilityLabel = "Filter strength"
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
@@ -149,7 +149,7 @@ final class CameraViewController: UIViewController {
         }
         card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(another)))
         let name = UILabel()
-        name.text = "Haze"
+        name.text = "Strength"
         name.font = .systemFont(ofSize: 15)
         name.textColor = .white
         name.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -361,8 +361,8 @@ final class CameraViewController: UIViewController {
         auto.toggle()
         readySince = nil
         camera.setMode(mode, solo: auto)
-        say(auto ? "Hands free on" : "Hands free off", auto ? "Prop up the phone. It talks and shoots" : "Press the button to shoot")
-        if auto { voice.say("Hands free. Stand in the box.", now: true) } else { voice.stop() }
+        say(auto ? "Hands free on" : "Hands free off", auto ? "Stand the phone up. It takes the photo" : "Press the button to take a photo")
+        if auto { voice.say("Hands free is on. Stand in front of the phone.", now: true) } else { voice.stop() }
         refresh()
     }
 
@@ -370,9 +370,9 @@ final class CameraViewController: UIViewController {
         mode = GuideMode(rawValue: b.tag) ?? .any
         camera.setMode(mode, solo: auto)
         switch mode {
-        case .any: say("For you", "Picks a pose or a filler shot")
-        case .pose: say("Pose", "The box shows where they go")
-        case .scene: say("Filler", "Views, food and small details")
+        case .any: say("For you", "Poses and photos without people")
+        case .pose: say("Pose", "The box shows where the head goes")
+        case .scene: say("Filler", "No people. Food, views, details")
         }
         refresh()
     }
@@ -492,13 +492,13 @@ final class CameraViewController: UIViewController {
     private func develop(_ data: Data, advice: Advice?) {
         let look = shotLook
         let withDate = dated
-        let tip = advice.map { $0.ready ? "Everything lined up" : "Next time: " + $0.text.lowercased() } ?? ""
+        let tip = advice.map { $0.ready ? "Everything was in the right place" : "Next time: " + $0.text.lowercased() } ?? ""
         work.async {
             autoreleasepool {
                 guard let img = Developer.open(data, longest: 2400),
                       let final = Developer.render(img, look: look, dated: withDate),
                       let jpg = final.jpegData(compressionQuality: 0.9) else {
-                    self.finish("That didn't work", "Try again")
+                    self.finish("Photo didn't save", "Try again")
                     return
                 }
                 DispatchQueue.main.async {
@@ -608,7 +608,7 @@ extension CameraViewController: CameraDelegate {
 
     func camera(_ camera: Camera, photo: Data?) {
         guard let d = photo else {
-            finish("That didn't work", "Try again")
+            finish("Photo didn't save", "Try again")
             return
         }
         develop(d, advice: shotAdvice)

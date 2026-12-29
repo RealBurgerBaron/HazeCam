@@ -34,11 +34,11 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
         close.addTarget(self, action: #selector(back), for: .touchUpInside)
 
         let title = UILabel()
-        title.text = "Wardrobe"
+        title.text = "Outfits"
         title.font = .systemFont(ofSize: 34, weight: .semibold)
         title.textColor = .white
 
-        for (i, name) in ["Outfits", "My closet"].enumerated() {
+        for (i, name) in ["Ideas", "My clothes"].enumerated() {
             let b = UIButton(type: .custom)
             b.tag = i
             b.setTitle(name, for: .normal)
@@ -126,11 +126,11 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
         matches = closet.ranked()
         hotRow.isHidden = page == 1
         if page == 1 {
-            hint.text = "Tick what you own. Close enough counts."
+            hint.text = "Tap what you own. Something similar is fine."
         } else if closet.isEmpty {
-            hint.text = "Your closet is empty. Open My closet and tick what you own to see what you can wear."
+            hint.text = "Open My clothes and tap what you own. Then see what you can wear."
         } else {
-            hint.text = closet.bestNext()?.text ?? "You have something for every outfit."
+            hint.text = closet.bestNext()?.text ?? "You can wear every outfit here."
         }
         table.reloadData()
     }
@@ -185,7 +185,7 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
             if !Wardrobe.shared.isEmpty {
                 sub = m.countText
                 if !m.missing.isEmpty {
-                    sub += ". Missing " + m.missing.map { $0.lower }.joined(separator: ", ")
+                    sub += ". You need " + m.missing.map { $0.lower }.joined(separator: ", ")
                 }
             }
             cell.show(title: m.outfit.name, detail: sub, symbol: "chevron.right", tint: Theme.quiet)
@@ -323,7 +323,7 @@ final class OutfitViewController: UIViewController {
         close.addTarget(self, action: #selector(back), for: .touchUpInside)
 
         let shoot = UIButton(type: .custom)
-        shoot.setTitle("Shoot this", for: .normal)
+        shoot.setTitle("Use this filter", for: .normal)
         shoot.setTitleColor(.black, for: .normal)
         shoot.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         shoot.backgroundColor = .white
@@ -349,9 +349,9 @@ final class OutfitViewController: UIViewController {
         column.setCustomSpacing(28, after: last)
         let notes: [(String, String)] = [
             ("In hot weather", outfit.hotSwap),
-            ("Place", outfit.place),
+            ("Where to shoot", outfit.place),
             ("Pose", outfit.pose),
-            ("Look", outfit.look)
+            ("Filter", outfit.look)
         ]
         for (head, body) in notes {
             let h = label(head, size: 15, weight: .regular, color: Theme.quiet)
@@ -409,7 +409,7 @@ final class OutfitViewController: UIViewController {
         let words = UIStackView(arrangedSubviews: [name])
         words.axis = .vertical
         words.spacing = 3
-        var spoken = have ? "You have it" : "Missing"
+        var spoken = have ? "You have it" : "You don't have it"
         if let mine = piece.owned, piece.isSubstitute {
             spoken = "Use your \(mine.lower)"
             words.addArrangedSubview(label(spoken, size: 15, weight: .regular, color: Theme.quiet))

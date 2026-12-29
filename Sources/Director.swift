@@ -47,98 +47,98 @@ extension Recipe {
 
     /// Phone upright, 3:4.
     static let all: [Recipe] = [
-        person(.halfBody, "Half body in the dark", "Hand in pocket, look down",
+        person(.halfBody, "Half body, flash", "Hand in pocket, look down",
                CGRect(x: 0.42, y: 0.12, width: 0.22, height: 0.23), CGPoint(x: 0.50, y: 1.0), 0...8, "Flash"),
         person(.wallLean, "Lean on the wall", "Lean on wall, look down",
                CGRect(x: 0.39, y: 0.045, width: 0.26, height: 0.25), CGPoint(x: 0.13, y: 1.0), 3...22, "Flash"),
-        person(.lookAway, "Look into the dark", "Look aside, hand at chin",
+        person(.lookAway, "Look away, flash", "Hand near chin, look away",
                CGRect(x: 0.32, y: 0.10, width: 0.23, height: 0.22), CGPoint(x: 0.40, y: 1.0), 0...10, "Flash"),
-        person(.fullBody, "Full body, small", "Hold an umbrella or a bag",
-               CGRect(x: 0.44, y: 0.20, width: 0.12, height: 0.12), CGPoint(x: 0.50, y: 0.92), 0...6, "Dusk"),
-        person(.tiltedFull, "Tilted full body", "Foot forward, look away",
+        person(.fullBody, "Full body", "Hand in pocket, look away",
+               CGRect(x: 0.44, y: 0.20, width: 0.12, height: 0.12), CGPoint(x: 0.50, y: 0.92), 0...6, "Low light"),
+        person(.tiltedFull, "Full body, tilted", "One foot out, look away",
                CGRect(x: 0.19, y: 0.16, width: 0.13, height: 0.14), CGPoint(x: 0.65, y: 0.97), 10...20, "Flash"),
-        person(.doorway, "In the doorway", "Stand still in the doorway",
-               CGRect(x: 0.60, y: 0.31, width: 0.10, height: 0.08), CGPoint(x: 0.52, y: 0.92), 0...5, "Night"),
-        person(.fromAbove, "From above", "Kneel down and look up",
+        person(.doorway, "Stand in a doorway", "Stand still, arms down",
+               CGRect(x: 0.60, y: 0.31, width: 0.10, height: 0.08), CGPoint(x: 0.52, y: 0.92), 0...5, "Night lights"),
+        person(.fromAbove, "Shot from above", "Kneel down, look at phone",
                CGRect(x: 0.40, y: 0.08, width: 0.28, height: 0.30), CGPoint(x: 0.58, y: 0.92), 0...10, "Flash"),
-        person(.closeUp, "Close, light behind", "Tilt your head, no smile",
-               CGRect(x: 0.21, y: 0.20, width: 0.41, height: 0.37), CGPoint(x: 0.46, y: 1.0), 0...10, "Warm"),
-        person(.seated, "Sit on the steps", "Sit close, look around",
-               CGRect(x: 0.43, y: 0.32, width: 0.16, height: 0.15), CGPoint(x: 0.55, y: 0.97), 0...5, "Faded"),
-        person(.sitAlone, "Sit alone", "Arms on knees, look aside",
-               CGRect(x: 0.31, y: 0.09, width: 0.30, height: 0.29), CGPoint(x: 0.50, y: 1.0), 0...10, "Dusk"),
-        person(.pair, "Two heads together", "Heads together, one higher",
-               CGRect(x: 0.44, y: 0.15, width: 0.30, height: 0.28), CGPoint(x: 0.55, y: 1.0), 0...8, "Faded"),
-        person(.railing, "By the railing", "Lean on rail, look aside",
-               CGRect(x: 0.53, y: 0.15, width: 0.13, height: 0.13), CGPoint(x: 0.63, y: 0.97), 0...6, "Faded"),
-        person(.hood, "Hood up", "Hold your hood, chin up",
+        person(.closeUp, "Close up of the face", "Tilt your head, no smile",
+               CGRect(x: 0.21, y: 0.20, width: 0.41, height: 0.37), CGPoint(x: 0.46, y: 1.0), 0...10, "Warm light"),
+        person(.seated, "Sit on the steps", "Sit close, hands on knees",
+               CGRect(x: 0.43, y: 0.32, width: 0.16, height: 0.15), CGPoint(x: 0.55, y: 0.97), 0...5, "Old phone"),
+        person(.sitAlone, "Sit down, one person", "Arms on knees, look away",
+               CGRect(x: 0.31, y: 0.09, width: 0.30, height: 0.29), CGPoint(x: 0.50, y: 1.0), 0...10, "Low light"),
+        person(.pair, "Two people, close up", "Heads close, one higher",
+               CGRect(x: 0.44, y: 0.15, width: 0.30, height: 0.28), CGPoint(x: 0.55, y: 1.0), 0...8, "Old phone"),
+        person(.railing, "Lean on the railing", "Lean on rail, look away",
+               CGRect(x: 0.53, y: 0.15, width: 0.13, height: 0.13), CGPoint(x: 0.63, y: 0.97), 0...6, "Old phone"),
+        person(.hood, "Hood up", "Hold hood with both hands",
                CGRect(x: 0.36, y: 0.11, width: 0.25, height: 0.22), CGPoint(x: 0.45, y: 1.0), 0...8, "Flash"),
-        person(.crouch, "Crouch, small", "Crouch down, look aside",
-               CGRect(x: 0.57, y: 0.425, width: 0.15, height: 0.13), CGPoint(x: 0.67, y: 0.88), 0...5, "Faded"),
-        person(.sitStep, "Sit on the doorstep", "Arms on knees, look up",
+        person(.crouch, "Crouch down", "Hug your knees, look away",
+               CGRect(x: 0.57, y: 0.425, width: 0.15, height: 0.13), CGPoint(x: 0.67, y: 0.88), 0...5, "Old phone"),
+        person(.sitStep, "Sit on a doorstep", "Arms on knees, look up",
                CGRect(x: 0.46, y: 0.16, width: 0.23, height: 0.24), CGPoint(x: 0.45, y: 0.98), 0...8, "Flash"),
 
-        scene(.shelves, "Fill it with shelves", "Fill the frame, no gaps", 4...12, "Faded"),
-        scene(.shopWindow, "Shop window at night", "Keep both sides dark", 0...8, "Night"),
-        scene(.trainWindow, "Window in the door", "Keep the door dark", 3...8, "Window"),
-        scene(.sign, "Lit sign", "Keep the lower half dark", 2...15, "Night"),
-        scene(.treat, "Hold up the treat", "Hold it low, lights behind", 4...15, "Warm"),
-        scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk"),
-        scene(.corridor, "Long corridor", "Let the lines meet up high", 0...5, "Faded"),
-        scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk"),
-        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Deep"),
-        scene(.mirror, "Mirror, no face", "Hide your face, show fit", 0...6, "Flash")
+        scene(.shelves, "Shop shelves", "Only shelves, no gaps", 4...12, "Old phone"),
+        scene(.shopWindow, "Shop window at night", "Shop in middle, dark sides", 0...8, "Night lights"),
+        scene(.trainWindow, "Train door window", "Bright window, dark door", 3...8, "Hazy"),
+        scene(.sign, "Glowing sign", "Sign up high, dark below", 2...15, "Night lights"),
+        scene(.treat, "Food shot", "Hold it low, lights behind", 4...15, "Warm light"),
+        scene(.station, "Empty station", "Show lots of empty floor", 0...6, "Low light"),
+        scene(.corridor, "Long hallway", "Far end in the top half", 0...5, "Old phone"),
+        scene(.street, "Street after sunset", "Sky only in the top third", 0...6, "Low light"),
+        scene(.view, "Dark view", "Keep most of it black", 0...5, "Dark"),
+        scene(.mirror, "Mirror, no face", "Show outfit, not your face", 0...6, "Flash")
     ]
 
     /// Phone sideways, 4:3.
     static let allWide: [Recipe] = [
-        person(.halfBody, "Half body in the dark", "Hand in pocket, look down",
+        person(.halfBody, "Half body, flash", "Hand in pocket, look down",
                CGRect(x: 0.49, y: 0.16, width: 0.15, height: 0.26), CGPoint(x: 0.60, y: 1.0), 0...15, "Flash", wide: true),
-        person(.lookAway, "Snack on the street", "Take a bite, look down",
-               CGRect(x: 0.51, y: 0.05, width: 0.185, height: 0.32), CGPoint(x: 0.70, y: 1.0), 0...8, "Night", wide: true),
-        person(.sitAlone, "Sit in the alley", "Sit down, hug one knee",
+        person(.lookAway, "Eat on the street", "Take a bite, look down",
+               CGRect(x: 0.51, y: 0.05, width: 0.185, height: 0.32), CGPoint(x: 0.70, y: 1.0), 0...8, "Night lights", wide: true),
+        person(.sitAlone, "Sit in an alley", "Hug one knee, look down",
                CGRect(x: 0.65, y: 0.12, width: 0.16, height: 0.25), CGPoint(x: 0.53, y: 0.98), 0...8, "Flash", wide: true),
-        person(.pair, "Two by the gate", "One looks down, one away",
+        person(.pair, "Two people by a gate", "One looks down, one away",
                CGRect(x: 0.45, y: 0.14, width: 0.13, height: 0.205), CGPoint(x: 0.48, y: 1.0), 0...6, "Flash", wide: true),
         person(.wallLean, "Lean on the wall", "Lean on wall, look down",
                CGRect(x: 0.50, y: 0.065, width: 0.155, height: 0.26), CGPoint(x: 0.35, y: 1.0), 0...18, "Flash", wide: true),
-        person(.fullBody, "Full body, small", "Hold an umbrella or a bag",
-               CGRect(x: 0.47, y: 0.18, width: 0.07, height: 0.115), CGPoint(x: 0.50, y: 0.94), 0...6, "Dusk", wide: true),
-        person(.seated, "Sit on the steps", "Sit close, look around",
-               CGRect(x: 0.45, y: 0.27, width: 0.10, height: 0.17), CGPoint(x: 0.52, y: 0.97), 0...5, "Faded", wide: true),
+        person(.fullBody, "Full body", "Hand in pocket, look away",
+               CGRect(x: 0.47, y: 0.18, width: 0.07, height: 0.115), CGPoint(x: 0.50, y: 0.94), 0...6, "Low light", wide: true),
+        person(.seated, "Sit on the steps", "Sit close, hands on knees",
+               CGRect(x: 0.45, y: 0.27, width: 0.10, height: 0.17), CGPoint(x: 0.52, y: 0.97), 0...5, "Old phone", wide: true),
 
-        person(.railing, "By the railing", "Lean on rail, look down",
+        person(.railing, "Lean on the railing", "Lean on rail, look down",
                CGRect(x: 0.46, y: 0.07, width: 0.155, height: 0.24), CGPoint(x: 0.58, y: 1.0), 0...10, "Flash", wide: true),
 
-        scene(.shopWindow, "Lit shop at night", "Fill it with the shop", 0...6, "Warm", wide: true),
-        scene(.corridor, "Long corridor", "Let the lines meet up high", 0...4, "Faded", wide: true),
-        scene(.shelves, "Fill it with shelves", "Fill the frame, no gaps", 0...12, "Faded", wide: true),
-        scene(.sign, "Lit sign", "Keep the lower half dark", 0...12, "Night", wide: true),
-        scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk", wide: true),
-        scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk", wide: true),
-        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Deep", wide: true),
-        scene(.treat, "Hold up the treat", "Hold it low, lights behind", 0...15, "Warm", wide: true)
+        scene(.shopWindow, "Whole shop at night", "Shop fills the whole photo", 0...6, "Warm light", wide: true),
+        scene(.corridor, "Long hallway", "Far end in the top half", 0...4, "Old phone", wide: true),
+        scene(.shelves, "Shop shelves", "Only shelves, no gaps", 0...12, "Old phone", wide: true),
+        scene(.sign, "Glowing sign", "Sign up high, dark below", 0...12, "Night lights", wide: true),
+        scene(.station, "Empty station", "Show lots of empty floor", 0...6, "Low light", wide: true),
+        scene(.street, "Street after sunset", "Sky only in the top third", 0...6, "Low light", wide: true),
+        scene(.view, "Dark view", "Keep most of it black", 0...5, "Dark", wide: true),
+        scene(.treat, "Food shot", "Hold it low, lights behind", 0...15, "Warm light", wide: true)
     ]
 
     /// The half body shot, fitted to the place. The words are names the camera gives a background.
     static let spots: [(words: [String], recipe: Recipe)] = [
         (words: ["alley", "brick", "graffiti", "tunnel"], recipe:
-            person(.halfBody, "Half body in the alley", "Hold your bag, chin up",
+            person(.halfBody, "Half body in an alley", "Hold bag strap, chin up",
                    CGRect(x: 0.54, y: 0.165, width: 0.18, height: 0.185), CGPoint(x: 0.62, y: 1.0), 0...6, "Flash")),
         (words: ["street", "road", "car", "city", "cityscape", "sign", "neon", "crosswalk", "storefront", "shop", "store"], recipe:
-            person(.halfBody, "Half body on the street", "Thumb in pocket, look down",
+            person(.halfBody, "Half body on a street", "Thumbs in jeans, look down",
                    CGRect(x: 0.42, y: 0.07, width: 0.175, height: 0.235), CGPoint(x: 0.50, y: 1.0), 0...6, "Flash")),
         (words: ["gate", "fence", "ironwork", "lattice"], recipe:
-            person(.halfBody, "Half body by the gate", "Tilt your head a little",
+            person(.halfBody, "Half body by a gate", "Tilt your head, no smile",
                    CGRect(x: 0.44, y: 0.155, width: 0.32, height: 0.305), CGPoint(x: 0.47, y: 1.0), 0...6, "Flash")),
         (words: ["balcony", "railing", "terrace", "handrail", "banister"], recipe:
-            person(.halfBody, "Half body on the balcony", "Hand in hair, look down",
-                   CGRect(x: 0.32, y: 0.15, width: 0.27, height: 0.27), CGPoint(x: 0.45, y: 1.0), 0...8, "Night"))
+            person(.halfBody, "Half body, balcony", "Hand in hair, look down",
+                   CGRect(x: 0.32, y: 0.15, width: 0.27, height: 0.27), CGPoint(x: 0.45, y: 1.0), 0...8, "Night lights"))
     ]
 
     static let spotsWide: [(words: [String], recipe: Recipe)] = [
         (words: ["street", "road", "city", "cityscape", "sign", "neon", "storefront", "shop", "store", "window", "rain", "umbrella"], recipe:
-            person(.halfBody, "Umbrella at night", "Umbrella up, look at me",
+            person(.halfBody, "Umbrella at night", "Umbrella up, look at phone",
                    CGRect(x: 0.49, y: 0.195, width: 0.15, height: 0.26), CGPoint(x: 0.66, y: 1.0), 8...20, "Flash", wide: true))
     ]
 
@@ -737,7 +737,7 @@ final class Director {
         }
         updatePlan(r, scan)
         guard let choice = locked else {
-            return Advice(score: 0, title: "", text: "Hold still", ready: false, move: .stay, plan: nil, parts: [], subject: nil)
+            return Advice(score: 0, title: "", text: "Getting ready", ready: false, move: .stay, plan: nil, parts: [], subject: nil)
         }
         if choice.plan.head != nil { return guidePerson(r, scan, choice) }
         return guideScene(r, scan, choice)
@@ -1383,7 +1383,7 @@ final class Director {
         if r.solo { return (checks, value) }  // The phone stands still
         if recipe.kind == .fromAbove, let p = r.pitch {
             checks.append(Check(id: "pitch", tight: p >= 30 && p <= 65, loose: p >= 25 && p <= 70,
-                                text: p < 45 ? "Hold it higher, point down" : "Point down a little less", move: .stay))
+                                text: p < 45 ? "Hold phone up, point down" : "Point phone down less", move: .stay))
             value = 1 - unit(max(30 - p, p - 65) / 30)
         }
         // Roll means little when the phone points at the floor
@@ -1393,16 +1393,16 @@ final class Director {
             let highEnd = recipe.tilt.upperBound
             let off = max(0, max(lowEnd - a, a - highEnd))
             checks.append(Check(id: "roll", tight: off <= 0.5, loose: off <= 3,
-                                text: a < lowEnd ? "Tilt the phone a little" : "Too crooked", move: .stay))
+                                text: a < lowEnd ? "Lean phone to one side" : "Hold phone straighter", move: .stay))
             value = min(value, 1 - unit(off / 20))
         }
         return (checks, value)
     }
 
     private func turn(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
-        if front { return (text: "Move into the box", move: Move.stay) }
-        if now.x < aim.x { return (text: "Turn a little left", move: Move.left) }
-        return (text: "Turn a little right", move: Move.right)
+        if front { return (text: "Put your head in the box", move: Move.stay) }
+        if now.x < aim.x { return (text: "Move phone left", move: Move.left) }
+        return (text: "Move phone right", move: Move.right)
     }
 
     /// For someone who poses alone: their own left or right. A back camera faces them, a front one shows a mirror.
@@ -1413,9 +1413,9 @@ final class Director {
     }
 
     private func turnUp(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
-        if front { return (text: "Move into the box", move: Move.stay) }
-        if now.y < aim.y { return (text: "Tilt up", move: Move.up) }
-        return (text: "Tilt down", move: Move.down)
+        if front { return (text: "Put your head in the box", move: Move.stay) }
+        if now.y < aim.y { return (text: "Move phone up", move: Move.up) }
+        return (text: "Move phone down", move: Move.down)
     }
 
     /// Share of bright cells right beside and above the head, in the untouched frame.
@@ -1444,10 +1444,10 @@ final class Director {
         let background = unit(0.25 + 0.75 * choice.spot)
 
         guard let h = head else {
-            let parts = [Part(name: "Head spot", value: 0), Part(name: "Size", value: 0),
+            let parts = [Part(name: "Position", value: 0), Part(name: "Size", value: 0),
                          Part(name: "Background", value: background), Part(name: "Angle", value: angle.value)]
             let step = Check(id: "person", tight: false, loose: false,
-                             text: r.solo ? "Stand in the box" : (r.front ? "Move into the box" : "Stand here, in the box"), move: .stay)
+                             text: r.solo ? "Stand in front of the phone" : (r.front ? "Put your head in the box" : "Put their head in the box"), move: .stay)
             return finish([step], parts, [35, 20, 25, 20], plan, nil, r.time)
         }
 
@@ -1479,13 +1479,13 @@ final class Director {
         let crop = plan.recipe.kind == .closeUp ? 0.10 : 0.0
         let topEdge = Double(heads.map { $0.minY }.min() ?? h.minY)
         let tooBig = size > 1.28
-        var cutText = tooBig ? "Step back" : (r.front ? "Move into the box" : "Tilt up")
+        var cutText = tooBig ? "You step back" : (r.front ? "Put your head in the box" : "Move phone up")
         if r.solo && !tooBig { cutText = "Bend your knees a little" }
         checks.append(Check(id: "cut", tight: topEdge >= 0.015 - crop, loose: topEdge >= -crop,
                             text: cutText, move: tooBig || r.front || r.solo ? .stay : .up))
-        let nearer = r.solo ? "Come closer" : "Step closer"
+        let nearer = r.solo ? "Come closer to the phone" : "You step closer"
         checks.append(Check(id: "size", tight: size >= 0.78 && size <= 1.28, loose: size >= 0.68 && size <= 1.45,
-                            text: size < 1 ? nearer : "Step back", move: .stay))
+                            text: size < 1 ? nearer : "You step back", move: .stay))
         let dx = Double(abs(now.x - aim.x))
         let dy = Double(abs(now.y - aim.y))
         let extra = plan.recipe.kind == .closeUp || heads.count >= 2 ? 0.03 : 0.0
@@ -1506,16 +1506,16 @@ final class Director {
         if plan.recipe.kind == .lookAway || plan.recipe.kind == .sitAlone { glow = 0.18 }
         if plan.recipe.kind == .closeUp { glow = 0.45 }  // Lit from behind on purpose
         checks.append(Check(id: "light", tight: behind <= 0.12 + glow, loose: behind <= 0.22 + glow,
-                            text: r.solo ? "Light behind you. Step over" : "Light behind head. Shift over", move: .stay))
+                            text: r.solo ? "Step away from the light" : "Move head away from light", move: .stay))
         checks += angle.checks
         if !r.solo {
-            checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
+            checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold phone still", move: .stay))
         }
 
         let spotValue = 1 - unit(max(0, far(now, aim) - 0.03) / 0.40)
         let ratio = max(0.05, size)
         let sizeValue = 1 - unit((max(ratio, 1 / ratio) - 1.1) / 1.4)
-        let parts = [Part(name: "Head spot", value: spotValue), Part(name: "Size", value: sizeValue),
+        let parts = [Part(name: "Position", value: spotValue), Part(name: "Size", value: sizeValue),
                      Part(name: "Background", value: unit(background - 1.5 * behind)), Part(name: "Angle", value: angle.value)]
         let advice = finish(checks, parts, [35, 20, 25, 20], plan, now, r.time)
         if failing == "light" {
@@ -1565,9 +1565,9 @@ final class Director {
         let flat = gap < (view ? 10 : 25)
         if view { light = max(light, tooDark ? 0 : 0.8) }
         checks.append(Check(id: "dark", tight: !tooDark, loose: scan.high >= (view ? 20 : 50), text: "Too dark. Find a light", move: .stay))
-        checks.append(Check(id: "flat", tight: !flat, loose: gap >= (view ? 7 : 18), text: "Find a lamp or a sign", move: .stay))
+        checks.append(Check(id: "flat", tight: !flat, loose: gap >= (view ? 7 : 18), text: "Point phone at a light", move: .stay))
         let burnt = scan.low > 200
-        checks.append(Check(id: "burnt", tight: !burnt, loose: !burnt, text: "Too bright. Find shade", move: .stay))
+        checks.append(Check(id: "burnt", tight: !burnt, loose: !burnt, text: "Too bright. Find a dark spot", move: .stay))
         if tooDark || burnt { light = min(light, 0.2) }
 
         var subjectValue = 0.8
@@ -1575,13 +1575,13 @@ final class Director {
         // Sideways the shop fills the frame, unless one clear window can be aimed at
         let fills = kind == .shopWindow && r.wide && scan.opening == nil
         if kind == .shelves || fills {
-            checks.append(Check(id: "fill", tight: scan.coverage >= 0.55, loose: scan.coverage >= 0.45, text: "Step closer", move: .stay))
+            checks.append(Check(id: "fill", tight: scan.coverage >= 0.55, loose: scan.coverage >= 0.45, text: "You step closer", move: .stay))
             subjectValue = unit(scan.coverage / 0.7)
         } else if kind == .shopWindow || kind == .trainWindow || kind == .sign || kind == .treat {
             if let t = thing {
                 let size = Double(max(t.width / goal.width, t.height / goal.height))
                 checks.append(Check(id: "size", tight: size >= 0.7 && size <= 1.45, loose: size >= 0.6 && size <= 1.6,
-                                    text: size < 1 ? "Step closer" : "Step back", move: .stay))
+                                    text: size < 1 ? "You step closer" : "You step back", move: .stay))
                 now = middle(t)
                 let ratio = max(0.05, size)
                 let sizeOff = unit((max(ratio, 1 / ratio) - 1.2) / 2)
@@ -1589,12 +1589,12 @@ final class Director {
             } else {
                 var words = "Put the window in the box"
                 if kind == .sign { words = "Put the sign in the box" }
-                if kind == .treat { words = "Put the treat in the box" }
+                if kind == .treat { words = "Put the food in the box" }
                 checks.append(Check(id: "find", tight: false, loose: false, text: words, move: .stay))
                 subjectValue = 0.2
             }
         } else if kind == .street && (scan.blob == nil || (scan.blob?.width ?? 0) >= 0.6) && label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight", "crosswalk"]) < 0.15 {
-            checks.append(Check(id: "view", tight: false, loose: false, text: "Find a street or a light", move: .stay))
+            checks.append(Check(id: "view", tight: false, loose: false, text: "Point phone at a street", move: .stay))
             subjectValue = 0.4
         } else if kind == .street, let t = thing, t.width < 0.6, t.height < 0.6, goal.width < 0.7 {
             now = middle(t)
@@ -1614,13 +1614,13 @@ final class Director {
             let along = turnUp(n, aim, front: false)
             let sides = across.move == .left ? "left" : "right"
             let ends = along.move == .up ? "up" : "down"
-            var words = "Move " + (dx >= dy ? sides : ends)
-            if min(dx, dy) > 0.06 { words = "Move " + sides + " and " + ends }
+            var words = "Move phone " + (dx >= dy ? sides : ends)
+            if min(dx, dy) > 0.06 { words = "Move phone " + sides + " and " + ends }
             checks.append(Check(id: "aim", tight: dx <= room && dy <= room, loose: dx <= room + 0.05 && dy <= room + 0.05,
                                 text: words, move: dx >= dy ? across.move : along.move))
         }
         checks += angle.checks
-        checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
+        checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold phone still", move: .stay))
 
         let parts = [Part(name: "Subject", value: subjectValue), Part(name: "Light", value: light),
                      Part(name: "Angle", value: angle.value), Part(name: "Steady", value: 1 - unit(r.shake))]
@@ -1639,7 +1639,7 @@ final class Director {
         switch kind {
         case .shopWindow, .trainWindow: return "window"
         case .sign: return "sign"
-        case .treat: return "treat"
+        case .treat: return "food"
         case .view: return "bright spot"
         default: return "light"
         }
@@ -1692,7 +1692,7 @@ final class Director {
         for i in 0..<min(parts.count, weights.count) { total += parts[i].value * weights[i] }
         let whole = Int(unit(total / 100) * 100 + 0.5)
         if ready {
-            return Advice(score: max(85, whole), title: "This is the shot", text: "Take it now", ready: true, move: .stay,
+            return Advice(score: max(85, whole), title: "Looks good", text: "Take the photo", ready: true, move: .stay,
                           plan: plan, parts: parts, subject: subject)
         }
         return Advice(score: min(84, whole), title: plan.recipe.title, text: text, ready: false, move: move,

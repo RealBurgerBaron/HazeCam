@@ -115,7 +115,7 @@ final class GuideView: UIView {
             let b = aimBox(a.ready ? CGPoint(x: 0.5, y: 0.5) : p)
             box = b
             color = Theme.accent
-            words = a.thing.map { "Aim here for the " + $0 } ?? "Aim here"
+            words = a.thing.map { "Aim phone here: " + $0 } ?? "Aim phone here"
             from = CGPoint(x: bounds.midX, y: bounds.midY)
             to = CGPoint(x: b.midX, y: b.midY)
         } else if a.ready {
@@ -123,7 +123,7 @@ final class GuideView: UIView {
         }
         if a.ready {
             color = Theme.good
-            words = "Perfect"
+            words = "Ready"
         }
 
         let same = kind == plan.recipe.kind && !frameBox.isHidden

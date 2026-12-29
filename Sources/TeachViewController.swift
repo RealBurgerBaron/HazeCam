@@ -27,7 +27,7 @@ final class TeachViewController: UIViewController {
         close.addTarget(self, action: #selector(back), for: .touchUpInside)
 
         let title = UILabel()
-        title.text = "Your style"
+        title.text = "Learn my style"
         title.font = .systemFont(ofSize: 34, weight: .semibold)
         title.textColor = .white
         let steps = UILabel()
@@ -36,7 +36,7 @@ final class TeachViewController: UIViewController {
         para.lineSpacing = 4
         para.paragraphSpacing = 12
         steps.attributedText = NSAttributedString(
-            string: "Save photos you love to your phone. Screenshots are fine.\nPut them in an album called BurgerBooth.\nCome back and tap Learn.",
+            string: "Save photos you want yours to look like. Screenshots are fine.\nPut them in an album called BurgerBooth.\nCome back and tap Learn from album.",
             attributes: [.font: UIFont.systemFont(ofSize: 17), .foregroundColor: Theme.quiet, .paragraphStyle: para])
         count.font = .monospacedDigitSystemFont(ofSize: 72, weight: .semibold)
         count.textColor = Theme.accent
@@ -45,8 +45,8 @@ final class TeachViewController: UIViewController {
         status.font = .systemFont(ofSize: 15)
         status.textColor = Theme.quiet
         status.numberOfLines = 0
-        status.text = "20 to 40 varied photos work best. They never leave this phone."
-        button.setTitle("Learn", for: .normal)
+        status.text = "20 to 40 different photos work best. They stay on this phone."
+        button.setTitle("Learn from album", for: .normal)
         button.setTitleColor(.black, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         button.backgroundColor = .white
