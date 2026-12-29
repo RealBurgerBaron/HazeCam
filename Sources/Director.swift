@@ -533,6 +533,8 @@ final class Director {
     private var posed = false
     private var ready = false
     private var badSince: Double?
+    private var failing = ""     // The step on screen
+    private var lightSince: Double?
 
     init() {}
 
@@ -620,7 +622,8 @@ final class Director {
         }
 
         if found.isEmpty {
-            let hold = ready || poseStart != nil ? 2.5 : 1.0
+            // A person who looks away can lose the face for a moment
+            let hold = ready || poseStart != nil ? 1.6 : 1.0
             if head != nil && r.time - headLast > hold {
                 head = nil
                 heads = []
@@ -745,7 +748,12 @@ final class Director {
         guard let best = top(list) else { return false }
         guard let same = list.first(where: { $0.plan.recipe.kind == now.plan.recipe.kind }) else { return true }
         var fit = same.fit
-        if let h = now.plan.head { fit -= 0.35 * max(0, same.spot - scan.spot(h)) }
+        if now.plan.recipe.kind == .doorway {
+            // The lit opening is meant to be behind the head, so only its place counts
+            if let a = now.plan.head, let b = same.plan.head, far(middle(a), middle(b)) > 0.12 { fit -= 0.3 }
+        } else if let h = now.plan.head {
+            fit -= 0.35 * max(0, same.spot - scan.spot(h))
+        }
         let gain = best.fit - fit
         if gain > 0.2 { return true }
         return share > 0.10 && gain > 0.04 && best.plan.recipe.kind != now.plan.recipe.kind
@@ -774,6 +782,8 @@ final class Director {
         posed = false
         ready = false
         badSince = nil
+        failing = ""
+        lightSince = nil
     }
 
     private func choices(_ r: Reading, _ scan: Scan) -> [Choice] {
@@ -826,7 +836,13 @@ final class Director {
                 kind = 0.28 + 0.50 * depth + (roll >= 10 ? 0.10 : 0)
                 kind += 0.20 * label(r, ["arch", "archway", "bridge", "tunnel"])
             case .doorway:
-                kind = scan.opening == nil ? 0.10 : 0.30 + 0.68 * scan.openingForce
+                kind = 0.10
+                if let o = scan.opening, o.maxY > 0.70 {
+                    kind = 0.30 + 0.68 * scan.openingForce
+                    // Glaring sky or a lamp fills the top: a window, not a doorway
+                    let top = CGRect(x: o.minX, y: o.minY, width: o.width, height: o.height * 0.35)
+                    if scan.mean(top) > 205 { kind *= 0.6 }
+                }
             case .fromAbove:
                 kind = steep ? 1.0 : 0.05
             case .closeUp:
@@ -838,7 +854,7 @@ final class Director {
                 kind = 0.28 + 0.22 * soft * plain + 0.18 * side * soft
             case .seated:
                 kind = 0.20 + 0.25 * scan.stripes
-                kind += 0.35 * label(r, ["stair", "stairs", "staircase", "step", "couch", "sofa", "bench", "bleacher"])
+                kind += 0.50 * label(r, ["stair", "stairs", "staircase", "step", "couch", "sofa", "bench", "bleacher"])
                 if group == 2 { kind = max(kind, 0.65) + 0.15 * scan.stripes }
                 if group >= 3 { kind = 0.98 }
             case .pair:
@@ -858,7 +874,7 @@ final class Director {
         let usual = recipe.head ?? CGRect(x: 0.4, y: 0.1, width: 0.2, height: 0.2)
         let feet = recipe.feet ?? CGPoint(x: 0.5, y: 1)
 
-        if recipe.kind == .doorway, let door = scan.opening {
+        if recipe.kind == .doorway, let door = scan.opening, door.maxY > 0.70 {
             let tall = Double(door.height) * 0.85
             let grow = min(1.6, max(0.9, tall / 0.61))
             let w = usual.width * CGFloat(grow)
@@ -947,7 +963,15 @@ final class Director {
                 fit += 0.45 * scan.coverage * (0.5 + 0.5 * scan.stripes)
             case .shopWindow:
                 fit = 0.10 + 0.45 * label(r, ["shop", "store", "storefront", "window", "plant", "florist", "flower", "market", "restaurant", "cafe"])
-                if let o = scan.opening { fit += o.width >= 0.38 ? 0.30 + 0.25 * scan.openingForce : 0.10 }
+                if let o = scan.opening, o.maxY > 0.70 {
+                    fit += o.width >= 0.38 ? 0.30 + 0.25 * scan.openingForce : 0.10
+                } else if let b = scan.blob, b.width > 0.35, b.width < 0.92, b.height > 0.5 {
+                    // Open at the top or bottom, but dark on both sides
+                    let left = scan.mean(CGRect(x: 0, y: 0, width: 0.1, height: 1))
+                    let right = scan.mean(CGRect(x: 0.9, y: 0, width: 0.1, height: 1))
+                    let inside = scan.mean(b) + 10
+                    fit += 0.30 * unit((0.95 - max(left, right) / inside) / 0.3)
+                }
             case .trainWindow:
                 fit = 0.10 + 0.55 * label(r, ["train", "subway", "metro", "tram", "door", "railroad"])
                 if let o = scan.opening { fit += o.width < 0.38 ? 0.30 + 0.25 * scan.openingForce : 0.10 }
@@ -962,7 +986,7 @@ final class Director {
                                               "candy", "chocolate", "drink", "bread", "crepe", "waffle", "burger", "hamburger", "fruit"])
                 if let s = largest(r.salient), s.midY > 0.6, s.width > 0.3 { fit += 0.15 }
             case .station:
-                fit = 0.10 + 0.65 * label(r, ["station", "platform", "airport", "terminal", "escalator", "underground"])
+                fit = 0.12 + 0.75 * label(r, ["station", "platform", "airport", "terminal", "escalator", "underground", "subway"])
                 fit += 0.20 * topLit * clearFloor
             default:
                 fit = 0.42 + 0.40 * label(r, ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "car", "alley", "streetlight"])
@@ -1044,18 +1068,18 @@ final class Director {
 
     private func turn(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
         if front { return (text: "Move into the outline", move: Move.stay) }
-        let dx = now.x - aim.x
-        let dy = now.y - aim.y
-        if abs(dx) >= abs(dy) {
-            if dx < 0 { return (text: "Turn a little left", move: Move.left) }
-            return (text: "Turn a little right", move: Move.right)
-        }
-        if dy < 0 { return (text: "Tilt up", move: Move.up) }
+        if now.x < aim.x { return (text: "Turn a little left", move: Move.left) }
+        return (text: "Turn a little right", move: Move.right)
+    }
+
+    private func turnUp(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
+        if front { return (text: "Move into the outline", move: Move.stay) }
+        if now.y < aim.y { return (text: "Tilt up", move: Move.up) }
         return (text: "Tilt down", move: Move.down)
     }
 
     /// Share of bright cells right beside and above the head, in the untouched frame.
-    private func glare(_ h: CGRect, _ r: Reading, _ scan: Scan) -> Double {
+    private func glare(_ h: CGRect, _ r: Reading, cut: Double) -> Double {
         if r.luma.count != Scan.cols * Scan.rows { return 0 }
         let ring = CGRect(x: h.minX - h.width * 0.35, y: h.minY - h.height * 0.35,
                           width: h.width * 1.7, height: h.height * 1.15)
@@ -1067,7 +1091,7 @@ final class Director {
                 let p = CGPoint(x: (Double(col) + 0.5) / Double(Scan.cols), y: (Double(row) + 0.5) / Double(Scan.rows))
                 if h.contains(p) || heads.contains(where: { $0.contains(p) }) { continue }
                 used += 1
-                if r.luma[row * Scan.cols + col] > scan.cut { lit += 1 }
+                if r.luma[row * Scan.cols + col] > cut { lit += 1 }
             }
         }
         return used > 0 ? lit / used : 0
@@ -1109,20 +1133,27 @@ final class Director {
         }
 
         var checks: [Check] = []
+        // The top of the head must stay in the frame
+        let crop = plan.recipe.kind == .closeUp ? 0.10 : 0.0
+        let topEdge = Double(heads.map { $0.minY }.min() ?? h.minY)
+        let tooBig = size > 1.28
+        let cutText = tooBig ? "Step back" : (r.front ? "Move into the outline" : "Tilt up")
+        checks.append(Check(id: "cut", tight: topEdge >= 0.015 - crop, loose: topEdge >= -crop,
+                            text: cutText, move: tooBig || r.front ? .stay : .up))
         checks.append(Check(id: "size", tight: size >= 0.78 && size <= 1.28, loose: size >= 0.68 && size <= 1.45,
                             text: size < 1 ? "Step closer" : "Step back", move: .stay))
         let dx = Double(abs(now.x - aim.x))
         let dy = Double(abs(now.y - aim.y))
         let extra = plan.recipe.kind == .closeUp || heads.count >= 2 ? 0.03 : 0.0
-        let go = turn(now, aim, front: r.front)
-        checks.append(Check(id: "place", tight: dx <= 0.06 + extra && dy <= 0.07 + extra,
-                            loose: dx <= 0.10 + extra && dy <= 0.11 + extra, text: go.text, move: go.move))
-        var behind = 0.0
-        if plan.recipe.kind != .doorway {
-            behind = glare(h, r, scan)
-            checks.append(Check(id: "light", tight: behind <= 0.15, loose: behind <= 0.28,
-                                text: "Light behind the head. Shift over", move: .stay))
-        }
+        // One direction at a time, so the arrow does not jump between turn and tilt
+        let across = turn(now, aim, front: r.front)
+        let along = turnUp(now, aim, front: r.front)
+        checks.append(Check(id: "across", tight: dx <= 0.05 + extra, loose: dx <= 0.10 + extra, text: across.text, move: across.move))
+        checks.append(Check(id: "along", tight: dy <= 0.06 + extra, loose: dy <= 0.11 + extra, text: along.text, move: along.move))
+        // A lit doorway is fine behind the head, a bare lamp is not
+        let behind = glare(h, r, cut: plan.recipe.kind == .doorway ? 235 : scan.cut)
+        checks.append(Check(id: "light", tight: behind <= 0.12, loose: behind <= 0.22,
+                            text: "Light behind head. Shift over", move: .stay))
         checks += angle.checks
         checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
 
@@ -1131,7 +1162,25 @@ final class Director {
         let sizeValue = 1 - unit((max(ratio, 1 / ratio) - 1.1) / 1.4)
         let parts = [Part(name: "Head spot", value: spotValue), Part(name: "Size", value: sizeValue),
                      Part(name: "Background", value: unit(background - 1.5 * behind)), Part(name: "Angle", value: angle.value)]
-        return finish(checks, parts, [35, 20, 25, 20], plan, now, r.time)
+        let advice = finish(checks, parts, [35, 20, 25, 20], plan, now, r.time)
+        if failing == "light" {
+            if lightSince == nil { lightSince = r.time }
+            if let since = lightSince, r.time - since >= 2 {
+                lightSince = nil
+                moveSpot(r, scan, choice)
+            }
+        } else {
+            lightSince = nil
+        }
+        return advice
+    }
+
+    /// The light will not go away, so find a darker place for the head in the same shot.
+    private func moveSpot(_ r: Reading, _ scan: Scan, _ old: Choice) {
+        let kind = old.plan.recipe.kind
+        guard let new = peopleChoices(r, scan).first(where: { $0.plan.recipe.kind == kind }) else { return }
+        guard let a = old.plan.head, let b = new.plan.head else { return }
+        if far(middle(a), middle(b)) > 0.04 && new.spot > scan.spot(a) { lock(new, scan, byHand: manual) }
     }
 
     private func guideScene(_ r: Reading, _ scan: Scan, _ choice: Choice) -> Advice {
@@ -1166,7 +1215,7 @@ final class Director {
         } else if kind == .shopWindow || kind == .trainWindow || kind == .sign || kind == .treat {
             if let t = thing {
                 let size = Double(max(t.width / goal.width, t.height / goal.height))
-                checks.append(Check(id: "size", tight: size >= 0.7 && size <= 1.35, loose: size >= 0.6 && size <= 1.5,
+                checks.append(Check(id: "size", tight: size >= 0.7 && size <= 1.45, loose: size >= 0.6 && size <= 1.6,
                                     text: size < 1 ? "Step closer" : "Step back", move: .stay))
                 now = middle(t)
                 let ratio = max(0.05, size)
@@ -1185,10 +1234,13 @@ final class Director {
         }
         if let n = now {
             let aim = middle(goal)
-            let off = max(Double(abs(n.x - aim.x)), Double(abs(n.y - aim.y)))
+            let dx = Double(abs(n.x - aim.x))
+            let dy = Double(abs(n.y - aim.y))
             let room = kind == .street ? 0.12 : 0.09
-            let go = turn(n, aim, front: false)
-            checks.append(Check(id: "place", tight: off <= room, loose: off <= room + 0.05, text: go.text, move: go.move))
+            let across = turn(n, aim, front: false)
+            let along = turnUp(n, aim, front: false)
+            checks.append(Check(id: "across", tight: dx <= room, loose: dx <= room + 0.05, text: across.text, move: across.move))
+            checks.append(Check(id: "along", tight: dy <= room, loose: dy <= room + 0.05, text: along.text, move: along.move))
         }
         checks += angle.checks
         checks.append(Check(id: "shake", tight: r.shake <= 0.45, loose: r.shake <= 0.7, text: "Hold still", move: .stay))
@@ -1212,6 +1264,7 @@ final class Director {
             }
         }
 
+        failing = fail?.id ?? ""
         var text = plan.recipe.pose
         var move = Move.stay
         if let f = fail {
@@ -1221,6 +1274,7 @@ final class Director {
                 // One bad frame does not end a good shot
                 if badSince == nil { badSince = time }
                 if let b = badSince, time - b >= 0.5 { ready = false }
+                if f.id == "person" { ready = false }
             }
             if !ready {
                 badSince = nil
