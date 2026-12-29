@@ -25,8 +25,17 @@ struct Look {
         Look(name: "Black & white", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true),
         Look(name: "Foggy flash", haze: 1.0, glow: 0.42, streak: 0.55, soft: 0.34, cool: 0.36, fade: 1.0, grain: 0.05, light: -0.12, falloff: 0.20, flash: true),
         Look(name: "Dark", haze: 0.04, glow: 0.10, streak: 0.03, soft: 0.06, cool: 0.20, fade: 0.14, grain: 0.03, light: -0.55, falloff: 0.18),
-        Look(name: "Cold blue", haze: 0.14, glow: 0.40, streak: 0.10, soft: 0.24, cool: 0.78, fade: 0.10, grain: 0.04, light: 0.28, contrast: 0.06, color: 0.92)
+        Look(name: "Cold blue", haze: 0.14, glow: 0.40, streak: 0.10, soft: 0.24, cool: 0.78, fade: 0.10, grain: 0.04, light: 0.28, contrast: 0.06, color: 0.92),
+        Look(name: "No filter", haze: 0, glow: 0, streak: 0, soft: 0, cool: 0, fade: 0, grain: 0)
     ]
+
+    /// Places in `all`, in the order to show them: no filter first.
+    static var order: [Int] { [all.count - 1] + Array(0..<all.count - 1) }
+
+    /// True when nothing is changed.
+    private var plain: Bool {
+        !mono && color == 1 && [haze, glow, streak, soft, cool, fade, grain, light, contrast, falloff].allSatisfy { abs($0) < 0.001 }
+    }
 
     static let options: [CIContextOption: Any] = [
         .workingColorSpace: NSNull(), .cacheIntermediates: false
@@ -42,6 +51,7 @@ struct Look {
     /// What a look does and when to use it, in plain words.
     static func about(_ name: String) -> String {
         switch name {
+        case "No filter": return "Just the photo, nothing added"
         case "Night lights": return "Lights glow. For shops and signs"
         case "Low light": return "Dim and quiet. For evenings"
         case "Hazy": return "Soft and blurry. For windows"
@@ -60,6 +70,7 @@ struct Look {
         let placed = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
         let rect = placed.extent
         guard rect.width > 1, rect.height > 1, !rect.isInfinite else { return source }
+        if plain { return placed }
         let w = rect.width
 
         // Brightness, then soft detail

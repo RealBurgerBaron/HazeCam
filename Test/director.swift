@@ -1,3 +1,4 @@
+import CoreImage
 import CoreGraphics
 import Foundation
 
@@ -57,7 +58,7 @@ for (name, pitch, f) in places {
             let t = a.text.lowercased()
             if t.contains("closer") { h += 0.006 }
             if t.contains("back") { h -= 0.006 }
-            if t.contains("crooked") { roll -= 1 } else if t.contains("tilt") { roll += 1 }
+            if t.contains("straighter") { roll -= 1 } else if t.contains("lean phone") { roll += 1 }
         }
         steps += 1
     }
@@ -175,4 +176,15 @@ for (kind, best, light, warmth, glare, middle, words) in refs {
     if got == best { agreed += 1 } else { print("auto filter:", kind, words, "best", best, "got", got) }
 }
 print("auto filter agrees on", agreed, "of", refs.count)
+// The unedited photo must stand the same way up as the phone's own
+do {
+    let own = CIImage(contentsOf: URL(fileURLWithPath: "Test/demo.jpg"))!
+    let upright = own.cropped(to: CGRect(x: 0, y: 0, width: floor(own.extent.height * 0.75), height: own.extent.height))
+    var good = 0
+    for way in [CGImagePropertyOrientation.up, .right, .down, .left] {
+        if let back = Untouched.fit(upright.oriented(way), like: upright), back.extent.height > back.extent.width { good += 1 }
+    }
+    let other = upright.applyingFilter("CIColorInvert")
+    print("unedited photo: turned back", good, "of 4, refuses a different picture:", Untouched.fit(other, like: upright) == nil)
+}
 print("reached the shot in \(good) of \(places.count) places")

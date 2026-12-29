@@ -159,9 +159,10 @@ final class CameraViewController: UIViewController {
         name.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 18).isActive = true
         name.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor).isActive = true
 
-        for (i, name) in (["Auto"] + Look.all.map { $0.name }).enumerated() {
+        for i in [-1] + Look.order {
+            let name = i < 0 ? "Auto" : Look.all[i].name
             let b = UIButton(type: .custom)
-            b.tag = i - 1
+            b.tag = i
             b.setTitle(name, for: .normal)
             b.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
             lookButtons.append(b)
@@ -319,12 +320,14 @@ final class CameraViewController: UIViewController {
             lookScroll.scrollRectToVisible(b.frame.insetBy(dx: -40, dy: 0), animated: true)
         }
         stamp.isHidden = !dated
+        guide.isHidden = !sliderBox.isHidden
         let next = Look.all[picked].scaled(CGFloat(slider.value))
         lock.lock()
         sharedLook = next
         lock.unlock()
         camera.setDeep(next.name == "Dark")
-        let flash = next.flash ? 2 : 0  // Always on: automatic flash skips bright places
+        camera.setPlain(next.name == "No filter")
+        let flash = next.flash && mode != .scene ? 2 : 0  // Always on: automatic flash skips bright places
         if flash != flashState {
             flashState = flash
             camera.setFlash(flash > 0, always: flash == 2)

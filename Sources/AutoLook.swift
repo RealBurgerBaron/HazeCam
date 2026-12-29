@@ -39,14 +39,14 @@ struct AutoLook {
         let dim = !night && s.light > 3.5
         let day = s.light < 0.6
         let cold = s.warmth < 0
-        guard let p = plan else { return night ? "Night lights" : "Low light" }
+        guard let p = plan else { return night ? "Night lights" : day ? "Old phone" : "Low light" }
 
         if let head = p.head {
             let kind = p.recipe.kind
             let close = p.recipe.head.map { $0.height >= 0.18 } ?? (head.height >= 0.18)
             if night {
                 if s.warmth < -12 { return "Foggy flash" }  // Cold and dark: flash turns it milky
-                if kind == .seated || kind == .pair && s.glare > 0.03 { return "Low light" }
+                if kind == .seated || (kind == .sitAlone && p.recipe.look != "Flash") || kind == .pair && s.glare > 0.03 { return "Low light" }
                 if sees(s, ["storefront", "cafe", "restaurant", "umbrella", "market"]) { return "Night lights" }
                 return "Flash"
             }

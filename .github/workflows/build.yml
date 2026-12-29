@@ -37,7 +37,7 @@ jobs:
         run: |
           swift Test/check.swift > out/taste.txt 2>&1 || true
           mkdir -p /tmp/d && cp Test/director.swift /tmp/d/main.swift
-          swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Director.swift Sources/AutoLook.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
+          swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         with:
           name: BurgerBooth-ipa

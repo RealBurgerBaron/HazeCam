@@ -33,6 +33,7 @@ final class Camera: NSObject {
     private var aimsAtPeople = true
     private var dark = false
     private var deep = false
+    private var plain = false
     private var photoSide = 0
 
     // Video queue only
@@ -67,6 +68,8 @@ final class Camera: NSObject {
 
     // Photo callbacks only
     private var shot: Data?
+    private var rawShot: Data?
+    private let darkroom = DispatchQueue(label: "haze.raw", qos: .userInitiated, autoreleaseFrequency: .workItem)
 
     override init() {
         super.init()
@@ -128,6 +131,11 @@ final class Camera: NSObject {
         sessionQueue.async { self.deep = on }
     }
 
+    /// Normal exposure, for photos without a filter.
+    func setPlain(_ on: Bool) {
+        sessionQueue.async { self.plain = on }
+    }
+
     /// Keeps the background dark behind a flash-lit person.
     private func applyFlashBias(_ d: AVCaptureDevice) {
         guard (try? d.lockForConfiguration()) != nil else { return }
@@ -154,6 +162,7 @@ final class Camera: NSObject {
         videoQueue.async {
             self.mode = mode
             self.solo = solo
+            self.autoLook = AutoLook()
             self.lastFaces = 0
             self.director.reset()
         }
@@ -239,12 +248,17 @@ final class Camera: NSObject {
                 return
             }
             let s: AVCapturePhotoSettings
-            if self.still.availablePhotoCodecTypes.contains(.jpeg) {
+            let raw = self.still.availableRawPhotoPixelFormatTypes.first
+            if let r = raw, self.still.availablePhotoCodecTypes.contains(.jpeg) {
+                // The sensor's own data, plus the phone's version in case the first cannot be used
+                s = AVCapturePhotoSettings(rawPixelFormatType: r, processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+            } else if self.still.availablePhotoCodecTypes.contains(.jpeg) {
                 s = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
             } else {
                 s = AVCapturePhotoSettings()
             }
-            let flash: AVCaptureDevice.FlashMode = !self.wantsFlash ? .off : self.flashAlways ? .on : .auto
+            s.photoQualityPrioritization = .speed  // No merging of several pictures
+            let flash: AVCaptureDevice.FlashMode = !self.wantsFlash || self.input?.device.position == .front ? .off : self.flashAlways ? .on : .auto
             if c.isVideoOrientationSupported {
                 c.videoOrientation = self.photoSide == 0 || self.input?.device.position == .front ? .portrait : self.photoSide < 0 ? .landscapeRight : .landscapeLeft
             }
@@ -290,6 +304,10 @@ final class Camera: NSObject {
         session.addInput(next)
         input = next
         bias = device.exposureTargetBias
+        if (try? device.lockForConfiguration()) != nil {
+            if device.isLowLightBoostSupported { device.automaticallyEnablesLowLightBoostWhenAvailable = false }
+            device.unlockForConfiguration()
+        }
         applyFlashBias(device)
         for output in [video, still] as [AVCaptureOutput] {
             guard let c = output.connection(with: .video) else { continue }
@@ -327,7 +345,9 @@ final class Camera: NSObject {
             let need = d.exposureDuration.seconds * Double(d.iso)
             if need > 7 { self.dark = true } else if need < 3 { self.dark = false }
             var b = self.bias
-            if face || self.wantsFlash {
+            if self.plain {
+                b += max(-0.12, min(0.12, 0 - b))
+            } else if face || self.wantsFlash {
                 let goal: Float = self.wantsFlash ? (self.dark ? -0.5 : 0) : (self.dark ? -0.7 : -0.2)
                 b += max(-0.12, min(0.12, goal - b))
             } else {
@@ -402,10 +422,10 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Light, its colour and glare, for the automatic look.
     private func measure(_ buffer: CVPixelBuffer, _ grid: [Double]) {
         if let d = lens {
-            let now = d.exposureDuration.seconds * Double(d.iso)
+            let now = d.exposureDuration.seconds * Double(d.iso) * pow(2, -Double(d.exposureTargetBias))
             if now.isFinite && now > 0 { sight.light = sight.light * 0.7 + now * 0.3 }
         }
-        sight.middle = grid.sorted()[grid.count / 2]
+        sight.middle = min(255, grid.sorted()[grid.count / 2] * pow(2, -Double(lens?.exposureTargetBias ?? 0) / 2.2))
         sight.glare = Double(grid.filter { $0 > 235 }.count) / Double(grid.count)
         sight.warmth = sight.warmth * 0.7 + Camera.warmth(buffer) * 0.3
         sight.labels = labels
@@ -562,14 +582,20 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
 
 extension Camera: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        shot = error == nil ? photo.fileDataRepresentation() : nil
+        guard error == nil else { return }
+        if photo.isRawPhoto { rawShot = photo.fileDataRepresentation() } else { shot = photo.fileDataRepresentation() }
     }
 
     /// Always the last callback, even when a capture is cut short.
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
-        let data = shot
+        let data = shot, raw = rawShot
         shot = nil
-        DispatchQueue.main.async { self.delegate?.camera(self, photo: data) }
+        rawShot = nil
+        darkroom.async {
+            var final = data
+            if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
+            DispatchQueue.main.async { self.delegate?.camera(self, photo: final) }
+        }
     }
 }
 

@@ -47,11 +47,11 @@ extension Recipe {
 
     /// Phone upright, 3:4.
     static let all: [Recipe] = [
-        person(.halfBody, "Half body, flash", "Hand in pocket, look down",
+        person(.halfBody, "Half body", "Hand in pocket, look down",
                CGRect(x: 0.42, y: 0.12, width: 0.22, height: 0.23), CGPoint(x: 0.50, y: 1.0), 0...8, "Flash"),
         person(.wallLean, "Lean on the wall", "Lean on wall, look down",
                CGRect(x: 0.39, y: 0.045, width: 0.26, height: 0.25), CGPoint(x: 0.13, y: 1.0), 3...22, "Flash"),
-        person(.lookAway, "Look away, flash", "Hand near chin, look away",
+        person(.lookAway, "Look away", "Hand near chin, look away",
                CGRect(x: 0.32, y: 0.10, width: 0.23, height: 0.22), CGPoint(x: 0.40, y: 1.0), 0...10, "Flash"),
         person(.fullBody, "Full body", "Hand in pocket, look away",
                CGRect(x: 0.44, y: 0.20, width: 0.12, height: 0.12), CGPoint(x: 0.50, y: 0.92), 0...6, "Low light"),
@@ -86,13 +86,13 @@ extension Recipe {
         scene(.station, "Empty station", "Show lots of empty floor", 0...6, "Low light"),
         scene(.corridor, "Long hallway", "Far end in the top half", 0...5, "Old phone"),
         scene(.street, "Street after sunset", "Sky only in the top third", 0...6, "Low light"),
-        scene(.view, "Dark view", "Keep most of it black", 0...5, "Dark"),
+        scene(.view, "Moody view", "Keep most of it black", 0...5, "Dark"),
         scene(.mirror, "Mirror, no face", "Show outfit, not your face", 0...6, "Flash")
     ]
 
     /// Phone sideways, 4:3.
     static let allWide: [Recipe] = [
-        person(.halfBody, "Half body, flash", "Hand in pocket, look down",
+        person(.halfBody, "Half body", "Hand in pocket, look down",
                CGRect(x: 0.49, y: 0.16, width: 0.15, height: 0.26), CGPoint(x: 0.60, y: 1.0), 0...15, "Flash", wide: true),
         person(.lookAway, "Eat on the street", "Take a bite, look down",
                CGRect(x: 0.51, y: 0.05, width: 0.185, height: 0.32), CGPoint(x: 0.70, y: 1.0), 0...8, "Night lights", wide: true),
@@ -116,7 +116,7 @@ extension Recipe {
         scene(.sign, "Glowing sign", "Sign up high, dark below", 0...12, "Night lights", wide: true),
         scene(.station, "Empty station", "Show lots of empty floor", 0...6, "Low light", wide: true),
         scene(.street, "Street after sunset", "Sky only in the top third", 0...6, "Low light", wide: true),
-        scene(.view, "Dark view", "Keep most of it black", 0...5, "Dark", wide: true),
+        scene(.view, "Moody view", "Keep most of it black", 0...5, "Dark", wide: true),
         scene(.treat, "Food shot", "Hold it low, lights behind", 0...15, "Warm light", wide: true)
     ]
 
@@ -1447,7 +1447,7 @@ final class Director {
             let parts = [Part(name: "Position", value: 0), Part(name: "Size", value: 0),
                          Part(name: "Background", value: background), Part(name: "Angle", value: angle.value)]
             let step = Check(id: "person", tight: false, loose: false,
-                             text: r.solo ? "Stand in front of the phone" : (r.front ? "Put your head in the box" : "Put their head in the box"), move: .stay)
+                             text: r.solo ? "Stand in front of the phone" : (r.front ? "Put your head in the box" : "Fit them in the box"), move: .stay)
             return finish([step], parts, [35, 20, 25, 20], plan, nil, r.time)
         }
 

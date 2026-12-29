@@ -382,7 +382,7 @@ final class Wardrobe {
                 OutfitSlot(["boots", "slouchBoots", "sneakers"])
             ],
             hotSwap: "Wear only a black tee and loose black trousers. Keep the chains.",
-            look: "Cold blue",
+            look: "Low light",
             place: "A quiet street or station at night.",
             pose: "Sit and hug one knee. Look down.")
     ]

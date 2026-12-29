@@ -130,7 +130,8 @@ final class EditViewController: UIViewController {
         strip.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(strip)
 
-        for (i, l) in Look.all.enumerated() {
+        for i in Look.order {
+            let l = Look.all[i]
             let b = text(l.name, #selector(chooseLook(_:)))
             b.tag = i
             lookButtons.append(b)
