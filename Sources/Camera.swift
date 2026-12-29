@@ -102,6 +102,8 @@ final class Camera: NSObject {
         videoQueue.async {
             self.flashMode = on
             self.held = nil
+            self.misses = 0
+            self.smoothScore = 0
             self.lastTarget = nil
         }
     }
@@ -196,6 +198,11 @@ final class Camera: NSObject {
         session.addInput(next)
         input = next
         bias = device.exposureTargetBias
+        if wantsFlash, (try? device.lockForConfiguration()) != nil {
+            bias = max(device.minExposureTargetBias, -0.7)
+            device.setExposureTargetBias(bias, completionHandler: nil)
+            device.unlockForConfiguration()
+        }
         for output in [video, still] as [AVCaptureOutput] {
             guard let c = output.connection(with: .video) else { continue }
             if c.isVideoOrientationSupported { c.videoOrientation = .portrait }
@@ -209,6 +216,10 @@ final class Camera: NSObject {
             self.front = isFront
             self.face = nil
             self.faceBox = nil
+            self.held = nil
+            self.misses = 0
+            self.smoothScore = 0
+            self.sceneGuess = nil
             self.interest = nil
             self.style = nil
             self.lastTarget = nil

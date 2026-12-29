@@ -36,6 +36,7 @@ final class CameraViewController: UIViewController {
     private var last: Shot?
     private var advice: Advice?
     private var shotAdvice: Advice?
+    private var shotLook = Look.all[0]
     private var readySince: CFTimeInterval?
     private var lastAuto: CFTimeInterval = 0
     private var sayUntil: CFTimeInterval = 0
@@ -285,7 +286,7 @@ final class CameraViewController: UIViewController {
 
     @objc private func choose(_ b: UIButton) {
         autoLook = b.tag == -1
-        if !autoLook { picked = b.tag }
+        if !autoLook { picked = b.tag } else if Look.all[picked].flash { picked = 0 }
         refresh()
     }
 
@@ -327,6 +328,7 @@ final class CameraViewController: UIViewController {
         preview.alpha = 0.1
         UIView.animate(withDuration: 0.25) { self.preview.alpha = 1 }
         shotAdvice = advice
+        shotLook = lockedLook()
         camera.shoot()
     }
 
@@ -407,7 +409,7 @@ final class CameraViewController: UIViewController {
 
     /// Adds the look, then saves a JPEG to Photos.
     private func develop(_ data: Data, advice: Advice?) {
-        let look = lockedLook()
+        let look = shotLook
         let withDate = dated
         let tip = advice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
         work.async {
@@ -468,6 +470,11 @@ extension CameraViewController: CameraDelegate {
 
     func camera(_ camera: Camera, advice a: Advice) {
         advice = a
+        guard presentedViewController == nil else {
+            readySince = nil
+            wasReady = false
+            return
+        }
         guide.update(a)
         shutterFill.backgroundColor = a.ready ? Theme.accent : .white
         if CACurrentMediaTime() > sayUntil {
@@ -514,7 +521,6 @@ extension CameraViewController: CameraDelegate {
 extension CameraViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
     func imagePickerController(_ picker: UIImagePickerController,
                                didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-        picker.dismiss(animated: false)
         let url = info[.imageURL] as? URL
         let image = info[.originalImage] as? UIImage
         DispatchQueue.global(qos: .userInitiated).async {
@@ -522,7 +528,9 @@ extension CameraViewController: UIImagePickerControllerDelegate, UINavigationCon
             if let u = url { data = try? Data(contentsOf: u) }
             if data == nil { data = image?.jpegData(compressionQuality: 0.95) }
             DispatchQueue.main.async {
-                if let d = data { self.openEditor(d) } else { self.say("Can't open that photo", "Try another one") }
+                picker.dismiss(animated: false) {
+                    if let d = data { self.openEditor(d) } else { self.say("Can't open that photo", "Try another one") }
+                }
             }
         }
     }
