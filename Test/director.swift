@@ -130,4 +130,49 @@ do {
     }
     print("alone: ready after", done, said)
 }
+// Automatic filter against the best filter of 33 reference photos
+let refs: [(ShotKind, String, Double, Double, Double, Double, [String])] = [
+    (.wallLean, "Flash", 25, 11.2, 0.046, 50, ["street", "brick"]),
+    (.halfBody, "Flash", 25, 6.9, 0.112, 101, ["alley", "brick", "lamp"]),
+    (.halfBody, "Flash", 25, 13.1, 0.127, 78, ["street", "neon", "sign", "car"]),
+    (.halfBody, "Low light", 25, 12.0, 0.013, 55, ["gate"]),
+    (.sitAlone, "Low light", 25, 12.0, 0.021, 59, ["balcony", "street", "crosswalk"]),
+    (.seated, "Low light", 25, 14.8, 0.035, 41, ["stairs", "building"]),
+    (.shopWindow, "Warm light", 25, 36.3, 0.013, 65, ["shop", "flower", "plant", "lamp"]),
+    (.halfBody, "Night lights", 25, 15.5, 0.059, 81, ["street", "umbrella", "rain", "storefront"]),
+    (.corridor, "Old phone", 2.5, 13.3, 0.042, 99, ["corridor", "tunnel", "tile"]),
+    (.lookAway, "Night lights", 25, 20.2, 0.02, 32, ["street", "bicycle", "flower", "cafe"]),
+    (.pair, "Flash", 25, 4.1, 0.019, 68, ["gate", "wall", "plant"]),
+    (.sitAlone, "Flash", 25, 13.0, 0.001, 56, ["alley", "motorcycle", "chair"]),
+    (.railing, "Flash", 25, 11.4, 0.006, 37, ["bridge", "railing", "street"]),
+    (.hood, "Flash", 25, 5.9, 0.024, 101, ["wall", "window", "doorway"]),
+    (.mirror, "Low light", 2.5, 6.3, 0.048, 38, ["mirror", "room", "shoe"]),
+    (.halfBody, "Flash", 0.2, 11.6, 0.118, 149, ["alley", "brick", "street"]),
+    (.railing, "Old phone", 0.2, 0.5, 0.119, 131, ["path", "bridge", "fence", "tree"]),
+    (.hood, "Flash", 13, 3.9, 0.061, 47, ["street", "motorcycle", "building"]),
+    (.lookAway, "Flash", 25, 10.9, 0.032, 23, ["park", "tree", "leave"]),
+    (.sitAlone, "Foggy flash", 25, -14.4, 0.085, 138, ["step", "wall", "fog"]),
+    (.sitStep, "Flash", 25, 22.2, 0.006, 48, ["stairs", "fence", "gate"]),
+    (.closeUp, "Warm light", 2, 23.2, 0.101, 76, ["cafe", "room", "window"]),
+    (.view, "Dark", 0.2, 5.3, 0.004, 35, ["gorge", "cliff", "river", "bridge", "tree"]),
+    (.view, "Dark", 2.5, -4.1, 0.0, 29, ["gorge", "waterfall", "river", "tree"]),
+    (.crouch, "Hazy", 0.2, 10.1, 0.026, 76, ["street", "fence", "plant", "petal"]),
+    (.station, "Hazy", 2.5, 16.5, 0.031, 93, ["station", "escalator", "pillar"]),
+    (.halfBody, "Cold blue", 2.5, -17.8, 0.046, 84, ["street", "building", "sky", "tree"]),
+    (.treat, "Warm light", 2.5, 33.0, 0.032, 99, ["bakery", "cake", "ice"]),
+    (.shelves, "Old phone", 2.5, 20.7, 0.018, 125, ["magazine", "shelf", "shop"]),
+    (.trainWindow, "Hazy", 0.2, 3.1, 0.049, 70, ["train", "window", "sky"]),
+    (.shopWindow, "Night lights", 25, 7.9, 0.018, 68, ["flower", "plant", "lamp"]),
+    (.shelves, "Warm light", 2.5, 16.2, 0.025, 87, ["magazine", "shelf", "library"]),
+    (.sign, "Night lights", 25, 12.2, 0.023, 34, ["storefront", "sign"])
+]
+var agreed = 0
+for (kind, best, light, warmth, glare, middle, words) in refs {
+    var labels: [String: Double] = [:]
+    for w in words { labels[w] = 0.6 }
+    let recipe = Recipe.of(kind)
+    let got = AutoLook.choose(AutoLook.Sight(light: light, warmth: warmth, glare: glare, middle: middle, labels: labels), Plan(recipe: recipe, head: recipe.head))
+    if got == best { agreed += 1 } else { print("auto filter:", kind, words, "best", best, "got", got) }
+}
+print("auto filter agrees on", agreed, "of", refs.count)
 print("reached the shot in \(good) of \(places.count) places")

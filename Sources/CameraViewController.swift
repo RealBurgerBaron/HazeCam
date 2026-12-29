@@ -299,8 +299,9 @@ final class CameraViewController: UIViewController {
     @objc private func refresh() {
         for b in lookButtons {
             let on = autoLook ? b.tag == -1 : b.tag == picked
+            if b.tag == -1 { b.setTitle(autoLook ? "Auto: " + Look.all[picked].name : "Auto", for: .normal) }
             b.titleLabel?.font = .systemFont(ofSize: 15, weight: on ? .semibold : .regular)
-            b.setTitleColor(on ? Theme.accent : b.tag == picked ? .white : Theme.quiet, for: .normal)
+            b.setTitleColor(on ? Theme.accent : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
@@ -322,8 +323,8 @@ final class CameraViewController: UIViewController {
         lock.lock()
         sharedLook = next
         lock.unlock()
-        camera.setDeep(next.name == "Deep")
-        let flash = !next.flash ? 0 : autoLook ? 1 : 2
+        camera.setDeep(next.name == "Dark")
+        let flash = next.flash ? 2 : 0  // Always on: automatic flash skips bright places
         if flash != flashState {
             flashState = flash
             camera.setFlash(flash > 0, always: flash == 2)
@@ -342,6 +343,12 @@ final class CameraViewController: UIViewController {
         autoLook = b.tag == -1
         if !autoLook { picked = b.tag } else if Look.all[picked].flash { picked = 0 }
         refresh()
+        if autoLook {
+            say("Auto filter", "Picks the filter for what it sees")
+        } else {
+            let n = Look.all[picked].name
+            say(n, Look.about(n))
+        }
     }
 
     @objc private func toggleSlider() {
@@ -567,7 +574,7 @@ extension CameraViewController: CameraDelegate {
             UIView.animate(withDuration: 0.25) { self.placeGuide() }
         }
         guide.update(a)
-        follow(a.plan?.recipe.look)
+        follow(a.look)
         shutterFill.backgroundColor = a.ready ? Theme.good : .white
         if CACurrentMediaTime() > sayUntil {
             let detail = a.ready && auto ? "Hold still" : a.text

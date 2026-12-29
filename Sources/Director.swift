@@ -15,6 +15,7 @@ struct Advice {
     var subject: CGPoint?        // Where the head or subject is now
     var aim: CGPoint? = nil      // Scenes: bring the middle of the frame here
     var thing: String? = nil     // Scenes: what the shot is about, such as "lamp"
+    var look = ""                // Name of the look that suits this view
     var side = 0                 // -1 or 1 when the phone is on its side
 }
 

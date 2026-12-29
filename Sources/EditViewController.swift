@@ -75,7 +75,7 @@ final class EditViewController: UIViewController {
             }
             let s = Coach.sample(cg)
             let median = max(4, s.luma.sorted()[s.luma.count / 2])
-            let index = Scene.look(for: cg, median: median, warmth: s.warmth)
+            let index = Scene.look(for: cg, data: self.data, luma: s.luma, warmth: s.warmth)
             // Bring the middle tone to the dim level of the style
             let power = min(1.7, max(0.7, log(88 / 255.0) / log(min(250, median) / 255)))
             DispatchQueue.main.async {

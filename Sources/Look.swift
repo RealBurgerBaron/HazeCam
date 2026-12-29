@@ -12,17 +12,20 @@ struct Look {
     var falloff: CGFloat = 0
     var mono = false
     var flash = false
+    /// 1 keeps the colour strength, below 1 mutes it.
+    var color: CGFloat = 1
 
     static let all: [Look] = [
-        Look(name: "Night", haze: 0.24, glow: 0.60, streak: 0.24, soft: 0.28, cool: -0.03, fade: 0.17, grain: 0.05),
-        Look(name: "Dusk", haze: 0.34, glow: 0.42, streak: 0.12, soft: 0.22, cool: 0.04, fade: 0.24, grain: 0.06),
-        Look(name: "Window", haze: 0.55, glow: 0.55, streak: 0.16, soft: 0.28, cool: 0.12, fade: 0.26, grain: 0.06),
-        Look(name: "Warm", haze: 0.32, glow: 0.55, streak: 0.18, soft: 0.26, cool: -0.10, fade: 0.18, grain: 0.08),
-        Look(name: "Faded", haze: 0.45, glow: 0.36, streak: 0.10, soft: 0.24, cool: 0.04, fade: 0.55, grain: 0.06),
-        Look(name: "Flash", haze: 0.10, glow: 0.26, streak: 0.05, soft: 0.22, cool: 0.0, fade: 0.20, grain: 0.05, contrast: 0.16, falloff: 0.22, flash: true),
-        Look(name: "Mono", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true),
-        Look(name: "Mist", haze: 0.95, glow: 0.45, streak: 0.50, soft: 0.30, cool: 0.36, fade: 0.85, grain: 0.04, flash: true),
-        Look(name: "Deep", haze: 0.04, glow: 0.10, streak: 0.03, soft: 0.06, cool: 0.16, fade: 0.14, grain: 0.03, light: -0.40, falloff: 0.14)
+        Look(name: "Night lights", haze: 0.20, glow: 0.74, streak: 0.42, soft: 0.26, cool: 0.02, fade: 0.12, grain: 0.05, color: 1.08),
+        Look(name: "Low light", haze: 0.14, glow: 0.22, streak: 0.05, soft: 0.20, cool: 0.04, fade: 0.30, grain: 0.10, light: -0.22, falloff: 0.18, color: 0.72),
+        Look(name: "Hazy", haze: 0.85, glow: 0.70, streak: 0.10, soft: 0.62, cool: 0.06, fade: 0.30, grain: 0.03, light: 0.12),
+        Look(name: "Warm light", haze: 0.30, glow: 0.50, streak: 0.16, soft: 0.24, cool: -0.62, fade: 0.16, grain: 0.07),
+        Look(name: "Old phone", haze: 0.20, glow: 0.16, streak: 0.04, soft: 0.20, cool: -0.04, fade: 0.90, grain: 0.14, color: 0.70),
+        Look(name: "Flash", haze: 0.08, glow: 0.28, streak: 0.05, soft: 0.22, cool: 0.0, fade: 0.18, grain: 0.05, contrast: 0.22, falloff: 0.30, flash: true),
+        Look(name: "Black & white", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true),
+        Look(name: "Foggy flash", haze: 1.0, glow: 0.42, streak: 0.55, soft: 0.34, cool: 0.36, fade: 1.0, grain: 0.05, light: -0.12, falloff: 0.20, flash: true),
+        Look(name: "Dark", haze: 0.04, glow: 0.10, streak: 0.03, soft: 0.06, cool: 0.20, fade: 0.14, grain: 0.03, light: -0.55, falloff: 0.18),
+        Look(name: "Cold blue", haze: 0.14, glow: 0.40, streak: 0.10, soft: 0.24, cool: 0.78, fade: 0.10, grain: 0.04, light: 0.28, contrast: 0.06, color: 0.92)
     ]
 
     static let options: [CIContextOption: Any] = [
@@ -33,7 +36,24 @@ struct Look {
     func scaled(_ s: CGFloat) -> Look {
         Look(name: name, haze: haze * s, glow: glow * s, streak: streak * s, soft: soft * s,
              cool: cool * s, fade: fade * s, grain: grain * s, light: light,
-             contrast: contrast * s, falloff: falloff * s, mono: mono, flash: flash)
+             contrast: contrast * s, falloff: falloff * s, mono: mono, flash: flash, color: 1 + (color - 1) * s)
+    }
+
+    /// What a look does and when to use it, in plain words.
+    static func about(_ name: String) -> String {
+        switch name {
+        case "Night lights": return "Lights glow. For shops and signs"
+        case "Low light": return "Dim and quiet. For evenings"
+        case "Hazy": return "Soft and blurry. For windows"
+        case "Warm light": return "Golden light. For food and lamps"
+        case "Old phone": return "Washed out, like an old print"
+        case "Flash": return "Bright flash, dark background"
+        case "Black & white": return "Flash in black and white"
+        case "Foggy flash": return "Flash with milky fog"
+        case "Dark": return "Deep shadows. For nature views"
+        case "Cold blue": return "Cold, pale and bright. For daytime"
+        default: return ""
+        }
     }
 
     func apply(to source: CIImage) -> CIImage {
@@ -56,7 +76,7 @@ struct Look {
         }
 
         // Muted colour, a slight contrast pull, and a tint that leaves white alone
-        let saturation: CGFloat = mono ? 0 : 1 - 0.25 * fade - 0.08 * haze
+        let saturation: CGFloat = mono ? 0 : (1 - 0.25 * fade - 0.08 * haze) * color
         img = img.applyingFilter("CIColorControls", parameters: [
             "inputSaturation": saturation, "inputContrast": 1 + 0.4 * contrast, "inputBrightness": 0.0
         ])

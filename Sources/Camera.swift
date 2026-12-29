@@ -40,6 +40,7 @@ final class Camera: NSObject {
     private var front = false
     private var mode = GuideMode.any
     private var solo = false
+    private var lens: AVCaptureDevice?
     private var side = 0  // Phone on its side: -1 with the home button right, 1 with it left
     private var flashMode = false
     private var lastJudge = 0.0
@@ -58,6 +59,8 @@ final class Camera: NSObject {
     private var labels: [String: Double] = [:]
     private var style: Double?
     private var smoothScore = 0.0
+    private var autoLook = AutoLook()
+    private var sight = AutoLook.Sight()
     private var shake = 0.0
 
     private let motion = CMMotionManager()
@@ -300,6 +303,7 @@ final class Camera: NSObject {
         photoSide = 0
         videoQueue.async {
             self.front = isFront
+            self.lens = device
             self.side = 0
             self.generation += 1
             self.aimed = nil
@@ -389,8 +393,40 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             }
             var a = finishing(director.next(r))
             a.side = side
+            measure(buffer, grid)
+            a.look = autoLook.follow(sight, a.plan, ready: a.ready, time: now)
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
+    }
+
+    /// Light, its colour and glare, for the automatic look.
+    private func measure(_ buffer: CVPixelBuffer, _ grid: [Double]) {
+        if let d = lens {
+            let now = d.exposureDuration.seconds * Double(d.iso)
+            if now.isFinite && now > 0 { sight.light = sight.light * 0.7 + now * 0.3 }
+        }
+        sight.middle = grid.sorted()[grid.count / 2]
+        sight.glare = Double(grid.filter { $0 > 235 }.count) / Double(grid.count)
+        sight.warmth = sight.warmth * 0.7 + Camera.warmth(buffer) * 0.3
+        sight.labels = labels
+    }
+
+    /// Mean red minus blue over a coarse set of pixels.
+    private static func warmth(_ buffer: CVPixelBuffer) -> Double {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let raw = CVPixelBufferGetBaseAddress(buffer) else { return 0 }
+        let p = raw.assumingMemoryBound(to: UInt8.self)
+        let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer)
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        var sum = 0
+        for y in 0..<24 {
+            for x in 0..<18 {
+                let o = (y * 2 + 1) * h / 48 * stride + (x * 2 + 1) * w / 36 * 4
+                sum += Int(p[o + 2]) - Int(p[o])
+            }
+        }
+        return Double(sum) / 432
     }
 
     /// Notices when the phone is held sideways. The front camera stays upright.
@@ -576,6 +612,7 @@ extension Camera {
             r.time += 0.25
             var a = test.next(r)
             if r.wide { a.side = -1 }
+            a.look = AutoLook.choose(AutoLook.Sight(light: 20, warmth: 5, glare: 0.01, middle: 50, labels: r.labels), a.plan)
             if onSpot, let h = a.plan?.head { r.faces = [h] }
             DispatchQueue.global().async { self.delegate?.camera(self, frame: image) }
             self.delegate?.camera(self, advice: a)

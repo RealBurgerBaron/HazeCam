@@ -1,18 +1,10 @@
 import CoreGraphics
 import CoreImage
+import ImageIO
 import Vision
 
 /// Guesses what the camera is looking at, so the right look can be picked.
 enum Scene {
-    /// Word lists in the same order as Look.all.
-    private static let words: [Set<String>] = [
-        ["night", "lamp", "light", "lighting", "candle", "lantern", "neon", "flower", "plant", "bouquet", "storefront"],
-        ["sky", "crosswalk", "car", "sunset", "street", "building", "cityscape", "people", "person", "adult", "portrait", "road", "tree", "outdoor", "skyscraper"],
-        ["train", "bus", "airplane", "window", "vehicle", "subway", "railroad", "station", "windshield"],
-        ["food", "tableware", "cup", "plate", "spoon", "dessert", "cake", "cream", "drink", "coffee", "bakery", "restaurant", "bread", "fruit", "cookie", "meal"],
-        ["book", "bookshelf", "shelf", "magazine", "library", "document", "newspaper", "toy", "poster", "store"]
-    ]
-
     static func request() -> VNClassifyImageRequest { VNClassifyImageRequest() }
 
     /// Names and confidence, for the shot director.
@@ -45,25 +37,48 @@ enum Scene {
         return best?.0
     }
 
-    /// Index into Look.all, or nil when unsure.
-    static func look(from r: VNClassifyImageRequest) -> Int? {
-        guard let all = r.results as? [VNClassificationObservation] else { return nil }
-        var sums = [Float](repeating: 0, count: words.count)
-        for o in all where o.confidence > 0.1 {
-            let parts = Set(o.identifier.lowercased().split(separator: "_").map(String.init))
-            for i in 0..<words.count where !words[i].isDisjoint(with: parts) { sums[i] += o.confidence }
-        }
-        guard let top = sums.max(), top > 0.3 else { return nil }
-        return sums.firstIndex(of: top)
+    /// For a saved photo: the look that suits it, as an index into Look.all.
+    static func look(for cg: CGImage, data: Data, luma: [Double], warmth: Double) -> Int {
+        let r = request()
+        let face = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([r, face])
+        var s = AutoLook.Sight()
+        s.labels = labels(from: r)
+        s.warmth = warmth
+        s.middle = luma.sorted()[luma.count / 2]
+        s.glare = Double(luma.filter { $0 > 235 }.count) / Double(luma.count)
+        s.light = light(in: data) ?? (s.middle < 60 ? 20 : s.middle < 100 ? 5 : 0.3)
+        let person = ((face.results as [Any]?)?.count ?? 0) > 0 || sure(s.labels, ["people", "person", "adult", "portrait"])
+        let name = AutoLook.choose(s, Plan(recipe: Recipe.of(person ? .halfBody : kind(s.labels)), head: person ? .zero : nil))
+        return Look.all.firstIndex { $0.name == name } ?? 0
     }
 
-    /// For a still photo: recognition first, then colour and brightness.
-    static func look(for cg: CGImage, median: Double, warmth: Double) -> Int {
-        let r = request()
-        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([r])
-        if let i = look(from: r) { return i }
-        if warmth < -6 { return 1 }
-        if median > 120 { return 4 }
-        return warmth > 28 ? 3 : 0
+    private static func sure(_ labels: [String: Double], _ words: [String]) -> Bool {
+        labels.contains { $0.value > 0.4 && words.contains($0.key) }
+    }
+
+    private static func kind(_ labels: [String: Double]) -> ShotKind {
+        let table: [(ShotKind, [String])] = [
+            (.treat, ["food", "dessert", "cake", "drink", "coffee", "bread", "fruit", "cookie", "meal", "ice_cream"]),
+            (.shopWindow, ["storefront", "flower", "bouquet", "shop"]),
+            (.sign, ["sign", "neon"]),
+            (.shelves, ["book", "bookshelf", "shelf", "magazine"]),
+            (.trainWindow, ["train", "bus", "subway", "airplane"]),
+            (.corridor, ["corridor", "hallway", "tunnel"]),
+            (.mirror, ["mirror"]),
+            (.view, ["forest", "waterfall", "cliff", "mountain", "ocean", "lake", "beach", "river"])
+        ]
+        for (kind, words) in table where sure(labels, words) { return kind }
+        return .street
+    }
+
+    /// Exposure seconds times ISO from the camera's own notes in the file.
+    private static func light(in data: Data) -> Double? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let all = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = all[kCGImagePropertyExifDictionary] as? [CFString: Any],
+              let time = exif[kCGImagePropertyExifExposureTime] as? Double,
+              let iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first else { return nil }
+        return time * iso.doubleValue
     }
 }
