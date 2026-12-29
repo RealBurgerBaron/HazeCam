@@ -5,6 +5,8 @@ import CoreGraphics
 struct Look {
     let name: String
     var haze, glow, streak, soft, cool, fade, grain: CGFloat
+    /// Brighter above 0, darker below.
+    var light: CGFloat = 0
 
     static let all: [Look] = [
         Look(name: "Night", haze: 0.30, glow: 0.75, streak: 0.40, soft: 0.20, cool: 0.05, fade: 0.05, grain: 0.10),
@@ -21,16 +23,20 @@ struct Look {
 
     func scaled(_ s: CGFloat) -> Look {
         Look(name: name, haze: haze * s, glow: glow * s, streak: streak * s, soft: soft * s,
-             cool: cool * s, fade: fade * s, grain: grain * s)
+             cool: cool * s, fade: fade * s, grain: grain * s, light: light)
     }
 
     func apply(to source: CIImage) -> CIImage {
-        let base = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
-        let rect = base.extent
+        let placed = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
+        let rect = placed.extent
         guard rect.width > 1, rect.height > 1, !rect.isInfinite else { return source }
         let w = rect.width
 
-        // Soft detail
+        // Brightness, then soft detail
+        var base = placed
+        if abs(light) > 0.01 {
+            base = base.applyingFilter("CIGammaAdjust", parameters: ["inputPower": pow(2, -light)]).cropped(to: rect)
+        }
         var img = base
         if soft > 0.01 {
             let blurred = base.clampedToExtent()

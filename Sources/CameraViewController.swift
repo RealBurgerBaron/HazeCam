@@ -26,7 +26,9 @@ final class CameraViewController: UIViewController {
     private var sharedLook = Look.all[0]
     private var drawing = false
 
+    /// Look in use. When `autoLook` is on, the camera picks it.
     private var picked = 0
+    private var autoLook = true
     private var auto = false
     private var dated = false
     private var last: Shot?
@@ -47,6 +49,7 @@ final class CameraViewController: UIViewController {
         camera.delegate = self
         let d = UserDefaults.standard
         picked = min(Look.all.count - 1, max(0, d.integer(forKey: "look")))
+        autoLook = d.object(forKey: "autoLook") == nil || d.bool(forKey: "autoLook")
         auto = d.bool(forKey: "auto")
         dated = d.bool(forKey: "date")
         slider.minimumValue = 0
@@ -67,6 +70,9 @@ final class CameraViewController: UIViewController {
         #if targetEnvironment(simulator)
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
         if act == "teach" || act == "taste" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.teach() } }
+        if act == "edit", let cg = camera.demoFrame(), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.95) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openEditor(d) }
+        }
         if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
         if act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.openLast() } }
@@ -86,7 +92,7 @@ final class CameraViewController: UIViewController {
         hazeButton = icon("slider.horizontal.3", "Haze amount", #selector(toggleSlider))
         let tools = UIStackView(arrangedSubviews: [autoButton, dateButton, hazeButton,
                                                    icon("heart", "Teach it your style", #selector(teach)),
-                                                   icon("photo.on.rectangle", "Add haze to a saved photo", #selector(pick))])
+                                                   icon("photo.on.rectangle", "Edit a photo", #selector(pick))])
         tools.distribution = .equalSpacing
 
         box.clipsToBounds = true
@@ -94,8 +100,8 @@ final class CameraViewController: UIViewController {
         box.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
 
         stamp.font = .monospacedDigitSystemFont(ofSize: 16, weight: .semibold)
-        stamp.textColor = CameraViewController.stampColor
-        stamp.text = CameraViewController.stampText()
+        stamp.textColor = Developer.stampColor
+        stamp.text = Developer.stampText()
 
         sliderBox.layer.cornerRadius = 22
         sliderBox.clipsToBounds = true
@@ -116,10 +122,10 @@ final class CameraViewController: UIViewController {
         name.leadingAnchor.constraint(equalTo: sliderBox.leadingAnchor, constant: 18).isActive = true
         name.centerYAnchor.constraint(equalTo: sliderBox.centerYAnchor).isActive = true
 
-        for (i, l) in Look.all.enumerated() {
+        for (i, name) in (["Auto"] + Look.all.map { $0.name }).enumerated() {
             let b = UIButton(type: .custom)
-            b.tag = i
-            b.setTitle(l.name, for: .normal)
+            b.tag = i - 1
+            b.setTitle(name, for: .normal)
             b.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
             lookButtons.append(b)
         }
@@ -222,9 +228,9 @@ final class CameraViewController: UIViewController {
 
     @objc private func refresh() {
         for b in lookButtons {
-            let on = b.tag == picked
+            let on = autoLook ? b.tag == -1 : b.tag == picked
             b.titleLabel?.font = .systemFont(ofSize: 15, weight: on ? .semibold : .regular)
-            b.setTitleColor(on ? Theme.accent : Theme.quiet, for: .normal)
+            b.setTitleColor(on ? Theme.accent : b.tag == picked ? .white : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for (b, on) in [(autoButton, auto), (dateButton, dated), (hazeButton, !sliderBox.isHidden)] {
@@ -238,6 +244,7 @@ final class CameraViewController: UIViewController {
         lock.unlock()
         let d = UserDefaults.standard
         d.set(picked, forKey: "look")
+        d.set(autoLook, forKey: "autoLook")
         d.set(auto, forKey: "auto")
         d.set(dated, forKey: "date")
         d.set(slider.value, forKey: "strength")
@@ -246,7 +253,8 @@ final class CameraViewController: UIViewController {
     // MARK: Actions
 
     @objc private func choose(_ b: UIButton) {
-        picked = b.tag
+        autoLook = b.tag == -1
+        if !autoLook { picked = b.tag }
         refresh()
     }
 
@@ -293,7 +301,17 @@ final class CameraViewController: UIViewController {
 
     @objc private func openLast() {
         guard let l = last, presentedViewController == nil else { return }
-        present(ResultViewController(shot: l), animated: true)
+        let r = ResultViewController(shot: l)
+        r.onEdit = { [weak self] in self?.openEditor(l.original) }
+        present(r, animated: true)
+    }
+
+    private func openEditor(_ data: Data) {
+        guard presentedViewController == nil else {
+            dismiss(animated: false) { self.present(EditViewController(data: data), animated: true) }
+            return
+        }
+        present(EditViewController(data: data), animated: true)
     }
 
     @objc private func teach() {
@@ -344,91 +362,30 @@ final class CameraViewController: UIViewController {
 
     // MARK: Saving
 
-    static let stampColor = UIColor(red: 1, green: 0.62, blue: 0.25, alpha: 1)
-
-    static func stampText() -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "''yy MM dd"
-        return f.string(from: Date())
-    }
-
-    private static func stamped(_ cg: CGImage) -> UIImage {
-        let size = CGSize(width: cg.width, height: cg.height)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            UIImage(cgImage: cg).draw(in: CGRect(origin: .zero, size: size))
-            let glow = NSShadow()
-            glow.shadowColor = UIColor(red: 1, green: 0.3, blue: 0.1, alpha: 0.9)
-            glow.shadowBlurRadius = size.width * 0.012
-            let text = NSAttributedString(string: stampText(), attributes: [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: size.width * 0.04, weight: .semibold),
-                .foregroundColor: stampColor, .shadow: glow
-            ])
-            let t = text.size()
-            text.draw(at: CGPoint(x: size.width * 0.95 - t.width, y: size.height * 0.95 - t.height))
-        }
-    }
-
-    private static func askToSave(_ done: @escaping (Bool) -> Void) {
-        if #available(iOS 14, *) {
-            PHPhotoLibrary.requestAuthorization(for: .addOnly) { done($0 == .authorized || $0 == .limited) }
-        } else {
-            PHPhotoLibrary.requestAuthorization { done($0 == .authorized) }
-        }
-    }
-
     /// Adds the look, then saves a JPEG to Photos.
-    private func develop(_ data: Data, score: Int?, tip: String) {
+    private func develop(_ data: Data, advice: Advice?) {
         let look = lockedLook()
         let withDate = dated
+        let tip = advice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
         work.async {
             autoreleasepool {
-                guard var img = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
-                    self.finish("Can't read that photo", "Try another one")
-                    return
-                }
-                let k = min(1, 2400 / max(img.extent.width, img.extent.height))
-                if k < 1 {
-                    let size = CGRect(x: 0, y: 0, width: floor(img.extent.width * k), height: floor(img.extent.height * k))
-                    img = img.clampedToExtent()
-                        .applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": k, "inputAspectRatio": 1.0])
-                        .cropped(to: size)
-                }
-                let out = look.apply(to: img)
-                // Phones refuse graphics work from apps in the background, so use the processor there.
-                let away = DispatchQueue.main.sync { UIApplication.shared.applicationState == .background }
-                let ctx = away ? CIContext(options: Look.options.merging([.useSoftwareRenderer: true]) { $1 }) : Look.context
-                guard let cg = ctx.createCGImage(out, from: out.extent, format: .RGBA8,
-                                                          colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
-                    self.finish("That didn't work", "Try again")
-                    return
-                }
-                let final = withDate ? CameraViewController.stamped(cg) : UIImage(cgImage: cg)
-                guard let jpg = final.jpegData(compressionQuality: 0.9) else {
+                guard let img = Developer.open(data, longest: 2400),
+                      let final = Developer.render(img, look: look, dated: withDate),
+                      let jpg = final.jpegData(compressionQuality: 0.9) else {
                     self.finish("That didn't work", "Try again")
                     return
                 }
                 DispatchQueue.main.async {
-                    self.last = Shot(image: final, data: jpg, score: score, tip: tip)
+                    self.last = Shot(image: final, data: jpg, original: data, advice: advice, tip: tip)
                     self.tuckAway(final)
                 }
-                CameraViewController.askToSave { allowed in
-                    guard allowed else {
-                        self.finish("Not saved", "Turn on Photos in Settings")
-                        return
+                Developer.save(jpg) { error in
+                    if let e = error {
+                        self.finish("Not saved", e)
+                    } else {
+                        let score = advice?.score
+                        self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip, score: score)
                     }
-                    PHPhotoLibrary.shared().performChanges({
-                        PHAssetCreationRequest.forAsset().addResource(with: .photo, data: jpg, options: nil)
-                    }, completionHandler: { ok, _ in
-                        if ok {
-                            self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip, score: score)
-                        } else {
-                            self.finish("Not saved", "Check your storage")
-                        }
-                    })
                 }
             }
         }
@@ -496,8 +453,13 @@ extension CameraViewController: CameraDelegate {
             finish("That didn't work", "Try again")
             return
         }
-        let tip = shotAdvice.map { $0.ready ? "Light and framing both work" : "Next time: " + $0.text.lowercased() } ?? ""
-        develop(d, score: shotAdvice?.score, tip: tip)
+        develop(d, advice: shotAdvice)
+    }
+
+    func camera(_ camera: Camera, scene: Int) {
+        guard autoLook, scene != picked, Look.all.indices.contains(scene) else { return }
+        picked = scene
+        refresh()
     }
 
     func cameraFailed(_ camera: Camera, message: String) {
@@ -509,17 +471,15 @@ extension CameraViewController: CameraDelegate {
 extension CameraViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
     func imagePickerController(_ picker: UIImagePickerController,
                                didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-        picker.dismiss(animated: true)
+        picker.dismiss(animated: false)
         let url = info[.imageURL] as? URL
         let image = info[.originalImage] as? UIImage
-        busy = true
-        say("Adding haze", "One moment")
         DispatchQueue.global(qos: .userInitiated).async {
             var data: Data?
             if let u = url { data = try? Data(contentsOf: u) }
             if data == nil { data = image?.jpegData(compressionQuality: 0.95) }
             DispatchQueue.main.async {
-                if let d = data { self.develop(d, score: nil, tip: "Haze added") } else { self.finish("Can't open that photo", "Try another one") }
+                if let d = data { self.openEditor(d) } else { self.say("Can't open that photo", "Try another one") }
             }
         }
     }

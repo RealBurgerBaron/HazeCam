@@ -12,6 +12,11 @@ struct Advice {
     var subject: CGPoint?
     var target: CGPoint?
     var median: Double
+    /// The pieces of the score, 0...1.
+    var light = 0.0
+    var mood = 0.0
+    var framing = 0.0
+    var style: Double?
 }
 
 /// Scores a frame against rules measured from soft, dim, glowing photos:
@@ -108,7 +113,8 @@ enum Coach {
         // The circle only helps when framing is the thing to fix
         let aiming = ready || move != .stay || (face != nil && gap > 0.14)
         return Advice(score: score, text: text, ready: ready, move: move,
-                      subject: aiming ? subject : nil, target: aiming ? target : nil, median: median)
+                      subject: aiming ? subject : nil, target: aiming ? target : nil, median: median,
+                      light: lightPart, mood: 0.67 * moodPart + 0.33 * rangePart, framing: max(0, 1 - gap / 0.5), style: nil)
     }
 
     private struct Light {
@@ -165,6 +171,7 @@ enum Coach {
     /// Mixes in how much the view looks like the user's saved photos.
     static func blend(_ a: Advice, style: Double) -> Advice {
         var b = a
+        b.style = style
         let mixed = 0.7 * Double(a.score) + 30 * style
         if a.ready {
             if style >= 0.6 { b.text = "Matches your style" }
@@ -177,5 +184,23 @@ enum Coach {
         let whole = Int(mixed.rounded())
         b.score = b.ready ? min(100, max(85, whole)) : min(84, whole)
         return b
+    }
+
+    /// Small luma grid and average warmth of a still picture.
+    static func sample(_ cg: CGImage) -> (luma: [Double], warmth: Double) {
+        var px = [UInt8](repeating: 0, count: cols * rows * 4)
+        px.withUnsafeMutableBytes { raw in
+            let c = CGContext(data: raw.baseAddress, width: cols, height: rows, bitsPerComponent: 8, bytesPerRow: cols * 4,
+                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            c?.interpolationQuality = .high
+            c?.draw(cg, in: CGRect(x: 0, y: 0, width: cols, height: rows))
+        }
+        var warmth = 0.0
+        let luma = (0..<(cols * rows)).map { i -> Double in
+            let r = Double(px[i * 4]), g = Double(px[i * 4 + 1]), b = Double(px[i * 4 + 2])
+            warmth += r - b
+            return 0.3 * r + 0.59 * g + 0.11 * b
+        }
+        return (luma, warmth / Double(cols * rows))
     }
 }

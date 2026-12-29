@@ -9,6 +9,8 @@ protocol CameraDelegate: AnyObject {
     func camera(_ camera: Camera, frame: CIImage)
     /// Called on the main queue.
     func camera(_ camera: Camera, advice: Advice)
+    /// Called on the main queue with an index into Look.all.
+    func camera(_ camera: Camera, scene: Int)
     func camera(_ camera: Camera, photo: Data?)
     func cameraFailed(_ camera: Camera, message: String)
 }
@@ -36,6 +38,9 @@ final class Camera: NSObject {
     private var face: CGPoint?
     private var interest: CGPoint?
     private var style: Double?
+    private var sceneGuess: Int?
+    private var misses = 0
+    private var held: Advice?
     private var smoothScore = 0.0
     private var lastTarget: CGPoint?
 
@@ -226,6 +231,16 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             smoothScore = smoothScore * 0.6 + Double(a.score) * 0.4
             a.score = Int(smoothScore.rounded())
             a.score = a.ready ? max(85, a.score) : min(84, a.score)
+            // One shaky frame should not cancel a good shot
+            if a.ready {
+                misses = 0
+                held = a
+            } else if let h = held, misses < 1 {
+                misses += 1
+                a = h
+            } else {
+                held = nil
+            }
             steer(a.median)
             DispatchQueue.main.async { self.delegate?.camera(self, advice: a) }
         }
@@ -271,10 +286,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let faces = VNDetectFaceRectanglesRequest()
             let saliency = VNGenerateAttentionBasedSaliencyImageRequest()
             let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up, options: [:])
-            let print = Taste.request()
+            let looks = Taste.request()
             let learned = Taste.shared.count >= Taste.needed
-            try? handler.perform(learned ? [faces, saliency, print] : [faces, saliency])
-            let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
+            let scene = Scene.request()
+            try? handler.perform(learned ? [faces, saliency, scene, looks] : [faces, saliency, scene])
+            let guess = Scene.look(from: scene)
+            let match = (looks.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             // Vision counts from the bottom left, so flip y.
             let f = faces.results?
                 .filter { $0.boundingBox.width > 0.08 }
@@ -287,6 +304,11 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             self.videoQueue.async {
                 self.face = f
                 self.interest = s
+                // Two matching guesses in a row, so the look does not jump around
+                if let g = guess {
+                    if g == self.sceneGuess { DispatchQueue.main.async { self.delegate?.camera(self, scene: g) } }
+                    self.sceneGuess = g
+                }
                 if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 self.visionBusy = false
             }
@@ -324,18 +346,7 @@ extension Camera {
     func startDemo() {
         guard let cg = demoFrame() else { return }
         let image = CIImage(cgImage: cg)
-        var px = [UInt8](repeating: 0, count: 48 * 64 * 4)
-        px.withUnsafeMutableBytes { raw in
-            let c = CGContext(data: raw.baseAddress, width: 48, height: 64, bitsPerComponent: 8, bytesPerRow: 192,
-                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-            c?.interpolationQuality = .high
-            c?.draw(cg, in: CGRect(x: 0, y: 0, width: 48, height: 64))
-        }
-        let luma = (0..<(48 * 64)).map { i -> Double in
-            let r = Double(px[i * 4]), g = Double(px[i * 4 + 1]), b = Double(px[i * 4 + 2])
-            return 0.3 * r + 0.59 * g + 0.11 * b
-        }
-        let advice = Coach.judge(luma: luma, face: nil, interest: nil, front: false, last: nil)
+        let advice = Coach.judge(luma: Coach.sample(cg).luma, face: nil, interest: nil, front: false, last: nil)
         print("HAZE advice \(advice)")
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
