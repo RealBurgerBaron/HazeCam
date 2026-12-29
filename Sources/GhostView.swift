@@ -227,8 +227,15 @@ enum GhostArt {
     private static let gapLeft: [CGFloat] = [-0.66, 1.75, 1, -0.56, 2.15, 0, -0.57, 2.55, 0, -0.63, 3.20, 1, -0.71, 2.80, 0, -0.75, 2.40, 0, -0.73, 2.00, 0]
 
     private static func flip(_ a: [CGFloat]) -> [CGFloat] {
-        // Mirrored and in reverse order, so it still runs the right way round.
-        stride(from: a.count - 3, through: 0, by: -3).flatMap { [-a[$0], a[$0 + 1], a[$0 + 2]] }
+        var out: [CGFloat] = []
+        var i = a.count - 3
+        while i >= 0 {
+            out.append(-a[i])
+            out.append(a[i + 1])
+            out.append(a[i + 2])
+            i -= 3
+        }
+        return out
     }
 
     static let standing = Figure(body: pocketRight + legs + armLeft, holes: [gapRight, gapLeft], lines: [], height: 7)
@@ -249,10 +256,19 @@ enum GhostArt {
 
     /// Moves the body up to the chin, then shortens and narrows it towards the feet.
     private static func shape(_ a: [CGFloat], neck: CGFloat, squash: CGFloat, taper: CGFloat) -> [CGFloat] {
-        stride(from: 0, to: a.count - 2, by: 3).flatMap { i -> [CGFloat] in
-            let low = max(0, a[i + 1] - 1)
-            return [a[i] * (1 - taper * low), min(a[i + 1], 1) + low * squash - neck, a[i + 2]]
+        var out: [CGFloat] = []
+        var i = 0
+        while i + 2 < a.count {
+            let y: CGFloat = a[i + 1]
+            let low: CGFloat = max(0, y - 1)
+            let narrow: CGFloat = 1 - taper * low
+            let down: CGFloat = min(y, 1) + low * squash - neck
+            out.append(a[i] * narrow)
+            out.append(down)
+            out.append(a[i + 2])
+            i += 3
         }
+        return out
     }
 
     static let sitting = Figure(body: seatRight + flip(seatRight), holes: [seatGap, flip(seatGap)], lines: [seatArm, seatHand], height: 4.9)

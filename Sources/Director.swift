@@ -632,11 +632,11 @@ final class Director {
             headLast = r.time
             heads = found
             var main = found[0]
-            var best = -1.0
+            var best = -10.0
             for h in found {
                 var value = Double(h.width)
                 if let old = head { value -= 0.5 * far(middle(h), middle(old)) }
-                if value > best || h == found[0] {
+                if value > best {
                     best = value
                     main = h
                 }
@@ -1043,13 +1043,15 @@ final class Director {
     }
 
     private func turn(_ now: CGPoint, _ aim: CGPoint, front: Bool) -> (text: String, move: Move) {
-        if front { return ("Move into the outline", .stay) }
+        if front { return (text: "Move into the outline", move: Move.stay) }
         let dx = now.x - aim.x
         let dy = now.y - aim.y
         if abs(dx) >= abs(dy) {
-            return dx < 0 ? ("Turn a little left", .left) : ("Turn a little right", .right)
+            if dx < 0 { return (text: "Turn a little left", move: Move.left) }
+            return (text: "Turn a little right", move: Move.right)
         }
-        return dy < 0 ? ("Tilt up", .up) : ("Tilt down", .down)
+        if dy < 0 { return (text: "Tilt up", move: Move.up) }
+        return (text: "Tilt down", move: Move.down)
     }
 
     /// Share of bright cells right beside and above the head, in the untouched frame.
