@@ -10,7 +10,7 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     private let hotRow = UIStackView()
     private let hotSwitch = UISwitch()
     private var tabs: [UIButton] = []
-    private var tab = 0
+    private var page = 0
     private var matches: [OutfitMatch] = []
     private var opened = false
 
@@ -118,14 +118,14 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     private func refresh() {
         let closet = Wardrobe.shared
         for b in tabs {
-            let on = b.tag == tab
+            let on = b.tag == page
             b.titleLabel?.font = .systemFont(ofSize: 17, weight: on ? .semibold : .regular)
             b.setTitleColor(on ? .white : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         matches = closet.ranked()
-        hotRow.isHidden = tab == 1
-        if tab == 1 {
+        hotRow.isHidden = page == 1
+        if page == 1 {
             hint.text = "Tick what you own. Close enough counts."
         } else if closet.isEmpty {
             hint.text = "Your closet is empty. Open My closet and tick what you own to see what you can wear."
@@ -154,7 +154,7 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     @objc private func back() { dismiss(animated: true) }
 
     @objc private func chooseTab(_ b: UIButton) {
-        tab = b.tag
+        page = b.tag
         refresh()
         table.layoutIfNeeded()
         table.setContentOffset(.zero, animated: false)
@@ -168,18 +168,18 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     // MARK: List
 
     func numberOfSections(in tableView: UITableView) -> Int {
-        return tab == 0 ? 1 : Garment.Group.allCases.count
+        return page == 0 ? 1 : Garment.Group.allCases.count
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        if tab == 0 { return matches.count }
+        if page == 0 { return matches.count }
         return Wardrobe.garments(in: Garment.Group.allCases[section]).count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let base = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
         guard let cell = base as? WardrobeCell else { return base }
-        if tab == 0 {
+        if page == 0 {
             let m = matches[indexPath.row]
             var sub = "\(m.total) pieces"
             if !Wardrobe.shared.isEmpty {
@@ -200,7 +200,7 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        if tab == 0 {
+        if page == 0 {
             open(matches[indexPath.row])
         } else {
             let g = Wardrobe.garments(in: Garment.Group.allCases[indexPath.section])[indexPath.row]
@@ -210,11 +210,11 @@ final class WardrobeViewController: UIViewController, UITableViewDataSource, UIT
     }
 
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        return tab == 0 ? 0 : 44
+        return page == 0 ? 0 : 44
     }
 
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-        if tab == 0 { return nil }
+        if page == 0 { return nil }
         let box = UIView()
         box.backgroundColor = .black
         let label = UILabel()
