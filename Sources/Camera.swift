@@ -2,6 +2,7 @@ import AVFoundation
 import CoreImage
 import QuartzCore
 import Vision
+import UIKit
 
 protocol CameraDelegate: AnyObject {
     /// Called on a background queue.
@@ -41,10 +42,18 @@ final class Camera: NSObject {
     private var shot: Data?
 
     func start() {
+        #if targetEnvironment(simulator)
+        startDemo()
+        #else
+        startReal()
+        #endif
+    }
+
+    private func startReal() {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
-                self.fail("Camera access is off. Turn it on in Settings, Privacy, Camera.")
+                self.fail("turn on Camera in Settings")
                 return
             }
             self.sessionQueue.async {
@@ -87,6 +96,15 @@ final class Camera: NSObject {
     }
 
     func shoot() {
+        #if targetEnvironment(simulator)
+        let jpg = demoFrame().flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.95) }
+        delegate?.camera(self, photo: jpg)
+        #else
+        shootReal()
+        #endif
+    }
+
+    private func shootReal() {
         sessionQueue.async {
             guard self.session.isRunning, let c = self.still.connection(with: .video), c.isActive else {
                 DispatchQueue.main.async { self.delegate?.camera(self, photo: nil) }
@@ -116,14 +134,14 @@ final class Camera: NSObject {
         video.setSampleBufferDelegate(self, queue: videoQueue)
         guard session.canAddOutput(video), session.canAddOutput(still) else {
             session.commitConfiguration()
-            fail("This phone would not start the camera.")
+            fail("the camera would not start")
             return
         }
         session.addOutput(video)
         session.addOutput(still)
         configured = use(.back)
         session.commitConfiguration()
-        if !configured { fail("No camera was found.") }
+        if !configured { fail("no camera found") }
     }
 
     @discardableResult
@@ -267,3 +285,42 @@ extension Camera: AVCapturePhotoCaptureDelegate {
         DispatchQueue.main.async { self.delegate?.camera(self, photo: data) }
     }
 }
+
+#if targetEnvironment(simulator)
+/// The simulator has no camera, so tests look at a picture instead.
+extension Camera {
+    private static let street = Bundle.main.path(forResource: "demo", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+
+    func demoFrame() -> CGImage? {
+        guard let s = Camera.street else { return nil }
+        let env = ProcessInfo.processInfo.environment
+        let x = Double(env["HAZE_X"] ?? "") ?? 0.2
+        let y = Double(env["HAZE_Y"] ?? "") ?? 0.3
+        let h = Double(s.height) * 0.62, w = h * 0.75
+        return s.cropping(to: CGRect(x: x * (Double(s.width) - w), y: y * (Double(s.height) - h), width: w, height: h))
+    }
+
+    func startDemo() {
+        guard let cg = demoFrame() else { return }
+        let image = CIImage(cgImage: cg)
+        var px = [UInt8](repeating: 0, count: 48 * 64 * 4)
+        px.withUnsafeMutableBytes { raw in
+            let c = CGContext(data: raw.baseAddress, width: 48, height: 64, bitsPerComponent: 8, bytesPerRow: 192,
+                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            c?.interpolationQuality = .high
+            c?.draw(cg, in: CGRect(x: 0, y: 0, width: 48, height: 64))
+        }
+        let luma = (0..<(48 * 64)).map { i -> Double in
+            let r = Double(px[i * 4]), g = Double(px[i * 4 + 1]), b = Double(px[i * 4 + 2])
+            return 0.3 * r + 0.59 * g + 0.11 * b
+        }
+        let advice = Coach.judge(luma: luma, face: nil, interest: nil, front: false, last: nil)
+        print("HAZE advice \(advice)")
+        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            DispatchQueue.global().async { self.delegate?.camera(self, frame: image) }
+            self.delegate?.camera(self, advice: advice)
+        }
+    }
+}
+#endif

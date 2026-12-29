@@ -7,10 +7,11 @@ struct Look {
     var haze, glow, streak, soft, cool, fade, grain: CGFloat
 
     static let all: [Look] = [
-        Look(name: "Shop", haze: 0.35, glow: 0.65, streak: 0.35, soft: 0.35, cool: 0.20, fade: 0.20, grain: 0.20),
-        Look(name: "Dusk", haze: 0.45, glow: 0.40, streak: 0.20, soft: 0.35, cool: 0.65, fade: 0.30, grain: 0.30),
-        Look(name: "Train", haze: 0.60, glow: 0.55, streak: 0.15, soft: 0.45, cool: 0.35, fade: 0.35, grain: 0.25),
-        Look(name: "Food", haze: 0.35, glow: 0.55, streak: 0.20, soft: 0.40, cool: 0.00, fade: 0.30, grain: 0.15)
+        Look(name: "shop", haze: 0.35, glow: 0.65, streak: 0.35, soft: 0.35, cool: 0.20, fade: 0.20, grain: 0.20),
+        Look(name: "dusk", haze: 0.45, glow: 0.40, streak: 0.20, soft: 0.35, cool: 0.65, fade: 0.30, grain: 0.30),
+        Look(name: "train", haze: 0.60, glow: 0.55, streak: 0.15, soft: 0.45, cool: 0.35, fade: 0.35, grain: 0.25),
+        Look(name: "sweet", haze: 0.35, glow: 0.55, streak: 0.20, soft: 0.40, cool: 0.00, fade: 0.30, grain: 0.15),
+        Look(name: "mag", haze: 0.45, glow: 0.50, streak: 0.20, soft: 0.40, cool: 0.10, fade: 0.40, grain: 0.20)
     ]
 
     static let options: [CIContextOption: Any] = [

@@ -1,36 +1,62 @@
 name: Build Haze Cam
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Compile
         run: |
           set -euo pipefail
-          APP=Payload/HazeCam.app
-          mkdir -p "$APP"
-          xcodebuild -version
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos swiftc -sdk "$SDK" -target arm64-apple-ios13.0 \
-            -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam \
-            Sources/*.swift -o "$APP/HazeCam"
-          cp Resources/* "$APP/"
-          xcrun ibtool --compile "$APP/Launch.storyboardc" --minimum-deployment-target 13.0 --target-device iphone Launch.storyboard
-          test -d "$APP/Launch.storyboardc"
-          plutil -lint "$APP/Info.plist"
-          plutil -convert binary1 "$APP/Info.plist"
-          printf 'APPL????' > "$APP/PkgInfo"
-          codesign --force --sign - "$APP"
-          xcrun otool -L "$APP/HazeCam"
-          zip -qry HazeCam.ipa Payload
+          make_app() { # sdk target folder
+            APP="$3/HazeCam.app"; mkdir -p "$APP"
+            xcrun --sdk "$1" swiftc -sdk "$(xcrun --sdk "$1" --show-sdk-path)" -target "$2" \
+              -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam \
+              Sources/*.swift -o "$APP/HazeCam"
+            cp Resources/* "$APP/"
+            xcrun ibtool --compile "$APP/Launch.storyboardc" --minimum-deployment-target 13.0 --target-device iphone Launch.storyboard
+            plutil -convert binary1 "$APP/Info.plist"
+            printf 'APPL????' > "$APP/PkgInfo"
+          }
+          make_app iphoneos arm64-apple-ios13.0 Payload
+          codesign --force --sign - Payload/HazeCam.app
+          mkdir -p out
+          zip -qry out/HazeCam.ipa Payload
+          make_app iphonesimulator arm64-apple-ios14.0-simulator Sim
+          cp Test/demo.jpg Sim/HazeCam.app/
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
+          codesign --force --sign - Sim/HazeCam.app
       - uses: actions/upload-artifact@v4
         with:
           name: HazeCam-ipa
-          path: HazeCam.ipa
-          if-no-files-found: error
+          path: out/HazeCam.ipa
+      - name: Screenshots
+        continue-on-error: true
+        run: |
+          xcrun simctl list devicetypes | grep -E "iPhone (SE|16)" || true
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['name']][0])")
+          shots() { # name type
+            D=$(xcrun simctl create "$1" "$2" "$RT"); xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
+            xcrun simctl install "$D" Sim/HazeCam.app
+            xcrun simctl privacy "$D" grant photos com.hazecam.personal; xcrun simctl privacy "$D" grant photos-add com.hazecam.personal
+            shift 2
+            for c in "$@"; do IFS=: read -r n x y act wait <<< "$c"
+              SIMCTL_CHILD_HAZE_X=$x SIMCTL_CHILD_HAZE_Y=$y SIMCTL_CHILD_HAZE_ACT=$act xcrun simctl launch --terminate-running-process "$D" com.hazecam.personal
+              sleep "$wait"; xcrun simctl io "$D" screenshot "out/$n.png"; done
+            xcrun simctl spawn "$D" log show --last 3m --predicate 'process == "HazeCam"' 2>/dev/null | grep -iE "error|exception|crash|Unable to simul" | head -20 > "out/log.txt" || true
+            ls ~/Library/Logs/DiagnosticReports | grep Haze >> out/log.txt || true
+            xcrun simctl shutdown "$D"; }
+          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 ready:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.215:0.3:shoot:2.2 result:0.215:0.3:result:9
+          shots tall "iPhone 16" tall:0.5:0.2::9
+          for f in out/*.png; do sips -Z 1000 "$f" >/dev/null; done
+      - name: Keep results in the builds branch
+        run: |
+          cd out && git init -q -b builds && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds

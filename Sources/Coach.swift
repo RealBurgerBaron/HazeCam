@@ -1,10 +1,13 @@
 import CoreGraphics
 import Foundation
 
+enum Move { case stay, left, right, up, down }
+
 struct Advice {
     var score: Int
     var text: String
     var ready: Bool
+    var move: Move
     /// Points run 0...1 from the top left of the frame.
     var subject: CGPoint?
     var target: CGPoint?
@@ -73,30 +76,33 @@ enum Coach {
         total += 25 * framePart
         let score = Int(total.rounded())
 
-        var text = "Hold still and take it"
+        var text = "stay there. snap it"
         var ready = false
+        var move = Move.stay
         if median < 12 && high < 170 {
-            text = "Too dark. Move closer to a light"
+            text = "too dark, find a light"
         } else if hot < 0.0015 {
-            text = "Find a lamp, sign or bright window"
+            text = "find a lamp or a sign"
         } else if median > 165 {
-            text = "Too bright. Try shade, or wait for dusk"
+            text = "too bright here, find shade"
         } else if hot > 0.30 {
-            text = "Too much white. Step back a little"
+            text = "too much white, step back"
         } else if gap > 0.13, let s = subject, let t = target {
             if front || face != nil {
-                text = "Put the dot inside the ring"
+                text = "put the dot on the heart"
             } else if abs(s.x - t.x) > abs(s.y - t.y) {
-                text = s.x < t.x ? "Turn the phone left" : "Turn the phone right"
+                move = s.x < t.x ? .left : .right
+                text = s.x < t.x ? "a little left" : "a little right"
             } else {
-                text = s.y < t.y ? "Tilt the phone up" : "Tilt the phone down"
+                move = s.y < t.y ? .up : .down
+                text = s.y < t.y ? "tilt it up" : "tilt it down"
             }
         } else if score >= 72 {
             ready = true
         } else {
-            text = "Close. Bring more dark around the light"
+            text = "get more dark around the light"
         }
-        return Advice(score: score, text: text, ready: ready, subject: subject, target: target, median: median)
+        return Advice(score: score, text: text, ready: ready, move: move, subject: subject, target: target, median: median)
     }
 
     /// 0 outside a...d, 1 inside b...c, sloped between.
