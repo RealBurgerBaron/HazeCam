@@ -557,6 +557,7 @@ extension Camera {
         var r = Reading(luma: Coach.sample(cg).luma)
         r.people = env["HAZE_PEOPLE"] == "1"
         r.wide = env["HAZE_WIDE"] == "1"
+        r.scenes = env["HAZE_ACT"] == "filler"
         r.roll = 5
         r.labels = ["street": 0.2]
         r.pitch = Double(env["HAZE_PITCH"] ?? "") ?? 0

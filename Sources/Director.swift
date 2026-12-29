@@ -49,7 +49,7 @@ extension Recipe {
         person(.halfBody, "Half body in the dark", "Hand in pocket, look down",
                CGRect(x: 0.42, y: 0.12, width: 0.22, height: 0.23), CGPoint(x: 0.50, y: 1.0), 0...8, "Flash"),
         person(.wallLean, "Lean on the wall", "Lean on wall, look down",
-               CGRect(x: 0.38, y: 0.03, width: 0.27, height: 0.24), CGPoint(x: 0.13, y: 1.0), 3...22, "Flash"),
+               CGRect(x: 0.39, y: 0.045, width: 0.26, height: 0.25), CGPoint(x: 0.13, y: 1.0), 3...22, "Flash"),
         person(.lookAway, "Look into the dark", "Look aside, hand at chin",
                CGRect(x: 0.32, y: 0.10, width: 0.23, height: 0.22), CGPoint(x: 0.40, y: 1.0), 0...10, "Flash"),
         person(.fullBody, "Full body, small", "Hold an umbrella or a bag",
@@ -85,7 +85,7 @@ extension Recipe {
         scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk"),
         scene(.corridor, "Long corridor", "Let the lines meet up high", 0...5, "Faded"),
         scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk"),
-        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Dusk"),
+        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Deep"),
         scene(.mirror, "Mirror, no face", "Hide your face, show fit", 0...6, "Flash")
     ]
 
@@ -94,13 +94,13 @@ extension Recipe {
         person(.halfBody, "Half body in the dark", "Hand in pocket, look down",
                CGRect(x: 0.49, y: 0.16, width: 0.15, height: 0.26), CGPoint(x: 0.60, y: 1.0), 0...15, "Flash", wide: true),
         person(.lookAway, "Snack on the street", "Take a bite, look down",
-               CGRect(x: 0.51, y: 0.03, width: 0.20, height: 0.32), CGPoint(x: 0.70, y: 1.0), 0...8, "Night", wide: true),
+               CGRect(x: 0.51, y: 0.05, width: 0.185, height: 0.32), CGPoint(x: 0.70, y: 1.0), 0...8, "Night", wide: true),
         person(.sitAlone, "Sit in the alley", "Sit down, hug one knee",
                CGRect(x: 0.65, y: 0.12, width: 0.16, height: 0.25), CGPoint(x: 0.53, y: 0.98), 0...8, "Flash", wide: true),
         person(.pair, "Two by the gate", "One looks down, one away",
                CGRect(x: 0.45, y: 0.14, width: 0.13, height: 0.205), CGPoint(x: 0.48, y: 1.0), 0...6, "Flash", wide: true),
         person(.wallLean, "Lean on the wall", "Lean on wall, look down",
-               CGRect(x: 0.50, y: 0.05, width: 0.16, height: 0.26), CGPoint(x: 0.35, y: 1.0), 0...18, "Flash", wide: true),
+               CGRect(x: 0.50, y: 0.065, width: 0.155, height: 0.26), CGPoint(x: 0.35, y: 1.0), 0...18, "Flash", wide: true),
         person(.fullBody, "Full body, small", "Hold an umbrella or a bag",
                CGRect(x: 0.47, y: 0.18, width: 0.07, height: 0.115), CGPoint(x: 0.50, y: 0.94), 0...6, "Dusk", wide: true),
         person(.seated, "Sit on the steps", "Sit close, look around",
@@ -115,7 +115,7 @@ extension Recipe {
         scene(.sign, "Lit sign", "Keep the lower half dark", 0...12, "Night", wide: true),
         scene(.station, "Empty station", "Leave the floor empty", 0...6, "Dusk", wide: true),
         scene(.street, "Street at dusk", "Sky in the top third", 0...6, "Dusk", wide: true),
-        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Dusk", wide: true),
+        scene(.view, "Dark view", "Let most of it stay dark", 0...5, "Deep", wide: true),
         scene(.treat, "Hold up the treat", "Hold it low, lights behind", 0...15, "Warm", wide: true)
     ]
 
@@ -1301,7 +1301,7 @@ final class Director {
                 fit = 0.10 + 0.85 * label(r, Director.views)
                 fit += 0.15 * label(r, ["tree", "foliage", "water", "nature", "bridge"])
             case .mirror:
-                fit = 0.05 + 0.95 * label(r, ["mirror"])
+                fit = 0.15 + 0.95 * label(r, ["mirror"])
             case .corridor:
                 fit = 0.12 + 0.88 * label(r, ["corridor", "hallway", "tunnel", "passage", "aisle"])
             default:
@@ -1501,9 +1501,9 @@ final class Director {
         // and signs behind belong to the half body one, where the flash lights the face
         var glow = 0.0
         if plan.recipe.kind == .seated { glow = 0.30 }
-        if plan.recipe.kind == .halfBody { glow = 0.25 }
+        if plan.recipe.kind == .halfBody { glow = 0.35 }
         if plan.recipe.kind == .lookAway || plan.recipe.kind == .sitAlone { glow = 0.18 }
-        if plan.recipe.kind == .closeUp { glow = 0.30 }  // Lit from behind on purpose
+        if plan.recipe.kind == .closeUp { glow = 0.45 }  // Lit from behind on purpose
         checks.append(Check(id: "light", tight: behind <= 0.12 + glow, loose: behind <= 0.22 + glow,
                             text: r.solo ? "Light behind you. Step over" : "Light behind head. Shift over", move: .stay))
         checks += angle.checks

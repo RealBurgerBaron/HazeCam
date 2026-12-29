@@ -82,6 +82,7 @@ final class CameraViewController: UIViewController {
         if ProcessInfo.processInfo.environment["HAZE_PEOPLE"] == "1" { mode = .pose }
         refresh()
         let act = ProcessInfo.processInfo.environment["HAZE_ACT"]
+        if act == "filler" { mode = .scene; refresh() }
         if act == "teach" || act == "taste" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.teach() } }
         if act == "edit", let cg = camera.demoFrame(), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.95) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openEditor(d) }

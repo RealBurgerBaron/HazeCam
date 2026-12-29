@@ -83,7 +83,7 @@ for start in [(0.8, 0.7), (0.15, 0.2), (0.5, 0.5), (0.85, 0.15)] {
     for i in 0..<120 {
         let c = at
         var r = Reading(luma: grid { x, y in 18 + lamp(x, y, c.0, c.1, 0.06) }); r.roll = 6; r.time = Double(i) * 0.2
-        r.labels = ["street": 0.6]
+        r.labels = ["street": 0.6]; r.scenes = true
         let a = d.next(r)
         if said.last != a.text { said.append(a.text) }
         name = a.thing ?? name
@@ -96,8 +96,38 @@ for start in [(0.8, 0.7), (0.15, 0.2), (0.5, 0.5), (0.85, 0.15)] {
 for (n, l, f) in [("bare brick wall", [String: Double](), { (x: Double, y: Double) -> Double in 90 + (Int(y * 32) % 2 == 0 ? 25 : 0) }),
                   ("lit shop", ["storefront": 0.6], { (x: Double, y: Double) -> Double in x > 0.15 && x < 0.75 && y > 0.2 && y < 0.9 ? 150 + lamp(x, y, 0.4, 0.3, 0.05) : 10 }),
                   ("book shelf", ["bookshelf": 0.8], { (x: Double, y: Double) -> Double in 90 + 70 * sin(x * 60) * (Int(y * 8) % 2 == 0 ? 1 : 0.6) })] as [(String, [String: Double], (Double, Double) -> Double)] {
-    let d = Director(); var r = Reading(luma: grid(f)); r.roll = 6; var a = d.next(r)
+    let d = Director(); var r = Reading(luma: grid(f)); r.roll = 5; r.scenes = true; var a = d.next(r)
     for i in 0..<30 { r.time += 0.2; if i > 5 { r.labels = l }; a = d.next(r) }
     print("place", n, "->", a.plan?.recipe.title ?? "none", "|", a.title, "|", a.text, a.score, a.ready)
+}
+// "For you": the background decides between a pose and a filler picture, upright and sideways
+let night: (Double, Double) -> Double = { x, y in 20 + lamp(x, y, 0.8, 0.3, 0.05) }
+let flatDay: (Double, Double) -> Double = { x, y in 120 + 20 * sin(x * 9) * cos(y * 7) }
+for wide in [false, true] {
+    for (n, l, f) in [("alley at night", ["street": 0.5, "alley": 0.6], night), ("brick wall", ["brick": 0.7, "wall": 0.5], flatDay), ("food", ["food": 0.8, "dessert": 0.6], flatDay),
+                      ("nature", ["waterfall": 0.6, "cliff": 0.5, "forest": 0.5], night), ("shop", ["storefront": 0.6, "flower": 0.5], night),
+                      ("steps", ["stairs": 0.7], flatDay), ("hallway", ["corridor": 0.6, "hallway": 0.6], flatDay), ("mirror", ["mirror": 0.7], flatDay)] as [(String, [String: Double], (Double, Double) -> Double)] {
+        let d = Director(); var r = Reading(luma: grid(f)); r.wide = wide; r.roll = 4
+        var a = d.next(r)
+        for i in 0..<25 { r.time += 0.2; if i > 5 { r.labels = l }; a = d.next(r) }
+        var ideas: [String] = []
+        for _ in 0..<4 { d.another(); r.time += 0.2; let b = d.next(r); ideas.append(b.plan?.recipe.kind.rawValue ?? "none") }
+        print("for you", wide ? "wide" : "upright", n, "->", a.plan?.recipe.kind.rawValue ?? "none", a.plan?.recipe.wide == wide ? "" : "WRONG SHAPE", "then", ideas)
+    }
+}
+// Alone: only steps the person can follow
+do {
+    let d = Director(); var r = Reading(luma: grid(night)); r.people = true; r.solo = true; r.roll = 1
+    var face = CGRect(x: 0.1, y: 0.3, width: 0.08, height: 0.08), said: [String] = [], done = -1
+    for i in 0..<150 {
+        r.time += 0.2; if i > 5 { r.faces = [face] }
+        let a = d.next(r); if said.last != a.text { said.append(a.text) }
+        if a.ready { done = i; break }
+        if i > 5, let h = a.plan?.head {
+            face.origin.x += (h.minX - face.minX) * 0.06; face.origin.y += (h.minY - face.minY) * 0.06
+            face.size.width += (h.width - face.width) * 0.06; face.size.height += (h.height - face.height) * 0.06
+        }
+    }
+    print("alone: ready after", done, said)
 }
 print("reached the shot in \(good) of \(places.count) places")

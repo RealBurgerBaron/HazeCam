@@ -175,7 +175,7 @@ final class GuideView: UIView {
             pill.isHidden = true
             return
         }
-        pill.show(t, back: ready ? Theme.good : UIColor.black.withAlphaComponent(0.55), ink: ready ? .black : color)
+        pill.show(t, back: color, ink: .black)
         let half = pill.bounds.width / 2 + 8
         let x = min(max(inside ? headX(b) : b.midX, half), bounds.width - half)
         // The head label hangs on the top edge. The others sit on the lower edge.
