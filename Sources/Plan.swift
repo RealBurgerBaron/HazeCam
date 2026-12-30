@@ -5,34 +5,30 @@ import Foundation
 
 enum ShotKind: String, CaseIterable {
     // People
-    case halfBody, wallLean, lookAway, fullBody, tiltedFull, doorway, fromAbove, closeUp, seated, sitAlone, pair
-    case railing, hood, crouch, sitStep
-    // Scenes
-    case shelves, shopWindow, trainWindow, sign, treat, station, corridor, street, view, mirror
+    case halfBody, lookAway, wallLean, railing, sitStep, hood, closeUp, fullBody, crouch, pair
+    // Pictures without people
+    case treat, sign, shopWindow, trainWindow, corridor, mirror, vending, lantern, detail
+    case shelves, station, street, view, crosswalk
 }
 
 /// What the user wants ideas for.
 enum GuideMode: Int { case any, pose, scene }
 
-/// A shot worth recreating, measured from the references.
 struct Recipe {
     let kind: ShotKind
-    let title: String            // "Lean on the wall"
-    let pose: String             // One line to say to the person, or a tip for a scene
-    let head: CGRect?            // Usual head box, nil for scenes
-    let feet: CGPoint?           // Middle of the feet or lowest visible body point
-    let lean: Double             // Body angle in degrees, + means the head is to the right of the feet
-    let tilt: ClosedRange<Double> // Good camera roll in degrees, either direction
-    let look: String             // Name of the best look in Look.all
-    var wide = false             // Made for the phone held sideways
+    let title: String
+    let say: String              // The one sentence: "Put the food in the box"
+    let pose: String             // People only: what the person does
+    let box: CGRect?             // Stays still. Nil: the subject fills the whole picture
+    let head: CGRect?            // People only: a head of the right size in its usual place
+    let look: String             // Name of the usual look in Look.all
+    let words: [String]          // Names the camera gives a fitting place or thing
+    var wide = false
 }
 
-/// The shot chosen for this background, with the exact spot.
 struct Plan {
     let recipe: Recipe
-    var head: CGRect?            // Put the head here
-    var feet: CGPoint?
-    var target: CGRect?          // Scenes: put the subject in this box
+    var head: CGRect?            // Set for people
 }
 
 /// Everything the camera knows about the current view.
@@ -41,10 +37,10 @@ struct Reading {
     var faces: [CGRect] = []
     var bodies: [CGRect] = []    // Upper bodies
     var salient: [CGRect] = []
-    var salientName: String?     // What the biggest salient box holds, such as "palm tree"
+    var salientName: String?
     var labels: [String: Double] = [:] // Vision classification: name to confidence
-    var roll: Double?            // Camera roll in degrees, 0 = level
-    var pitch: Double?           // 0 = level, + = pointing down
+    var roll: Double?
+    var pitch: Double?
     var shake: Double = 0        // 0 = still, 1 = very shaky
     var front = false
     var people = false           // Only poses
@@ -55,6 +51,6 @@ struct Reading {
 }
 
 struct Part {
-    let name: String             // One or two words, such as "Head spot"
+    let name: String
     let value: Double            // 0...1
 }

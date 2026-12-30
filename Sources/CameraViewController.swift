@@ -8,7 +8,11 @@ final class CameraViewController: UIViewController {
     private let box = UIView()
     private let preview = PreviewView()
     private let guide = GuideView()
-    private let card = ScoreCard()
+    private let card = HintBar()
+    private let zoomButton = UIButton(type: .custom)
+    private var zoom: CGFloat = 1
+    private var pinchStart: CGFloat = 1
+    private var welcome: UIView?
     private let stamp = UILabel()
     private let slider = UISlider()
     private let sliderBox = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
@@ -66,6 +70,11 @@ final class CameraViewController: UIViewController {
         slider.value = d.object(forKey: "strength") == nil ? 1 : d.float(forKey: "strength")
         build()
         refresh()
+        var greet = !d.bool(forKey: "welcomed")
+        #if targetEnvironment(simulator)
+        greet = ProcessInfo.processInfo.environment["HAZE_ACT"] == "welcome"
+        #endif
+        if greet { showWelcome() }
         NotificationCenter.default.addObserver(self, selector: #selector(wake),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(rest),
@@ -91,6 +100,7 @@ final class CameraViewController: UIViewController {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.outfits() }
         }
         if act == "flash" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.autoLook = false; self.picked = 5; self.refresh() } }
+        if act == "zoom" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.stepZoom() } }
         if act == "more" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.more() } }
         if act == "slider" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleSlider() } }
         if act == "shoot" || act == "result" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.shoot() } }
@@ -139,7 +149,14 @@ final class CameraViewController: UIViewController {
         slider.addTarget(self, action: #selector(refresh), for: .valueChanged)
         slider.translatesAutoresizingMaskIntoConstraints = false
         sliderBox.contentView.addSubview(slider)
-        card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(another)))
+        card.another.addTarget(self, action: #selector(another), for: .touchUpInside)
+        box.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:))))
+        zoomButton.titleLabel?.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+        zoomButton.setTitle("1x", for: .normal)
+        zoomButton.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        zoomButton.layer.cornerRadius = 21
+        zoomButton.accessibilityLabel = "Zoom"
+        zoomButton.addTarget(self, action: #selector(stepZoom), for: .touchUpInside)
         let name = UILabel()
         name.text = "Strength"
         name.font = .systemFont(ofSize: 15)
@@ -200,8 +217,8 @@ final class CameraViewController: UIViewController {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
-        for v in [preview, guide, stamp, card, sliderBox] as [UIView] {
-            v.translatesAutoresizingMaskIntoConstraints = v === guide || v === card  // These two turn with the phone
+        for v in [preview, guide, stamp, card, zoomButton, sliderBox] as [UIView] {
+            v.translatesAutoresizingMaskIntoConstraints = v === guide || v === card || v === zoomButton  // These two turn with the phone
             box.addSubview(v)
         }
         let s = view.safeAreaLayoutGuide
@@ -271,6 +288,9 @@ final class CameraViewController: UIViewController {
         card.transform = turn
         card.bounds = CGRect(x: 0, y: 0, width: min(side == 0 ? w - 24 : h - 24, 420), height: 68)
         card.center = side == 0 ? CGPoint(x: w / 2, y: h - 46) : CGPoint(x: side < 0 ? 46 : w - 46, y: h / 2)
+        zoomButton.bounds = CGRect(x: 0, y: 0, width: 42, height: 42)
+        zoomButton.center = CGPoint(x: side < 0 ? w - 30 : side > 0 ? 30 : w - 30, y: side == 0 ? h - 108 : side < 0 ? h - 30 : 30)
+        zoomButton.transform = turn
         for v in turning { v.transform = turn }
     }
 
@@ -288,7 +308,7 @@ final class CameraViewController: UIViewController {
     @objc private func refresh() {
         for b in lookButtons {
             let on = autoLook ? b.tag == -1 : b.tag == picked
-            if b.tag == -1 { b.setTitle(autoLook ? "Auto: " + Look.all[picked].name : "Auto", for: .normal) }
+            if b.tag == -1 { b.setTitle("Auto", for: .normal) }
             b.titleLabel?.font = .systemFont(ofSize: 15, weight: on ? .semibold : .regular)
             b.setTitleColor(on ? Theme.accent : Theme.quiet, for: .normal)
             b.accessibilityTraits = on ? [.button, .selected] : .button
@@ -335,10 +355,10 @@ final class CameraViewController: UIViewController {
         if !autoLook { picked = b.tag } else if Look.all[picked].flash { picked = 0 }
         refresh()
         if autoLook {
-            say("Auto filter", "Picks the filter for what it sees")
+            say("Auto picks the filter for you", "")
         } else {
             let n = Look.all[picked].name
-            say(n, Look.about(n))
+            say(Look.about(n), "")
         }
     }
 
@@ -352,6 +372,7 @@ final class CameraViewController: UIViewController {
         m.addAction(UIAlertAction(title: "Outfit ideas", style: .default) { _ in self.outfits() })
         m.addAction(UIAlertAction(title: "Filter strength", style: .default) { _ in self.toggleSlider() })
         m.addAction(UIAlertAction(title: dated ? "Date on photo: on" : "Date on photo: off", style: .default) { _ in self.toggleDate() })
+        m.addAction(UIAlertAction(title: "How it works", style: .default) { _ in self.showWelcome() })
         m.addAction(UIAlertAction(title: "Learn my style", style: .default) { _ in self.teach() })
         m.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         m.popoverPresentationController?.sourceView = moreButton
@@ -368,7 +389,7 @@ final class CameraViewController: UIViewController {
         auto.toggle()
         readySince = nil
         camera.setMode(mode, solo: auto)
-        say(auto ? "Hands free on" : "Hands free off", auto ? "Stand the phone up. It takes the photo" : "Press the button to take a photo")
+        say(auto ? "Hands free on" : "Hands free off", auto ? "Stand the phone up" : "Press the button to take a photo")
         if auto { voice.say("Hands free is on. Stand in front of the phone.", now: true) } else { voice.stop() }
         refresh()
     }
@@ -376,16 +397,12 @@ final class CameraViewController: UIViewController {
     @objc private func chooseMode(_ b: UIButton) {
         mode = GuideMode(rawValue: b.tag) ?? .any
         camera.setMode(mode, solo: auto)
-        switch mode {
-        case .any: say("For you", "Poses and photos without people")
-        case .pose: say("Pose", "The box shows where the head goes")
-        case .scene: say("Filler", "No people. Food, views, details")
-        }
+        sayUntil = 0
         refresh()
     }
 
     @objc private func another() {
-        guard let a = advice, !a.ready, a.plan != nil else { return }
+        guard advice?.plan != nil else { return }
         haptic.impactOccurred()
         sayUntil = 0
         camera.anotherIdea()
@@ -396,7 +413,87 @@ final class CameraViewController: UIViewController {
         refresh()
     }
 
-    @objc private func flipCamera() { camera.flip() }
+    @objc private func flipCamera() {
+        setZoom(1)
+        camera.flip()
+    }
+
+    @objc private func pinched(_ g: UIPinchGestureRecognizer) {
+        if g.state == .began { pinchStart = zoom }
+        setZoom(pinchStart * g.scale)
+    }
+
+    @objc private func stepZoom() {
+        haptic.impactOccurred()
+        setZoom(zoom > 1.05 ? 1 : 2)
+    }
+
+    private func setZoom(_ z: CGFloat) {
+        zoom = min(5, max(1, z))
+        let whole = abs(zoom - zoom.rounded()) < 0.05
+        zoomButton.setTitle(whole ? "\(Int(zoom.rounded()))x" : String(format: "%.1fx", Double(zoom)), for: .normal)
+        zoomButton.setTitleColor(zoom > 1.05 ? Theme.accent : .white, for: .normal)
+        camera.setZoom(zoom)
+    }
+
+    @objc private func startGuide() {
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        let w = welcome
+        welcome = nil
+        UIView.animate(withDuration: 0.25, animations: { w?.alpha = 0 }, completion: { _ in w?.removeFromSuperview() })
+    }
+
+    /// The whole idea in three lines, shown once.
+    private func showWelcome() {
+        guard welcome == nil else { return }
+        let v = UIView()
+        v.backgroundColor = UIColor.black.withAlphaComponent(0.88)
+        let sample = UIView()
+        sample.layer.cornerRadius = 26
+        sample.layer.borderWidth = 5
+        sample.layer.borderColor = UIColor.white.cgColor
+        let l = UILabel()
+        l.numberOfLines = 0
+        l.textAlignment = .center
+        l.textColor = .white
+        l.font = .systemFont(ofSize: 24, weight: .semibold)
+        l.text = "Put the person or thing in the box.\n\nWhen it turns green, take the photo."
+        let b = UIButton(type: .custom)
+        b.setTitle("Got it", for: .normal)
+        b.setTitleColor(.black, for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 18, weight: .semibold)
+        b.backgroundColor = .white
+        b.layer.cornerRadius = 26
+        b.addTarget(self, action: #selector(startGuide), for: .touchUpInside)
+        view.addSubview(v)
+        v.frame = view.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        for x in [sample, l, b] as [UIView] {
+            x.translatesAutoresizingMaskIntoConstraints = false
+            v.addSubview(x)
+        }
+        NSLayoutConstraint.activate([
+            sample.centerXAnchor.constraint(equalTo: v.centerXAnchor),
+            sample.bottomAnchor.constraint(equalTo: l.topAnchor, constant: -36),
+            sample.widthAnchor.constraint(equalToConstant: 130),
+            sample.heightAnchor.constraint(equalToConstant: 165),
+            l.centerYAnchor.constraint(equalTo: v.centerYAnchor, constant: 60),
+            l.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 36),
+            l.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -36),
+            b.topAnchor.constraint(equalTo: l.bottomAnchor, constant: 36),
+            b.centerXAnchor.constraint(equalTo: v.centerXAnchor),
+            b.widthAnchor.constraint(equalToConstant: 180),
+            b.heightAnchor.constraint(equalToConstant: 52)
+        ])
+        welcome = v
+        let glow = CABasicAnimation(keyPath: "borderColor")
+        glow.fromValue = UIColor.white.cgColor
+        glow.toValue = Theme.good.cgColor
+        glow.duration = 1.2
+        glow.autoreverses = true
+        glow.repeatCount = .infinity
+        sample.layer.add(glow, forKey: "glow")
+    }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
         if !sliderBox.isHidden {
@@ -464,15 +561,15 @@ final class CameraViewController: UIViewController {
     }
 
     /// Shows a short message in the popup.
-    private func say(_ title: String, _ detail: String, score: Int? = nil) {
+    private func say(_ title: String, _ detail: String) {
         sayUntil = CACurrentMediaTime() + 1.8
-        card.show(score: score, title: title, detail: detail, move: .stay, ready: false)
+        card.show(detail.isEmpty ? title : title + ". " + detail, ready: false, ideas: false)
     }
 
-    private func finish(_ title: String, _ detail: String, score: Int? = nil) {
+    private func finish(_ title: String, _ detail: String) {
         DispatchQueue.main.async {
             self.busy = false
-            self.say(title, detail, score: score)
+            self.say(title, detail)
         }
     }
 
@@ -503,7 +600,8 @@ final class CameraViewController: UIViewController {
     private func develop(_ data: Data, advice: Advice?) {
         let look = shotLook
         let withDate = dated
-        let tip = advice.map { $0.ready ? "Everything was in the right place" : "Next time: " + $0.text.lowercased() } ?? ""
+        var tip = ""
+        if let a = advice, !a.ready, a.plan != nil { tip = "Next time: wait for the green box" }
         work.async {
             autoreleasepool {
                 guard let img = Developer.open(data, longest: 2400),
@@ -520,8 +618,7 @@ final class CameraViewController: UIViewController {
                     if let e = error {
                         self.finish("Not saved", e)
                     } else {
-                        let score = advice?.score
-                        self.finish(score.map { "Saved, " + ScoreCard.rating($0).lowercased() } ?? "Saved", tip, score: score)
+                        self.finish("Saved", "")
                     }
                 }
             }
@@ -588,8 +685,8 @@ extension CameraViewController: CameraDelegate {
         follow(a.look)
         shutterFill.backgroundColor = a.ready ? Theme.good : .white
         if CACurrentMediaTime() > sayUntil {
-            let detail = a.ready && auto ? "Hold still" : a.text
-            card.show(score: a.score, title: a.title, detail: detail, move: a.move, ready: a.ready, swap: a.plan != nil && !a.ready)
+            let words = a.ready && auto ? "Perfect. Hold still" : a.text
+            card.show(words, ready: a.ready, ideas: a.plan != nil && !a.ready)
         }
         if a.ready && !wasReady { haptic.impactOccurred() }
         wasReady = a.ready
@@ -627,7 +724,7 @@ extension CameraViewController: CameraDelegate {
 
     func cameraFailed(_ camera: Camera, message: String) {
         sayUntil = .greatestFiniteMagnitude
-        card.show(score: nil, title: "Camera is off", detail: message, move: .stay, ready: false)
+        card.show("Camera is off. " + message, ready: false, ideas: false)
     }
 }
 

@@ -27,6 +27,19 @@ enum Untouched {
         return context.jpegRepresentation(of: turned.settingProperties(notes), colorSpace: space, options: [key: 0.95])
     }
 
+    /// The middle of the picture, as large as the zoom showed it.
+    static func crop(_ data: Data, zoom: CGFloat) -> Data? {
+        guard zoom > 1, let img = CIImage(data: data, options: [.applyOrientationProperty: true]),
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let e = img.extent
+        let w = floor(e.width / zoom), h = floor(e.height / zoom)
+        let part = img.cropped(to: CGRect(x: floor(e.midX - w / 2), y: floor(e.midY - h / 2), width: w, height: h))
+        var notes = img.properties
+        notes[kCGImagePropertyOrientation as String] = 1
+        let key = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        return context.jpegRepresentation(of: part.settingProperties(notes), colorSpace: space, options: [key: 0.95])
+    }
+
     /// Turns the picture the way `own` stands. Nil when they do not show the same thing at about the same brightness.
     static func fit(_ image: CIImage, like own: CIImage) -> CIImage? {
         guard let goal = grid(own) else { return nil }

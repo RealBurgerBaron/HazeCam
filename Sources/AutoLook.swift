@@ -43,10 +43,10 @@ struct AutoLook {
 
         if let head = p.head {
             let kind = p.recipe.kind
-            let close = p.recipe.head.map { $0.height >= 0.18 } ?? (head.height >= 0.18)
+            let close = (p.recipe.head ?? head).height >= 0.18
             if night {
                 if s.warmth < -12 { return "Foggy flash" }  // Cold and dark: flash turns it milky
-                if kind == .seated || (kind == .sitAlone && p.recipe.look != "Flash") || kind == .pair && s.glare > 0.03 { return "Low light" }
+                if kind == .pair && s.glare > 0.03 { return "Low light" }
                 if sees(s, ["storefront", "cafe", "restaurant", "umbrella", "market"]) { return "Night lights" }
                 return "Flash"
             }
@@ -64,7 +64,7 @@ struct AutoLook {
         switch p.recipe.kind {
         case .treat:
             return cold ? "Low light" : "Warm light"
-        case .shopWindow, .sign:
+        case .shopWindow, .sign, .vending, .lantern:
             return s.warmth > 28 ? "Warm light" : "Night lights"
         case .trainWindow, .station:
             return "Hazy"

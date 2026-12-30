@@ -35,6 +35,8 @@ final class Camera: NSObject {
     private var deep = false
     private var plain = false
     private var photoSide = 0
+    private var zoom: CGFloat = 1
+    private var shotZoom: CGFloat = 1  // The raw picture is always whole, so it is cut to the zoom afterwards
 
     // Video queue only
     private let director = Director()
@@ -185,6 +187,16 @@ final class Camera: NSObject {
         }
     }
 
+    /// 1 is the whole picture.
+    func setZoom(_ z: CGFloat) {
+        sessionQueue.async {
+            self.zoom = z
+            guard let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
+            d.videoZoomFactor = min(d.activeFormat.videoMaxZoomFactor, max(1, z))
+            d.unlockForConfiguration()
+        }
+    }
+
     func focus(at point: CGPoint) {
         videoQueue.async {
             self.lastTap = CACurrentMediaTime()
@@ -256,6 +268,14 @@ final class Camera: NSObject {
                 s = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
             } else {
                 s = AVCapturePhotoSettings()
+            }
+            self.shotZoom = 1
+            if raw != nil, let d = self.input?.device, d.videoZoomFactor > 1.001, (try? d.lockForConfiguration()) != nil {
+                // The sensor's data can only be saved without zoom
+                self.shotZoom = d.videoZoomFactor
+                d.videoZoomFactor = 1
+                d.unlockForConfiguration()
+                Thread.sleep(forTimeInterval: 0.12)
             }
             s.photoQualityPrioritization = .speed  // No merging of several pictures
             let flash: AVCaptureDevice.FlashMode = !self.wantsFlash || self.input?.device.position == .front ? .off : self.flashAlways ? .on : .auto
@@ -591,10 +611,16 @@ extension Camera: AVCapturePhotoCaptureDelegate {
         let data = shot, raw = rawShot
         shot = nil
         rawShot = nil
-        darkroom.async {
-            var final = data
-            if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
-            DispatchQueue.main.async { self.delegate?.camera(self, photo: final) }
+        sessionQueue.async {
+            let cut = self.shotZoom
+            self.shotZoom = 1
+            if cut > 1 { self.setZoom(self.zoom) }
+            self.darkroom.async {
+                var final = data
+                if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
+                if cut > 1, let d = final { final = Untouched.crop(d, zoom: cut) ?? d }
+                DispatchQueue.main.async { self.delegate?.camera(self, photo: final) }
+            }
         }
     }
 }
@@ -623,7 +649,8 @@ extension Camera {
         r.scenes = env["HAZE_ACT"] == "filler"
         r.roll = 5
         r.labels = ["street": 0.2]
-        r.pitch = Double(env["HAZE_PITCH"] ?? "") ?? 0
+        for word in (env["HAZE_LABELS"] ?? "").split(separator: ",") { r.labels[String(word)] = 0.7 }
+        if env["HAZE_LABELS"] == "food" { r.salient = [CGRect(x: 0.3, y: 0.35, width: 0.4, height: 0.3)] }
         let numbers = (env["HAZE_FACE"] ?? "").split(separator: ",").compactMap { Double(String($0)) }
         if numbers.count == 4 { r.faces = [CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])] }
         let onSpot = env["HAZE_FACE"] == "spot"

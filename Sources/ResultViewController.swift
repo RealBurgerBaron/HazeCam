@@ -11,6 +11,7 @@ struct Shot {
 /// The last photo with its score and a share button.
 final class ResultViewController: UIViewController {
     private let shot: Shot
+    private let pic = UIImageView()
     var onEdit: (() -> Void)?
 
     init(shot: Shot) {
@@ -27,7 +28,7 @@ final class ResultViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
-        let pic = UIImageView(image: shot.image)
+        pic.image = shot.image
         pic.contentMode = .scaleAspectFit
         pic.isAccessibilityElement = true
         pic.accessibilityLabel = "Your photo"
@@ -43,19 +44,26 @@ final class ResultViewController: UIViewController {
         share.backgroundColor = .white
         share.layer.cornerRadius = 26
         share.addTarget(self, action: #selector(send), for: .touchUpInside)
-        let card = ScoreCard()
-        if let s = shot.advice?.score {
-            card.show(score: s, title: shot.advice?.plan?.recipe.title ?? ScoreCard.rating(s), detail: shot.tip, move: .stay, ready: false)
-        }
-        card.isHidden = shot.advice == nil
+        let card = UILabel()
+        card.font = .systemFont(ofSize: 17, weight: .semibold)
+        card.textColor = .white
+        card.textAlignment = .center
+        card.numberOfLines = 2
+        if let a = shot.advice, a.plan != nil { card.text = "\(a.score) out of 100" + (shot.tip.isEmpty ? "" : "\n" + shot.tip) }
+        let zoomer = UIScrollView()
+        zoomer.maximumZoomScale = 6
+        zoomer.showsVerticalScrollIndicator = false
+        zoomer.showsHorizontalScrollIndicator = false
+        zoomer.delegate = self
+        zoomer.addSubview(pic)
+        let twice = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
+        twice.numberOfTapsRequired = 2
+        zoomer.addGestureRecognizer(twice)
         let edit = UIButton(type: .custom)
         edit.setTitle("Edit", for: .normal)
         edit.titleLabel?.font = .systemFont(ofSize: 17)
         edit.addTarget(self, action: #selector(change), for: .touchUpInside)
-        let bars = UIStackView(arrangedSubviews: parts().map { bar($0.0, $0.1) })
-        bars.spacing = 14
-        bars.distribution = .fillEqually
-        for v in [pic, close, edit, card, bars, share] as [UIView] {
+        for v in [zoomer, close, edit, card, share] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
@@ -68,17 +76,14 @@ final class ResultViewController: UIViewController {
             edit.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -18),
             edit.centerYAnchor.constraint(equalTo: close.centerYAnchor),
             edit.heightAnchor.constraint(equalToConstant: 48),
-            pic.topAnchor.constraint(equalTo: close.bottomAnchor),
-            pic.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            pic.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            pic.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -8),
+            zoomer.topAnchor.constraint(equalTo: close.bottomAnchor),
+            zoomer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            zoomer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            zoomer.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -8),
             card.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
             card.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
-            card.heightAnchor.constraint(equalToConstant: shot.advice == nil ? 0 : 68),
-            card.bottomAnchor.constraint(equalTo: bars.topAnchor, constant: -12),
-            bars.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 18),
-            bars.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -18),
-            bars.bottomAnchor.constraint(equalTo: share.topAnchor, constant: -18),
+            card.heightAnchor.constraint(equalToConstant: card.text == nil ? 0 : 52),
+            card.bottomAnchor.constraint(equalTo: share.topAnchor, constant: -14),
             share.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
             share.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -16),
             share.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -16),
@@ -86,25 +91,21 @@ final class ResultViewController: UIViewController {
         ])
     }
 
-    /// Why it got that score.
-    private func parts() -> [(String, Double)] {
-        (shot.advice?.parts ?? []).map { ($0.name, $0.value) }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let z = pic.superview as? UIScrollView, z.zoomScale == 1, pic.frame.size != z.bounds.size else { return }
+        pic.frame = CGRect(origin: .zero, size: z.bounds.size)
+        z.contentSize = z.bounds.size
     }
 
-    private func bar(_ name: String, _ value: Double) -> UIView {
-        let l = UILabel()
-        l.text = name
-        l.font = .systemFont(ofSize: 13)
-        l.textColor = Theme.quiet
-        let p = UIProgressView(progressViewStyle: .bar)
-        p.progress = Float(value)
-        p.progressTintColor = value >= 0.7 ? .white : Theme.accent
-        p.trackTintColor = UIColor(white: 0.25, alpha: 1)
-        p.accessibilityLabel = name
-        let v = UIStackView(arrangedSubviews: [l, p])
-        v.axis = .vertical
-        v.spacing = 6
-        return v
+    @objc private func doubleTapped(_ g: UITapGestureRecognizer) {
+        guard let z = g.view as? UIScrollView else { return }
+        if z.zoomScale > 1.05 {
+            z.setZoomScale(1, animated: true)
+        } else {
+            let p = g.location(in: pic)
+            z.zoom(to: CGRect(x: p.x - z.bounds.width / 5, y: p.y - z.bounds.height / 5, width: z.bounds.width / 2.5, height: z.bounds.height / 2.5), animated: true)
+        }
     }
 
     @objc private func change() { onEdit?() }
@@ -116,4 +117,8 @@ final class ResultViewController: UIViewController {
         let item: Any = (try? shot.data.write(to: url)) == nil ? shot.image : url
         present(UIActivityViewController(activityItems: [item], applicationActivities: nil), animated: true)
     }
+}
+
+extension ResultViewController: UIScrollViewDelegate {
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { pic }
 }

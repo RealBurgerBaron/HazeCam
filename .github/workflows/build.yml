@@ -52,13 +52,13 @@ jobs:
             xcrun simctl install "$D" Sim/HazeCam.app
             xcrun simctl privacy "$D" grant photos com.hazecam.personal; xcrun simctl privacy "$D" grant photos-add com.hazecam.personal
             shift 2
-            for c in "$@"; do IFS=: read -r n x y act wait ppl face idea wide <<< "$c"
-              SIMCTL_CHILD_HAZE_X=$x SIMCTL_CHILD_HAZE_Y=$y SIMCTL_CHILD_HAZE_ACT=$act SIMCTL_CHILD_HAZE_PEOPLE=$ppl SIMCTL_CHILD_HAZE_FACE=$face SIMCTL_CHILD_HAZE_IDEA=$idea SIMCTL_CHILD_HAZE_WIDE=$wide xcrun simctl launch --terminate-running-process "$D" com.hazecam.personal
+            for c in "$@"; do IFS=: read -r n x y act wait ppl face idea wide labels <<< "$c"
+              SIMCTL_CHILD_HAZE_X=$x SIMCTL_CHILD_HAZE_Y=$y SIMCTL_CHILD_HAZE_ACT=$act SIMCTL_CHILD_HAZE_PEOPLE=$ppl SIMCTL_CHILD_HAZE_FACE=$face SIMCTL_CHILD_HAZE_IDEA=$idea SIMCTL_CHILD_HAZE_WIDE=$wide SIMCTL_CHILD_HAZE_LABELS=$labels xcrun simctl launch --terminate-running-process "$D" com.hazecam.personal
               sleep "$wait"; xcrun simctl io "$D" screenshot "out/$n.png"; done
             xcrun simctl spawn "$D" log show --last 3m --predicate 'process == "HazeCam"' 2>/dev/null | grep -iE "error|exception|crash|Unable to simul" | head -20 > "out/log.txt" || true
             ls ~/Library/Logs/DiagnosticReports | grep Haze >> out/log.txt || true
             xcrun simctl shutdown "$D"; }
-          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 p1:0.1:0.4::5:1 p2:0.1:0.4::5:1::1 p3:0.95:0.4::5:1::2 p4:0.5:0.4::5:1::3 p5:0.1:0.4::5:1:0.1,0.35,0.1,0.09 p6:0.1:0.4::6:1:spot ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9 teach:0.5:0.2:teach:4 edit:0.215:0.3:edit:6 flash:0.5:0.2:flash:4 aim1:0.4:0.1::4 aim2:0.05:0.1::4 aim3:0.7:0.4::4 p7:0.1:0.4::5:1:0.7,0.2,0.18,0.2 w1:0.1:0.4::5:1:::1 w2:0.4:0.1::5::::1 f1:0.05:0.1:filler:5 f2:0.4:0.1:filler:5 any:0.1:0.4::5 menu:0.1:0.4:more:4 wardrobe:0.5:0.2:wardrobe:4 outfit:0.5:0.2:outfit:5
+          shots small "iPhone SE (3rd generation)" move:0.1:0.3::9 p1:0.1:0.4::5:1 p2:0.1:0.4::5:1::1 p3:0.95:0.4::5:1::2 p4:0.5:0.4::5:1::3 p5:0.1:0.4::5:1:0.1,0.35,0.1,0.09 p6:0.1:0.4::6:1:spot ready:0.5:0.2::5 near:0.215:0.3::5 slider:0.215:0.3:slider:3 pop:0.5:0.2:shoot:3.2 result:0.5:0.2:result:9 teach:0.5:0.2:teach:4 edit:0.215:0.3:edit:6 flash:0.5:0.2:flash:4 aim1:0.4:0.1::4 aim2:0.05:0.1::4 aim3:0.7:0.4::4 p7:0.1:0.4::5:1:0.7,0.2,0.18,0.2 w1:0.1:0.4::5:1:::1 w2:0.4:0.1::5::::1 f1:0.05:0.1:filler:5 f2:0.4:0.1:filler:5 any:0.1:0.4::5 menu:0.1:0.4:more:4 welcome:0.1:0.4:welcome:4 zoom:0.4:0.1:zoom:5::::: n1:0.4:0.1::3:::::food n2:0.4:0.1:filler:3:::::sign n3:0.05:0.1:filler:3:::::street wardrobe:0.5:0.2:wardrobe:4 outfit:0.5:0.2:outfit:5
           shots tall "iPhone 16" tall:0.5:0.2::9
           for f in out/*.png; do sips -Z 1000 "$f" >/dev/null; done
       - name: Keep results in the builds branch
