@@ -74,6 +74,14 @@ for (n, l) in [("food", ["food": 0.8]), ("vending machine", ["vending_machine": 
     for _ in 0..<12 { r.time += 0.2; a = d.next(r) }
     print("for you", n, "->", empty, "|", say, "| person walks in ->", a.plan?.recipe.kind.rawValue ?? "none")
 }
+// Looking down: no face, only a body, with a stranger's face far behind
+do {
+    let d = Director(); var r = Reading(luma: grid { x, _ in x * 200 }); r.people = true
+    r.bodies = [CGRect(x: 0.25, y: 0.12, width: 0.5, height: 0.6)]; r.faces = [CGRect(x: 0.88, y: 0.3, width: 0.03, height: 0.03)]
+    var said: [String] = [], a = d.next(r)
+    for _ in 0..<25 { r.time += 0.2; a = d.next(r); if said.last != a.text { said.append(a.text) } }
+    print("looking down:", said, a.ready)
+}
 // Alone in front of the phone
 do {
     let d = Director(); var r = Reading(luma: grid { x, _ in x * 200 }); r.people = true; r.solo = true

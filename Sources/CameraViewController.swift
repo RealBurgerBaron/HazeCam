@@ -447,7 +447,7 @@ final class CameraViewController: UIViewController {
     private func showWelcome() {
         guard welcome == nil else { return }
         let v = UIView()
-        v.backgroundColor = UIColor.black.withAlphaComponent(0.88)
+        v.backgroundColor = UIColor.black.withAlphaComponent(0.96)
         let sample = UIView()
         sample.layer.cornerRadius = 26
         sample.layer.borderWidth = 5
@@ -686,7 +686,7 @@ extension CameraViewController: CameraDelegate {
         shutterFill.backgroundColor = a.ready ? Theme.good : .white
         if CACurrentMediaTime() > sayUntil {
             let words = a.ready && auto ? "Perfect. Hold still" : a.text
-            card.show(words, ready: a.ready, ideas: a.plan != nil && !a.ready)
+            card.show(words, ready: a.ready, ideas: a.plan != nil && !auto)
         }
         if a.ready && !wasReady { haptic.impactOccurred() }
         wasReady = a.ready

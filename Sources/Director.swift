@@ -188,7 +188,13 @@ final class Director {
         var found = r.faces.filter { $0.width >= least && $0.width >= big * 0.5 }.map(whole)
         // Many faces without bodies are posters
         if mode == .any && r.bodies.isEmpty && r.faces.count >= 4 { found = [] }
-        if found.isEmpty { found = r.bodies.filter { $0.width >= least * 2 }.map(head(of:)) }
+        // Bodies without a face are people looking down or away
+        for b in r.bodies where b.width >= least * 2 {
+            let near = b.insetBy(dx: -0.03, dy: -0.05)
+            if !r.faces.contains(where: { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }) { found.append(head(of: b)) }
+        }
+        let widest = found.map { $0.width }.max() ?? 0
+        found = found.filter { $0.width >= widest * 0.5 }
         if found.isEmpty {
             if r.time - headLast > 1.2 { heads = [] }
             if r.time - headLast > 0.8 { headSince = nil }
@@ -214,7 +220,8 @@ final class Director {
 
     /// Best first. `usual` decides when nothing is recognised.
     private func ranked(_ r: Reading, people: Bool) -> [(Recipe, Double)] {
-        let list = Recipe.all.filter { $0.wide == wide && ($0.head != nil) == people && ($0.kind != .pair || heads.count >= 2) }
+        let list = Recipe.all.filter { $0.wide == wide && ($0.head != nil) == people && ($0.kind != .pair || heads.count >= 2)
+            && !(r.front && !r.solo && [.fullBody, .crouch, .railing].contains($0.kind)) }
         var out: [(Recipe, Double)] = []
         for (i, x) in list.enumerated() {
             var fit = sure(r, x.words) - 0.002 * Double(i)
@@ -267,10 +274,10 @@ final class Director {
         if now.head == nil {
             let best = scenes.first?.1 ?? 0
             different = topNow != topThen && topNow != now.recipe.kind && best >= 0.35
-        } else if mode == .any && heads.isEmpty && !manual {
+        } else if mode == .any && heads.isEmpty && (!manual || r.time - begun > 10) {
             different = r.time - headLast > 4
         }
-        if !different || ready {
+        if !different || (ready && now.head != nil) {
             otherSince = nil
         } else {
             otherSince = otherSince ?? r.time

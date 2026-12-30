@@ -49,6 +49,7 @@ final class HintBar: UIView {
         }
         if ready != self.ready {
             self.ready = ready
+            another.backgroundColor = (ready ? UIColor.black : UIColor.white).withAlphaComponent(ready ? 0.75 : 0.2)
             UIView.animate(withDuration: 0.2) { self.fill.alpha = ready ? 1 : 0 }
         }
     }

@@ -36,6 +36,7 @@ final class Camera: NSObject {
     private var plain = false
     private var photoSide = 0
     private var zoom: CGFloat = 1
+    private var shooting = false
     private var shotZoom: CGFloat = 1  // The raw picture is always whole, so it is cut to the zoom afterwards
 
     // Video queue only
@@ -191,6 +192,7 @@ final class Camera: NSObject {
     func setZoom(_ z: CGFloat) {
         sessionQueue.async {
             self.zoom = z
+            if self.shooting { return }
             guard let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
             d.videoZoomFactor = min(d.activeFormat.videoMaxZoomFactor, max(1, z))
             d.unlockForConfiguration()
@@ -260,7 +262,19 @@ final class Camera: NSObject {
                 return
             }
             let s: AVCapturePhotoSettings
-            let raw = self.still.availableRawPhotoPixelFormatTypes.first
+            var raw = self.still.availableRawPhotoPixelFormatTypes.first
+            self.shotZoom = 1
+            if raw != nil, let d = self.input?.device, d.videoZoomFactor != 1 {
+                // The sensor's data can only be saved without zoom
+                if (try? d.lockForConfiguration()) != nil {
+                    self.shotZoom = d.videoZoomFactor
+                    d.videoZoomFactor = 1
+                    d.unlockForConfiguration()
+                    Thread.sleep(forTimeInterval: 0.12)
+                } else {
+                    raw = nil
+                }
+            }
             if let r = raw, self.still.availablePhotoCodecTypes.contains(.jpeg) {
                 // The sensor's own data, plus the phone's version in case the first cannot be used
                 s = AVCapturePhotoSettings(rawPixelFormatType: r, processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
@@ -269,20 +283,13 @@ final class Camera: NSObject {
             } else {
                 s = AVCapturePhotoSettings()
             }
-            self.shotZoom = 1
-            if raw != nil, let d = self.input?.device, d.videoZoomFactor > 1.001, (try? d.lockForConfiguration()) != nil {
-                // The sensor's data can only be saved without zoom
-                self.shotZoom = d.videoZoomFactor
-                d.videoZoomFactor = 1
-                d.unlockForConfiguration()
-                Thread.sleep(forTimeInterval: 0.12)
-            }
             s.photoQualityPrioritization = .speed  // No merging of several pictures
             let flash: AVCaptureDevice.FlashMode = !self.wantsFlash || self.input?.device.position == .front ? .off : self.flashAlways ? .on : .auto
             if c.isVideoOrientationSupported {
                 c.videoOrientation = self.photoSide == 0 || self.input?.device.position == .front ? .portrait : self.photoSide < 0 ? .landscapeRight : .landscapeLeft
             }
             s.flashMode = self.still.supportedFlashModes.contains(flash) ? flash : .off
+            self.shooting = true
             self.still.capturePhoto(with: s, delegate: self)
         }
     }
@@ -408,7 +415,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let m = motion.deviceMotion
             if let g = m?.gravity { turn(g) }
             let grid = Camera.luma(buffer, side: side)
-            steer(grid.sorted()[grid.count / 2], face: !faces.isEmpty)
+            steer(grid.sorted()[grid.count / 2], face: !faces.isEmpty || !bodies.isEmpty)
             followFace(now)
             var r = Reading(luma: grid)
             r.faces = faces
@@ -546,7 +553,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
         let g = generation
-        let wantsBodies = mode != .scene
+        let wantsBodies = mode != .scene || solo
         let way: CGImagePropertyOrientation = side == 0 ? .up : side < 0 ? .left : .right
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
@@ -612,9 +619,10 @@ extension Camera: AVCapturePhotoCaptureDelegate {
         shot = nil
         rawShot = nil
         sessionQueue.async {
+            self.shooting = false
             let cut = self.shotZoom
             self.shotZoom = 1
-            if cut > 1 { self.setZoom(self.zoom) }
+            self.setZoom(self.zoom)
             self.darkroom.async {
                 var final = data
                 if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
