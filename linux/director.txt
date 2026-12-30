@@ -36,10 +36,10 @@ ok  rules   up   corridor green after 5.800000000000001 s, sure after 5.80000000
 ok  trained up   corridor green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
 ok  rules   wide corridor green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
 ok  trained wide corridor green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
-BAD rules   up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
-BAD trained up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
-BAD rules   wide mirror green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
-BAD trained wide mirror green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+ok  rules   up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with a phone", "Take it"]
+ok  trained up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with a phone", "Take it"]
+ok  rules   wide mirror green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with a phone", "Take it"]
+ok  trained wide mirror green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with a phone", "Take it"]
 ok  rules   up   vending green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
 ok  trained up   vending green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
 ok  rules   wide vending green after 5.0 s, sure after 5.0 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
@@ -52,10 +52,10 @@ ok  rules   up   detail green after 4.800000000000001 s, sure after 4.8000000000
 ok  trained up   detail green after 4.800000000000001 s, sure after 4.800000000000001 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
 ok  rules   wide detail green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
 ok  trained wide detail green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
-BAD rules   up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
-BAD trained up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
-BAD rules   wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
-BAD trained wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+ok  rules   up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, floor or ceiling", "Take it"]
+ok  trained up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, floor or ceiling", "Take it"]
+ok  rules   wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, floor or ceiling", "Take it"]
+ok  trained wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, floor or ceiling", "Take it"]
 ok  rules   up   station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
 ok  trained up   station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
 ok  rules   wide station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
@@ -94,4 +94,4 @@ for you lamp -> lantern | Put the light in the box | person walks in -> halfBody
 for you crosswalk -> crosswalk | Fill the photo with stripes | person walks in -> halfBody
 looking down: ["Hand in pocket, look down", "Take it"] true
 alone: ready after 45 ["Stand in front of the phone", "Come closer", "Step to your left", "Hand in pocket, look down", "Take it"]
-shots that work: 66 of 74
+shots that work: 74 of 74
