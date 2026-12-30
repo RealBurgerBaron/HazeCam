@@ -11,11 +11,11 @@ jobs:
     steps:
       - run: |
           ID=$(gh api "repos/$R/actions/workflows/build.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id'); SHA=$(gh api repos/$R/actions/runs/$ID --jq .head_sha); echo "$ID $SHA"
-          for n in $(seq 600); do
+          for n in $(seq 680); do
             gh api repos/$R/commits/builds --jq .commit.message | grep -q "$SHA" && { echo "built"; exit 0; }
             if [ "$(gh api repos/$R/actions/runs/$ID --jq .status)" = completed ]; then
               gh api repos/$R/actions/runs/$ID/jobs --jq '.jobs[].runner_name' | grep -q . && { echo "a Mac ran it and it failed"; exit 1; }
-              echo "$(date -u +%H:%M) asking again"; gh api -X POST repos/$R/actions/runs/$ID/rerun || true
+              echo "$(date -u +%H:%M) asking again"; gh api -X POST repos/$R/actions/runs/$ID/rerun || { gh workflow run build.yml -R $R --ref main; sleep 20; ID=$(gh api "repos/$R/actions/workflows/build.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id'); }
             fi
             sleep 30
           done
