@@ -1,0 +1,21 @@
+name: Keep asking for a Mac
+on:
+  push: { branches: [mac] }
+permissions: { actions: write, contents: read }
+concurrency: { group: again, cancel-in-progress: true }
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+    steps:
+      - run: |
+          ID=$(gh api "repos/$R/actions/workflows/build.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id'); SHA=$(gh api repos/$R/actions/runs/$ID --jq .head_sha); echo "$ID $SHA"
+          for n in $(seq 600); do
+            gh api repos/$R/commits/builds --jq .commit.message | grep -q "$SHA" && { echo "built"; exit 0; }
+            if [ "$(gh api repos/$R/actions/runs/$ID --jq .status)" = completed ]; then
+              gh api repos/$R/actions/runs/$ID/jobs --jq '.jobs[].runner_name' | grep -q . && { echo "a Mac ran it and it failed"; exit 1; }
+              echo "$(date -u +%H:%M) asking again"; gh api -X POST repos/$R/actions/runs/$ID/rerun || true
+            fi
+            sleep 30
+          done
