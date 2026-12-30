@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, macos-26]  # Whichever Mac is free first
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -50,8 +50,9 @@ jobs:
           mkdir -p /tmp/d && cp Test/director.swift /tmp/d/main.swift
           swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Evidence.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift Sources/Outbox.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
           mkdir -p b m && cp Test/see/mac.swift b/main.swift
-          { xcrun coremlc compile Resources/Scenes.mlmodel m --platform macos --deployment-target 11.0 && swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Finder,Sense}.swift b/main.swift -o b/run && b/run m Test/demo.jpg Test/see/demo.json; } > out/vision.txt 2>&1 || true
+          { xcrun coremlc compile Resources/Scenes.mlmodel m --platform macos --deployment-target 11.0 && swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Director,AutoLook,Finder,Sense}.swift b/main.swift -o b/run && b/run m Test/demo.jpg Test/see/demo.json; } > out/vision.txt 2>&1 || true
           ls -R Payload/HazeCam.app > out/inside.txt
+          mkdir -p g && cp Test/gpu.swift g/main.swift; { swiftc -swift-version 5 Sources/Look.swift g/main.swift -o g/run && g/run Test/demo.jpg; } > out/gpu.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         with:
           name: BurgerBooth-ipa-${{ matrix.os }}
