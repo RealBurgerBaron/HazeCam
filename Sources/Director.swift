@@ -6,7 +6,7 @@ struct Advice {
     var score = 0                // For after the photo. 85 and up only when ready
     var text = ""
     var ready = false
-    var sure = false             // Ready, and the wanted thing was really seen
+    var sure = false             // Ready, and the camera sees the right thing in the right place
     var plan: Plan?
     var parts: [Part] = []
     var look = ""                // Name of the look that suits this view
@@ -26,58 +26,51 @@ extension Recipe {
         }
     }
 
-    private static func scene(_ kind: ShotKind, _ title: String, _ say: String, _ look: String, _ words: [String],
+    private static func scene(_ kind: ShotKind, _ title: String, _ say: String, _ look: String,
                               _ up: CGRect? = nil, _ side: CGRect? = nil) -> [Recipe] {
-        return [Recipe(kind: kind, title: title, say: say, pose: "", box: up, head: nil, look: look, words: words),
-                Recipe(kind: kind, title: title, say: say, pose: "", box: side, head: nil, look: look, words: words, wide: true)]
+        return [Recipe(kind: kind, title: title, say: say, pose: "", box: up, head: nil, look: look, words: []),
+                Recipe(kind: kind, title: title, say: say, pose: "", box: side, head: nil, look: look, words: [], wide: true)]
     }
 
     static let all: [Recipe] = [
-        person(.halfBody, "Half body", "Hand in pocket, look down", 0.23, "Flash", ["street", "alley", "road", "car", "neon", "graffiti"]),
-        person(.lookAway, "Look away", "Hand on chin, look away", 0.22, "Flash", ["park", "tree", "city", "night"]),
-        person(.wallLean, "Lean on a wall", "Lean on the wall, look down", 0.23, "Flash", ["wall", "brick", "door", "concrete"]),
-        person(.railing, "Lean on a rail", "Lean on the rail, look away", 0.17, "Old phone", ["railing", "bridge", "balcony", "handrail", "fence", "gate"]),
-        person(.sitStep, "Sit down", "Sit down, arms on knees", 0.20, "Flash", ["stair", "stairs", "step", "steps", "bench", "chair", "curb"]),
-        person(.hood, "Hood up", "Hood up, hold it with hands", 0.23, "Flash", ["storefront", "window", "parking"]),
-        person(.closeUp, "Close up", "Tilt your head, no smile", 0.37, "Low light", ["cafe", "restaurant", "room", "interior"],
+        person(.halfBody, "Half body", "Hand in pocket, look down", 0.23, "Flash", ["street", "alley", "road", "car", "billboards", "graffiti"]),
+        person(.lookAway, "Look away", "Hand on chin, look away", 0.22, "Flash", ["park", "tree", "cityscape", "night_sky"]),
+        person(.wallLean, "Lean on a wall", "Lean on the wall, look down", 0.23, "Flash", ["brick", "door", "arch"]),
+        person(.railing, "Lean on a rail", "Lean on the rail, look away", 0.17, "Old phone", ["bridge", "balcony", "fence", "pier", "deck"]),
+        person(.sitStep, "Sit down", "Sit down, arms on knees", 0.20, "Flash", ["stairs", "bench", "chair", "stool", "bleachers"]),
+        person(.hood, "Hood up", "Hood up, hold it with hands", 0.23, "Flash", ["storefront", "window", "parking_lot", "garage"]),
+        person(.closeUp, "Close up", "Tilt your head, no smile", 0.37, "Low light", ["restaurant", "interior_room", "living_room", "bedroom", "table"],
                CGRect(x: 0.14, y: 0.08, width: 0.72, height: 0.70), CGRect(x: 0.28, y: 0.06, width: 0.44, height: 0.70)),
-        person(.fullBody, "Full body", "Stand still, look away", 0.12, "Old phone", ["path", "square", "platform", "crosswalk"],
+        person(.fullBody, "Full body", "Stand still, look away", 0.12, "Old phone", ["path", "crosswalk", "train_station", "tunnel"],
                CGRect(x: 0.27, y: 0.10, width: 0.46, height: 0.70), CGRect(x: 0.35, y: 0.08, width: 0.30, height: 0.69)),
-        person(.crouch, "Crouch down", "Crouch down, look away", 0.15, "Old phone", ["garden", "plant", "flower", "sidewalk"],
+        person(.crouch, "Crouch down", "Crouch down, look away", 0.15, "Old phone", ["garden", "plant", "flower", "grass"],
                CGRect(x: 0.22, y: 0.24, width: 0.56, height: 0.55), CGRect(x: 0.31, y: 0.20, width: 0.38, height: 0.56)),
         person(.pair, "Two people", "Heads close, no smile", 0.22, "Flash", [],
                CGRect(x: 0.10, y: 0.08, width: 0.80, height: 0.71), CGRect(x: 0.24, y: 0.06, width: 0.52, height: 0.70)),
 
         scene(.treat, "Food", "Put the food in the box", "Warm light",
-              ["dessert", "food", "cake", "ice", "icecream", "cream", "pastry", "donut", "doughnut", "cookie", "candy", "chocolate", "drink",
-               "coffee", "bread", "crepe", "waffle", "burger", "hamburger", "fruit", "noodle", "ramen", "sushi", "soup", "meal", "tableware"],
               CGRect(x: 0.15, y: 0.30, width: 0.70, height: 0.46), CGRect(x: 0.24, y: 0.24, width: 0.52, height: 0.52)),
-        scene(.sign, "Sign", "Put the sign in the box", "Night lights", ["sign", "signage", "neon", "billboard", "poster"],
+        scene(.sign, "Sign", "Put the sign in the box", "Night lights",
               CGRect(x: 0.20, y: 0.14, width: 0.60, height: 0.46), CGRect(x: 0.29, y: 0.12, width: 0.42, height: 0.54)),
         scene(.shopWindow, "Shop", "Put the shop in the box", "Night lights",
-              ["shop", "store", "storefront", "florist", "market", "restaurant", "cafe", "bakery", "convenience"],
               CGRect(x: 0.10, y: 0.12, width: 0.80, height: 0.66), CGRect(x: 0.12, y: 0.08, width: 0.76, height: 0.68)),
-        scene(.trainWindow, "Train", "Put the window in the box", "Hazy", ["train", "subway", "metro", "tram", "bus"],
+        scene(.trainWindow, "Train", "Put the train in the box", "Hazy",
               CGRect(x: 0.24, y: 0.18, width: 0.52, height: 0.58), CGRect(x: 0.28, y: 0.12, width: 0.44, height: 0.62)),
-        scene(.corridor, "Hallway", "Put the far end in the box", "Old phone", ["corridor", "hallway", "tunnel", "passage", "aisle"],
+        scene(.corridor, "Hallway", "Put the far end in the box", "Old phone",
               CGRect(x: 0.28, y: 0.20, width: 0.44, height: 0.40), CGRect(x: 0.31, y: 0.16, width: 0.38, height: 0.48)),
-        scene(.mirror, "Mirror", "Put your outfit in the box", "Low light", ["mirror"],
+        scene(.mirror, "Mirror", "Put your outfit in the box", "Low light",
               CGRect(x: 0.18, y: 0.09, width: 0.64, height: 0.69), CGRect(x: 0.30, y: 0.08, width: 0.40, height: 0.68)),
-        scene(.vending, "Vending machine", "Put the machine in the box", "Night lights", ["vending"],
+        scene(.vending, "Vending machine", "Put the machine in the box", "Night lights",
               CGRect(x: 0.22, y: 0.12, width: 0.56, height: 0.66), CGRect(x: 0.29, y: 0.08, width: 0.42, height: 0.68)),
-        scene(.lantern, "Lamp", "Put the light in the box", "Night lights", ["lantern", "lamp", "streetlight", "chandelier", "candle"],
+        scene(.lantern, "Lamp", "Put the light in the box", "Night lights",
               CGRect(x: 0.26, y: 0.14, width: 0.48, height: 0.44), CGRect(x: 0.31, y: 0.12, width: 0.38, height: 0.52)),
         scene(.detail, "One thing", "Put one thing in the box", "Low light",
-              ["flower", "statue", "clock", "bicycle", "motorcycle", "car", "toy", "shoe", "bag", "cat", "dog", "umbrella"],
               CGRect(x: 0.20, y: 0.18, width: 0.60, height: 0.54), CGRect(x: 0.29, y: 0.14, width: 0.42, height: 0.60)),
-        scene(.shelves, "Shelves", "Fill the photo with shelves", "Old phone",
-              ["shelf", "shelves", "bookshelf", "bookcase", "magazine", "library", "bookstore", "newsstand"]),
-        scene(.station, "Station", "Show the big empty floor", "Hazy", ["station", "airport", "terminal", "escalator", "underground"]),
-        scene(.street, "Street", "Fill the photo with street", "Low light", ["street", "road", "city", "cityscape", "building", "skyline", "sky", "sunset", "alley"]),
-        scene(.view, "Nature view", "Fill the photo with the view", "Dark",
-              ["waterfall", "forest", "mountain", "river", "lake", "ocean", "beach", "cliff", "canyon", "valley", "jungle", "landscape",
-               "creek", "cave", "hill", "shore", "sea"]),
-        scene(.crosswalk, "Crosswalk", "Fill the photo with stripes", "Old phone", ["crosswalk"])
+        scene(.shelves, "Shelves", "Fill the photo with shelves", "Old phone"),
+        scene(.station, "Station", "Show the big empty floor", "Hazy"),
+        scene(.street, "Street", "Fill the photo with street", "Low light"),
+        scene(.view, "Nature view", "Fill the photo with the view", "Dark"),
+        scene(.crosswalk, "Crosswalk", "Fill the photo with stripes", "Old phone")
     ].flatMap { $0 }
 
     static func of(_ kind: ShotKind, wide: Bool = false) -> Recipe {
@@ -106,6 +99,16 @@ final class Director {
     private var headSince: Double?
     private var pairSince: Double?
 
+    // What the camera has seen over about the last second, not in one frame
+    private var fits: [ShotKind: Double] = [:]
+    private var names: [String: Double] = [:]
+    private var weight = 0.0
+    private var firstSeen: Double?
+    private var name: String?        // The word used in the sentence
+
+    private var sure = false
+    private var sureSince: Double?
+    private var unsureSince: Double?
     private var goodSince: Double?
     private var badSince: Double?
     private var readySince = 0.0
@@ -120,6 +123,8 @@ final class Director {
 
     /// True while the shot on screen has a person in it.
     var directing: Bool { return plan?.head != nil }
+    /// The box on screen when it is for a thing, so the camera can look at just that part.
+    var box: CGRect? { return plan?.head == nil ? plan?.recipe.box : nil }
 
     func reset() {
         plan = nil
@@ -133,8 +138,33 @@ final class Director {
         headSince = nil
         pairSince = nil
         otherSince = nil
+        forget()
         clearSteps()
     }
+
+    private func forget() {
+        fits = [:]
+        names = [:]
+        weight = 0
+        firstSeen = nil
+    }
+
+    /// Mixes the newest look into the last second.
+    private func learn(_ r: Reading, _ step: Double) {
+        if firstSeen == nil {
+            guard !r.labels.isEmpty || !r.things.isEmpty || !r.texts.isEmpty else { return }
+            firstSeen = r.time
+        }
+        let k = 1 - exp(-min(0.5, max(0.05, step)) / 0.8)
+        weight += (1 - weight) * k
+        let new = Evidence.fit(r)
+        for kind in ShotKind.allCases { fits[kind] = (fits[kind] ?? 0) + ((new[kind] ?? 0) - (fits[kind] ?? 0)) * k }
+        let said = plan.map { Evidence.names(r, $0.recipe.kind) } ?? [:]
+        for n in Set(names.keys).union(said.keys) { names[n] = (names[n] ?? 0) + ((said[n] ?? 0) - (names[n] ?? 0)) * k }
+        if let best = names.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), best.value > 0.4, best.key != name, name == nil || (names[name ?? ""] ?? 0) < 0.2 { name = best.key }
+    }
+
+    private func fit(_ kind: ShotKind) -> Double { return (fits[kind] ?? 0) / max(weight, 0.01) }
 
     /// The next reading gets a different shot.
     func another() { wantsAnother = true }
@@ -145,6 +175,7 @@ final class Director {
             reset()
             wantsAnother = keep
         }
+        let step = r.time - (lastTime ?? r.time)
         lastTime = r.time
         let want: GuideMode = r.people || r.solo ? .pose : r.scenes ? .scene : .any
         if want != mode || r.wide != wide || started == nil {
@@ -157,8 +188,10 @@ final class Director {
             headSince = nil
             otherSince = nil
             started = r.time
+            forget()
             clearSteps()
         }
+        learn(r, step)
         readPeople(r)
         choose(r)
         guard let p = plan else { return Advice(text: "Looking for a good shot") }
@@ -210,14 +243,8 @@ final class Director {
 
     // MARK: Choosing
 
-    private func sure(_ r: Reading, _ words: [String]) -> Double {
-        var best = 0.0
-        for (name, value) in r.labels where value > best {
-            let bits = name.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
-            if bits.contains(where: { words.contains($0) || ($0.hasSuffix("s") && words.contains(String($0.dropLast()))) }) { best = value }
-        }
-        return best
-    }
+    /// For poses: how well the place suits it.
+    private func place(_ r: Reading, _ words: [String]) -> Double { return words.map { r.labels[$0] ?? 0 }.max() ?? 0 }
 
     /// Best first. `usual` decides when nothing is recognised.
     private func ranked(_ r: Reading, people: Bool) -> [(Recipe, Double)] {
@@ -225,9 +252,8 @@ final class Director {
             && !(r.front && !r.solo && [.fullBody, .crouch, .railing].contains($0.kind)) }
         var out: [(Recipe, Double)] = []
         for (i, x) in list.enumerated() {
-            var fit = sure(r, x.words) - 0.002 * Double(i)
-            if x.kind == .detail { fit = max(fit * 0.9, 0.20) }     // Always possible
-            if x.kind == .street { fit *= 0.75 }                    // Nearly everything outside is a street
+            var fit = (people ? place(r, x.words) : self.fit(x.kind)) - 0.002 * Double(i)
+            if x.kind == .detail { fit = max(fit, 0.20) }           // Always possible
             if x.kind == .halfBody { fit = max(fit, 0.22) }
             if x.kind == .pair { fit = 1 }
             out.append((x, fit))
@@ -255,8 +281,8 @@ final class Director {
         }
         guard let now = plan else {
             // Give the camera a moment to recognise the place
-            guard !r.labels.isEmpty || r.time - (started ?? r.time) >= 1.5 else { return }
             let people = mode == .pose || (mode == .any && somebody)
+            guard people || firstSeen.map({ r.time - $0 >= 1 }) ?? false || r.time - (started ?? r.time) >= 1.5 else { return }
             if let x = ranked(r, people: people).first?.0 { take(x, r, byHand: false) }
             return
         }
@@ -274,7 +300,9 @@ final class Director {
         var different = false
         if now.head == nil {
             let best = scenes.first?.1 ?? 0
-            different = topNow != topThen && topNow != now.recipe.kind && best >= 0.35
+            // Clearly better than what this box is for. A shot picked by hand stays until the view changes
+            different = topNow != now.recipe.kind && best >= 0.4 && best >= fit(now.recipe.kind) + 0.25
+                && (!manual || topNow != topThen)
         } else if mode == .any && heads.isEmpty && (!manual || r.time - begun > 10) {
             different = r.time - headLast > 4
         }
@@ -282,7 +310,7 @@ final class Director {
             otherSince = nil
         } else {
             otherSince = otherSince ?? r.time
-            if let s = otherSince, r.time - s >= 2.5, r.time - begun >= 6, let x = scenes.first?.0 {
+            if let s = otherSince, r.time - s >= (now.head == nil ? 1.6 : 2.5), r.time - begun >= (now.head == nil ? 3 : 6), let x = scenes.first?.0 {
                 used = []
                 take(x, r, byHand: false)
             }
@@ -295,6 +323,8 @@ final class Director {
         topThen = topNow
         otherSince = nil
         manual = byHand
+        names = [:]
+        name = Evidence.names(r, x.kind).max { ($0.value, $1.key) < ($1.value, $0.key) }.flatMap { $0.value > 0.4 ? $0.key : nil }
         clearSteps()
     }
 
@@ -302,6 +332,9 @@ final class Director {
         goodSince = nil
         badSince = nil
         ready = false
+        sure = false
+        sureSince = nil
+        unsureSince = nil
         poseSince = nil
         sentence = ""
         nextSentence = ""
@@ -358,7 +391,7 @@ final class Director {
         } else if !ready {
             poseSince = nil
         }
-        return answer(r, p, text, now: text.isEmpty, parts)
+        return answer(r, p, text, now: text.isEmpty, right: text.isEmpty, parts)
     }
 
     private func guideScene(_ r: Reading, _ p: Plan) -> Advice {
@@ -368,34 +401,50 @@ final class Director {
         let still = r.shake <= (ready ? 0.8 : 0.5)
         let box = p.recipe.box ?? frame
         let texture = spread(r.luma, box)
-        var inside = 1.0
+        let say = name.map { "Put the \($0) in the box" } ?? p.recipe.say
+        let place = locate(r, p.recipe)
+        var inside = place == .right ? 1.0 : place == .far || place == .near ? 0.5 : 0.2
         var text = ""
         if top < (p.recipe.kind == .view ? 22 : 45) {
             text = "Too dark. Find a light"
-        } else if p.recipe.box != nil {
-            let near = box.insetBy(dx: ready ? -0.08 : -0.02, dy: ready ? -0.08 : -0.02)
-            let things = r.salient.filter { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }
-            let size = things.map { Double(max($0.width / box.width, $0.height / box.height)) }.max() ?? 0
-            if size >= (ready ? 0.3 : 0.4) {
-                inside = 1
-            } else if size > 0 {
-                text = "Walk closer or zoom in"
-                inside = 0.5
-            } else {
-                text = p.recipe.say
-                inside = 0.2
-            }
+        } else if place != .right {
+            text = place == .far ? "Walk closer or zoom in" : place == .near ? "Step back" : say
             // The camera does not know everything. After a while, trust the person
-            if !text.isEmpty && r.time - begun > 5 && texture > 14 {
+            if r.time - begun > 5 && texture > 14 {
                 text = ""
-                inside = 0.7
+                inside = max(inside, 0.4)
             }
         }
-        if text.isEmpty && texture < 7 { text = p.recipe.say }                         // A blank wall
-        if text.isEmpty && !ready && r.time - begun < 1.6 { text = p.recipe.say }      // Time to read it
+        if text.isEmpty && texture < 7 { text = say }                         // A blank wall
+        if text.isEmpty && !ready && r.time - begun < 1.6 { text = say }      // Time to read it
         if text.isEmpty && !still { text = "Hold still" }
         let parts = [Part(name: "Place", value: inside), Part(name: "Light", value: unit(top / 160))]
-        return answer(r, p, text.isEmpty ? "" : text, now: text.isEmpty, parts)
+        return answer(r, p, text, now: text.isEmpty, right: place == .right, parts)
+    }
+
+    private enum Place { case right, far, near, outside, unknown }
+
+    /// Where the thing for this shot is. Only `right` when the camera knows it is that thing.
+    private func locate(_ r: Reading, _ x: Recipe) -> Place {
+        let fits = fit(x.kind)
+        let rival = ShotKind.allCases.filter { $0 != x.kind && Recipe.of($0).head == nil }.map { fit($0) }.max() ?? 0
+        guard let box = x.box else { return fits >= (sure ? 0.45 : 0.58) && fits >= rival - (sure ? 0.15 : 0.02) ? .right : .unknown }
+        let slack: CGFloat = ready ? 0.08 : 0.02
+        let near = box.insetBy(dx: -slack, dy: -slack)
+        func size(_ b: CGRect) -> Double { return Double(max(b.width / box.width, b.height / box.height)) }
+        // The detector knows exactly where it is
+        if let t = Evidence.main(r, x.kind), t.confidence >= (sure ? 0.4 : 0.55), fits >= (sure ? 0.35 : 0.45), fits >= rival - 0.15 {
+            if size(t.box) < (ready ? 0.3 : 0.4) { return near.intersects(t.box) ? .far : .outside }
+            if !near.contains(CGPoint(x: t.box.midX, y: t.box.midY)) { return .outside }
+            if size(t.box) > (ready ? 2.2 : 1.9) { return .near }
+            return .right
+        }
+        // Without it: does the part inside the box, looked at alone, get the right names?
+        guard let part = r.inBox, fits >= (sure ? 0.4 : 0.55), fits >= rival - (sure ? 0.2 : 0.05) else { return .unknown }
+        let inside = Evidence.fit(part)[x.kind] ?? 0
+        let there = (r.salient + (x.kind == .sign ? r.texts : [])).filter { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }.map(size).max() ?? 0
+        if inside >= (sure ? 0.4 : 0.6) || (inside >= (sure ? 0.25 : 0.42) && there >= 0.35) { return .right }
+        return inside >= 0.25 && there > 0 ? .far : .outside
     }
 
     /// How much there is to see in a box.
@@ -416,7 +465,7 @@ final class Director {
     }
 
     /// Green comes after a short good moment and does not leave for a short bad one. Sentences stay long enough to read.
-    private func answer(_ r: Reading, _ p: Plan, _ text: String, now good: Bool, _ parts: [Part]) -> Advice {
+    private func answer(_ r: Reading, _ p: Plan, _ text: String, now good: Bool, right: Bool = false, _ parts: [Part]) -> Advice {
         if good {
             badSince = nil
             if goodSince == nil { goodSince = r.time }
@@ -429,17 +478,28 @@ final class Director {
             if badSince == nil { badSince = r.time }
             if ready, let s = badSince, r.time - s >= 0.8, r.time - readySince >= 1 { ready = false }
         }
+        if good && right {
+            unsureSince = nil
+            sureSince = sureSince ?? r.time
+            if let s = sureSince, r.time - s >= 0.35 { sure = true }
+        } else {
+            sureSince = nil
+            unsureSince = unsureSince ?? r.time
+            if let s = unsureSince, r.time - s >= 0.8 { sure = false }
+        }
+        if !ready { sure = false }
         var a = Advice(plan: p, parts: parts)
         let value = parts.map { $0.value }.reduce(0, +) / Double(max(1, parts.count))
         a.ready = ready
+        a.sure = sure
         a.score = ready ? 85 + Int(15 * value) : min(84, Int(30 + 54 * value))
         if ready {
-            a.text = "Now"
+            a.text = sure ? "Take it" : "Looks okay. Take it"
             sentence = ""
             sentenceSince = -10
             return a
         }
-        let want = text.isEmpty ? (sentence.isEmpty ? p.recipe.say : sentence) : text
+        let want = text.isEmpty ? (sentence.isEmpty ? name.map { "Put the \($0) in the box" } ?? p.recipe.say : sentence) : text
         if want != nextSentence {
             nextSentence = want
             nextSince = r.time

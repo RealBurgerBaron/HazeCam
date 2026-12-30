@@ -25,6 +25,8 @@ jobs:
             printf 'APPL????' > "$APP/PkgInfo"
           }
           make_app iphoneos arm64-apple-ios13.0 Payload
+          # Apple's small object finder. The app works without it
+          mkdir -p Things && { bash Test/see/model.sh Things ios 13.0 && cp -R Things/Things.mlmodelc Payload/HazeCam.app/; } || echo "::warning::No object finder in this build"
           codesign --force --sign - Payload/HazeCam.app
           mkdir -p out
           zip -qry out/BurgerBooth.ipa Payload
@@ -37,7 +39,7 @@ jobs:
         run: |
           swift Test/check.swift > out/taste.txt 2>&1 || true
           mkdir -p /tmp/d && cp Test/director.swift /tmp/d/main.swift
-          swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift Sources/Outbox.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
+          swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Evidence.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift Sources/Outbox.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         with:
           name: BurgerBooth-ipa
