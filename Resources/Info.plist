@@ -21,5 +21,6 @@
 <key>NSCameraUsageDescription</key><string>BurgerBooth shows live photo tips and takes your pictures.</string>
 <key>NSPhotoLibraryUsageDescription</key><string>BurgerBooth saves your pictures, adds filters to ones you pick, and learns your style from an album called BurgerBooth.</string>
 <key>NSPhotoLibraryAddUsageDescription</key><string>BurgerBooth saves your finished pictures to Photos.</string>
+<key>UIAppFonts</key><array><string>Fonts/Redaction20-Bold.ttf</string></array>
 <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>
 </dict></plist>
