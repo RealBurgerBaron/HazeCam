@@ -2,6 +2,7 @@ name: Test what the camera recognises
 on:
   push:
     branches: [see]
+    paths: [Resources/Sense.bin, Test/see/judge.swift, .github/workflows/see.yml.go]
 permissions:
   contents: write
 concurrency:
