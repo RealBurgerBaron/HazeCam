@@ -1,0 +1,41 @@
+name: Try the choosing and scoring code
+# Runs the shot director and the classifier on Linux, with the numbers a Mac wrote to the see-out branch
+on:
+  push:
+    branches: [see]
+    paths: [Sources/Director.swift, Sources/Evidence.swift, Sources/Sense.swift, Sources/Plan.swift, Resources/Sense.bin, Test/director.swift, Test/see/judge.swift, Test/see/stub.swift, .github/workflows/see-linux.yml]
+permissions:
+  contents: write
+concurrency: { group: see-linux, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Try
+        run: |
+          mkdir -p out w/s s; exec > >(tee out/log.txt) 2>&1; swift --version; echo ${{ github.sha }} > out/sha.txt
+          for f in Plan Evidence Director Sense AutoLook; do grep -v "^import CoreGraphics\|^import Vision\|^import CoreImage" Sources/$f.swift > w/s/$f.swift; done; cp Test/see/stub.swift w/s/
+          mkdir -p w/d w/j; sed '/^print("zoom crop/,$d' Test/director.swift | grep -v "^import Core" > w/d/main.swift; echo 'print("shots that work:", good, "of", all)' >> w/d/main.swift
+          grep -v "^import Core" Test/see/judge.swift > w/j/main.swift
+          swiftc -swift-version 5 w/s/*.swift w/d/main.swift -o w/director && w/director > out/director.txt; grep BAD out/director.txt; tail -1 out/director.txt
+          swiftc -swift-version 5 -O w/s/*.swift w/j/main.swift -o w/judge
+          pip -q install numpy --break-system-packages || pip -q install numpy
+          git fetch -q origin see-out && git archive FETCH_HEAD study | tar x || true
+          S=$(ls -d study/*/ 2>/dev/null | while read d; do [ -f $d/prints.f16 ] && echo $d; done | head -1); B=Resources/Sense.bin
+          if [ -z "$S" ]; then S=s; python3 Test/see/fake.py s; fi
+          if [ ! -f $B ]; then python3 Test/see/train.py $S s > out/train.txt; B=s/Sense.bin; tail -3 out/train.txt; fi
+          gunzip -k $S/seen.json.gz
+          w/judge $S - check > out/check-rules.txt; w/judge $S $B check out/swift.json > out/check.txt; head -24 out/check-rules.txt out/check.txt; tail -1 out/check.txt
+          if [ -f Test/see/final ]; then w/judge $S - test > out/test-rules.txt; w/judge $S $B test > out/test.txt; head -24 out/test-rules.txt out/test.txt; fi
+          [ -f /tmp/python-scores.npy ] && python3 -c "
+          import json,numpy as np
+          a=np.array(json.load(open('out/swift.json')));b=np.load('/tmp/python-scores.npy');print('Swift against Python, largest difference',np.abs(a-b[:len(a)]).max(),'on',len(a),'views')"
+      - name: Keep
+        if: always()
+        run: |
+          git config --global user.name ci; git config --global user.email ci@users.noreply.github.com
+          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for n in 1 2 3; do rm -rf keep; git clone -q --depth 1 -b see-out "$U" keep || { mkdir keep; git -C keep init -q -b see-out; git -C keep remote add origin "$U"; }
+            rm -rf keep/linux; cp -R out keep/linux; (cd keep && git add -A && git commit -qm "Tried on Linux" && git push -q origin see-out) && break; sleep 4; done
