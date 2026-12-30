@@ -701,6 +701,7 @@ final class CameraViewController: UIViewController {
                     jpg = made
                     if !quiet { PhotoShelf.add(made) }
                     DispatchQueue.main.async {
+                        if quiet { return }
                         self.last = Shot(image: final, data: made, original: data, advice: advice, tip: "")
                         if !quiet { self.tuckAway(final) }
                     }
@@ -871,7 +872,7 @@ extension CameraViewController: CameraDelegate {
     }
 
     func camera(_ camera: Camera, photo: Data?) {
-        busy = false
+        if orders.count <= 1 { busy = false }  // A newer photo may still be on its way
         guard !orders.isEmpty else { return }
         let o = orders.removeFirst()
         guard let d = photo else {

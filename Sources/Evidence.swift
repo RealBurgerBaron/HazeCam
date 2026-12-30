@@ -119,6 +119,7 @@ enum Evidence {
     /// Words for what is there, with how sure they are.
     static func names(_ r: Reading, _ kind: ShotKind) -> [String: Double] {
         var out: [String: Double] = [:]
+        guard Recipe.of(kind).box != nil else { return out }
         for (name, sure) in r.labels { if let s = spoken[name], s.kind == kind { out[s.word] = max(out[s.word] ?? 0, sure * 0.9) } }
         if let t = main(r, kind), let o = objects[t.name] { out[o.word] = max(out[o.word] ?? 0, t.confidence) }
         return out

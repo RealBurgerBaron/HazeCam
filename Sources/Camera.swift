@@ -588,7 +588,6 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let finder = find ? Finder.shared.request() : nil
             var requests: [VNRequest] = [face]
             if wantsBodies { requests.append(body) }
-            if let f = finder { requests.append(f) }
             if deep {
                 requests.append(attention)
                 requests.append(scene)
@@ -599,7 +598,10 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 close.regionOfInterest = Finder.flip(b).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
                 requests.append(close)
             }
-            try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:]).perform(requests)
+            let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:])
+            try? handler.perform(requests)
+            // On its own, so trouble with the model cannot stop the rest
+            if let f = finder { try? handler.perform([f]) }
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
