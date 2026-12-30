@@ -71,7 +71,10 @@ func table(_ s: [Result]) {
         let mine = s.filter { $0.want == k }
         var n: [String: Int] = [:]
         for r in mine { n[r.got, default: 0] += 1 }
-        print(k.padding(toLength: 12, withPad: " ", startingAt: 0), "right \(n[k] ?? 0)/\(mine.count)  sure \(mine.filter { $0.sure }.count)  sure but wrong \(mine.filter { $0.sure && $0.got != k }.count)  |", n.filter { $0.key != k }.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        let sure = mine.filter { $0.sure }.count, bad = mine.filter { $0.sure && $0.got != k }.count
+        let other = n.filter { $0.key != k }.sorted { $0.value > $1.value }.map { $0.key + " " + String($0.value) }.joined(separator: ", ")
+        let name = k.padding(toLength: 12, withPad: " ", startingAt: 0)
+        print("\(name) right \(n[k] ?? 0)/\(mine.count)  sure \(sure)  sure but wrong \(bad)  | \(other)")
     }
 }
 print("\nTuning photos: expected | chosen instead"); table(tuning)
