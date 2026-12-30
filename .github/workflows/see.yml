@@ -1,0 +1,54 @@
+name: Test what the camera recognises
+on:
+  push:
+    branches: [see]
+permissions:
+  contents: write
+concurrency:
+  group: see
+  cancel-in-progress: true
+jobs:
+  see:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Look at photos
+        run: |
+          mkdir -p out m/ios m/mac && exec > >(tee out/log.txt) 2>&1
+          bash Test/see/model.sh m/ios ios 13.0 || true
+          bash Test/see/model.sh m/mac macos 11.0 || true
+          cat m/ios/Things.mlmodelc/metadata.json | head -60 || true
+          # What was seen is kept, so rules can be tuned without fetching the photos again
+          KEY=$(cat Test/see/photos.py Test/see/extract.swift Sources/Finder.swift Sources/Scene.swift <(grep -E "CGRect\(" Sources/Director.swift | head -60) | shasum | cut -c1-16)
+          git show origin/see-out:key.txt > old.txt 2>/dev/null || true
+          if [ "$(cat old.txt)" = "$KEY" ]; then
+            for f in seen.json labels.txt extract.txt; do git show origin/see-out:$f > out/$f; done
+          else
+            python3 Test/see/photos.py photos 13 > out/photos.txt
+            mkdir -p b && cp Test/see/extract.swift b/main.swift
+            swiftc -swift-version 5 -O Sources/{Plan,Coach,Director,AutoLook,Scene,Look,Finder}.swift b/main.swift -o b/run
+            b/run photos m/mac out > out/extract.txt 2>&1 || true; tail -20 out/extract.txt
+          fi
+          [ -s out/seen.json ] && echo $KEY > out/key.txt || true
+          if [ -f Test/see/judge.swift ]; then
+            for v in new old; do
+              mkdir -p j$v; cp Test/see/judge.swift j$v/main.swift
+              if [ $v = old ]; then S=o; mkdir -p o; for f in Plan Coach Director; do git show b90e656:Sources/$f.swift > o/$f.swift; done; F="-D OLD"; else S=Sources; F=""; fi
+              swiftc -swift-version 5 -O $F $S/Plan.swift $S/Coach.swift $S/Director.swift j$v/main.swift -o j$v/run && j$v/run out/seen.json > out/table-$v.txt 2>&1 || true
+            done
+            cat out/table-new.txt || true
+          fi
+      - name: Director
+        run: |
+          exec > >(tee -a out/log.txt) 2>&1
+          mkdir -p d && cp Test/director.swift d/main.swift
+          swiftc -swift-version 5 Sources/{Plan,Coach,Director,AutoLook,Untouched}.swift d/main.swift -o d/run && d/run > out/director.txt 2>&1 || true
+          mkdir -p App && xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam 2>&1 | grep -E "error|warning" || echo "app compiles"
+      - name: Keep results in the see-out branch
+        if: always()
+        run: |
+          cd out && git init -q -b see-out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Seen by ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" see-out

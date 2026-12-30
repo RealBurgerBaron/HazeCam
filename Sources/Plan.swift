@@ -31,6 +31,13 @@ struct Plan {
     var head: CGRect?            // Set for people
 }
 
+/// One thing the camera can name, and where it is.
+struct Found {
+    var name: String
+    var box: CGRect
+    var confidence: Double
+}
+
 /// Everything the camera knows about the current view.
 struct Reading {
     var luma: [Double]           // Coach.cols * Coach.rows (48 x 64) over the whole picture, 0...255, top row first
@@ -39,6 +46,9 @@ struct Reading {
     var salient: [CGRect] = []
     var salientName: String?
     var labels: [String: Double] = [:] // Vision classification: name to confidence
+    var inBox: [String: Double]? // The same, for only what is inside the box on screen. Nil: not looked at yet
+    var things: [Found] = []     // From the object detector
+    var texts: [CGRect] = []     // Writing
     var roll: Double?
     var pitch: Double?
     var shake: Double = 0        // 0 = still, 1 = very shaky

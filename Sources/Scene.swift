@@ -5,12 +5,16 @@ import Vision
 
 /// Guesses what the camera is looking at, so the right look can be picked.
 enum Scene {
-    static func request() -> VNClassifyImageRequest { VNClassifyImageRequest() }
+    static func request() -> VNClassifyImageRequest {
+        let r = VNClassifyImageRequest()
+        r.revision = VNClassifyImageRequestRevision1  // The names below are from this one
+        return r
+    }
 
     /// Names and confidence, for the shot director.
     static func labels(from r: VNClassifyImageRequest) -> [String: Double] {
         var out: [String: Double] = [:]
-        for o in (r.results as? [VNClassificationObservation]) ?? [] where o.confidence > 0.08 {
+        for o in (r.results as? [VNClassificationObservation]) ?? [] where o.confidence > 0.05 {
             out[o.identifier.lowercased()] = Double(o.confidence)
         }
         return out
