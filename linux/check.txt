@@ -1,42 +1,42 @@
-CHECK, every photo, by category name: right 60.5% of 420; sure on 47.1%, of those right 84.3%
-CHECK, by what the photo shows: right 73.8% of 378; sure on 51.3%, of those right 96.4%
-  the same with tilted, dark and soft views: right 72.6% of 1512; sure on 48.9%, of those right 95.7%
-  by kind: right 73.8% of 378; sure on 51.3%, of those right 96.4%
+CHECK, every photo, by category name: right 60.5% of 420; sure on 53.6%, of those right 80.4%
+CHECK, by what the photo shows: right 73.8% of 378; sure on 58.2%, of those right 92.3%
+  the same with tilted, dark and soft views: right 72.6% of 1512; sure on 56.2%, of those right 91.9%
+  by kind: right 73.8% of 378; sure on 58.2%, of those right 92.3%
   treat        right  34/ 37  sure  33  sure but wrong  0 | shopWindow 1, shelves 1, none 1
-  sign         right  17/ 23  sure  12  sure but wrong  2 | vending 2, station 2, street 1, shelves 1
-  shopWindow   right  17/ 25  sure  11  sure but wrong  1 | sign 2, corridor 2, trainWindow 1, station 1, street 1, none 1
+  sign         right  17/ 23  sure  15  sure but wrong  3 | vending 2, station 2, street 1, shelves 1
+  shopWindow   right  17/ 25  sure  12  sure but wrong  2 | sign 2, corridor 2, trainWindow 1, station 1, street 1, none 1
   vending      right  22/ 26  sure  20  sure but wrong  0 | shopWindow 3, station 1
-  lantern      right   6/ 18  sure   6  sure but wrong  1 | street 5, shopWindow 3, detail 2, none 2
-  corridor     right  27/ 33  sure  24  sure but wrong  0 | station 2, lantern 1, street 1, none 1, mirror 1
-  trainWindow  right  27/ 31  sure  26  sure but wrong  0 | crosswalk 2, detail 1, none 1
+  lantern      right   6/ 18  sure   8  sure but wrong  2 | street 5, shopWindow 3, detail 2, none 2
+  corridor     right  27/ 33  sure  27  sure but wrong  1 | station 2, lantern 1, street 1, none 1, mirror 1
+  trainWindow  right  27/ 31  sure  27  sure but wrong  0 | crosswalk 2, detail 1, none 1
   shelves      right  11/ 13  sure  10  sure but wrong  0 | none 1, station 1
-  station      right  13/ 22  sure   5  sure but wrong  0 | trainWindow 2, street 2, detail 2, sign 1, crosswalk 1, none 1
-  crosswalk    right  13/ 16  sure   3  sure but wrong  0 | street 3
-  view         right  21/ 26  sure  19  sure but wrong  1 | street 3, corridor 1, none 1
-  street       right  16/ 21  sure   2  sure but wrong  1 | shopWindow 1, corridor 1, trainWindow 1, crosswalk 1, detail 1
+  station      right  13/ 22  sure   8  sure but wrong  2 | trainWindow 2, street 2, detail 2, sign 1, crosswalk 1, none 1
+  crosswalk    right  13/ 16  sure   8  sure but wrong  0 | street 3
+  view         right  21/ 26  sure  20  sure but wrong  1 | street 3, corridor 1, none 1
+  street       right  16/ 21  sure   5  sure but wrong  2 | shopWindow 1, corridor 1, trainWindow 1, crosswalk 1, detail 1
   mirror       right  11/ 24  sure   6  sure but wrong  0 | none 8, detail 3, shopWindow 1, trainWindow 1
-  detail       right  22/ 34  sure  16  sure but wrong  0 | trainWindow 2, none 2, mirror 2, view 2, station 1, sign 1, crosswalk 1, street 1
+  detail       right  22/ 34  sure  20  sure but wrong  3 | trainWindow 2, none 2, mirror 2, view 2, station 1, sign 1, crosswalk 1, street 1
   none         right  22/ 29  sure   1  sure but wrong  1 | mirror 3, vending 1, shelves 1, lantern 1, street 1
 
 Through the app's director, four tries each:
-check: right shot 1040 of 1396 (74%); green as sure 652 of 1396 (47%), of those right 632 of 652 (97%); photo allowed 1376 of 1396 (99%); box changed on 20
+check: right shot 1047 of 1396 (75%); green as sure 751 of 1396 (54%), of those right 708 of 751 (94%); photo allowed 1375 of 1396 (98%); box changed on 21
 
 Expected | chosen instead
-corridor     right 108/132  sure 74  sure but wrong 4  | station 8, detail 6, lantern 4, street 4, mirror 2
-street       right 55/84  sure 4  sure but wrong 0  | detail 12, crosswalk 9, corridor 4, shopWindow 3, trainWindow 1
-detail       right 94/136  sure 48  sure but wrong 4  | view 11, mirror 8, sign 8, trainWindow 7, lantern 4, crosswalk 4
-station      right 45/88  sure 25  sure but wrong 3  | detail 14, sign 7, corridor 6, trainWindow 5, street 4, crosswalk 4, shopWindow 1, vending 1, shelves 1
-mirror       right 48/96  sure 12  sure but wrong 0  | detail 40, trainWindow 4, shopWindow 3, treat 1
-crosswalk    right 46/64  sure 20  sure but wrong 0  | street 12, sign 3, detail 3
-shelves      right 44/52  sure 40  sure but wrong 0  | detail 4, station 4
-sign         right 71/92  sure 43  sure but wrong 3  | vending 10, station 7, shelves 4
-treat        right 132/148  sure 124  sure but wrong 0  | shopWindow 8, mirror 6, detail 2
-trainWindow  right 116/124  sure 90  sure but wrong 0  | detail 7, station 1
-shopWindow   right 65/100  sure 21  sure but wrong 2  | sign 9, detail 6, corridor 4, shelves 4, trainWindow 4, lantern 3, station 2, mirror 2, street 1
-view         right 92/104  sure 79  sure but wrong 4  | street 8, station 2, corridor 2
-lantern      right 31/72  sure 12  sure but wrong 0  | detail 18, shopWindow 11, street 10, shelves 2
-vending      right 93/104  sure 60  sure but wrong 0  | treat 4, shelves 2, shopWindow 2, station 2, sign 1
+corridor     right 109/132  sure 85  sure but wrong 8  | station 8, detail 5, street 4, lantern 4, mirror 2
+street       right 60/84  sure 14  sure but wrong 0  | crosswalk 9, detail 5, corridor 4, shopWindow 2, view 2, trainWindow 1, lantern 1
+detail       right 92/136  sure 53  sure but wrong 9  | view 12, mirror 8, sign 8, trainWindow 8, lantern 4, crosswalk 4
+station      right 43/88  sure 30  sure but wrong 8  | detail 12, corridor 8, sign 7, trainWindow 5, crosswalk 5, street 4, shopWindow 2, vending 1, view 1
+mirror       right 48/96  sure 12  sure but wrong 0  | detail 39, trainWindow 4, shopWindow 3, treat 2
+crosswalk    right 46/64  sure 32  sure but wrong 0  | street 15, sign 3
+shelves      right 44/52  sure 40  sure but wrong 0  | station 4, detail 4
+sign         right 71/92  sure 50  sure but wrong 3  | vending 10, station 7, shelves 4
+treat        right 132/148  sure 128  sure but wrong 0  | shopWindow 8, mirror 6, detail 2
+trainWindow  right 116/124  sure 100  sure but wrong 0  | detail 7, station 1
+shopWindow   right 68/100  sure 27  sure but wrong 4  | sign 9, detail 6, corridor 4, trainWindow 4, shelves 3, lantern 3, mirror 2, street 1
+view         right 92/104  sure 84  sure but wrong 4  | street 8, station 2, corridor 2
+lantern      right 31/72  sure 24  sure but wrong 7  | street 14, detail 14, shopWindow 12, shelves 1
+vending      right 95/104  sure 72  sure but wrong 0  | treat 4, shelves 2, station 2, shopWindow 1
 
-New scene, 1040 pairs: switched after 2.6 s in the middle, 3.0 s for nine in ten, slowest 8.6, never 0; wrongly green for 0.6640384615384808 s on average
+New scene, 1047 pairs: switched after 2.6 s in the middle, 3.0 s for nine in ten, slowest 8.8, never 5; wrongly green for 0.7474689589303161 s on average
 
-Nothing special in view: 1 of 29 wrongly green as sure
+Nothing special in view: 2 of 29 wrongly green as sure
