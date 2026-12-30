@@ -155,4 +155,25 @@ do {
     let other = upright.applyingFilter("CIColorInvert")
     print("unedited photo: turned back", good, "of 4, refuses a different picture:", Untouched.fit(other, like: upright) == nil)
 }
+// Photos must survive a full phone, refused access and the app closing halfway
+do {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let box = Outbox(folder: dir)
+    let photo = Data((0..<500_000).map { UInt8($0 % 251) })
+    var jobs: [Outbox.Job] = []
+    for i in 0..<20 { jobs.append(.init(id: "p\(i)", look: "Flash", strength: 1, dated: false, taken: Date(timeIntervalSince1970: Double(1000 - i)))) }
+    let stored = jobs.allSatisfy { box.add(photo, $0) }
+    let again = Outbox(folder: dir)  // As after a restart
+    let back = again.waiting()
+    let same = back.count == 20 && back.first?.id == "p19" && again.original(back[0]) == photo
+    for j in back.prefix(19) { again.remove(j) }
+    try! Data("half".utf8).write(to: dir.appendingPathComponent("broken.json"))
+    let left = again.waiting()
+    print("photo safety: stored", stored, "all 20 back after restart, oldest first", same, "left after saving 19:", left.count, "broken file cleaned:", !FileManager.default.fileExists(atPath: dir.appendingPathComponent("broken.json").path))
+    let bad = Outbox(folder: URL(fileURLWithPath: "/nowhere/at/all"))
+    print("photo safety: full phone is noticed:", !bad.add(photo, jobs[0]))
+    let day = Date(timeIntervalSince1970: 1_799_300_000)
+    let plist = try! PropertyListSerialization.data(fromPropertyList: ["ExpirationDate": day], format: .xml, options: 0)
+    print("expiry read:", Expiry.date(in: Data([48, 130, 1, 2]) + plist + Data([1, 2, 3])) == day, Expiry.text(day) ?? "", "| no profile:", Expiry.date(in: Data([1, 2])) == nil)
+}
 print("shots that work:", good, "of", all)

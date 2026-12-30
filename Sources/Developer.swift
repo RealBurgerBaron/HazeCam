@@ -36,15 +36,26 @@ enum Developer {
         return dated ? stamped(cg) : UIImage(cgImage: cg)
     }
 
-    static func save(_ jpg: Data, done: @escaping (_ error: String?) -> Void) {
+    /// False when saving would only ask or fail.
+    static var maySave: Bool {
+        if #available(iOS 14, *) {
+            let s = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+            return s == .authorized || s == .limited
+        }
+        return PHPhotoLibrary.authorizationStatus() == .authorized
+    }
+
+    static func save(_ jpg: Data, taken: Date = Date(), done: @escaping (_ error: String?) -> Void) {
         let write: (Bool) -> Void = { allowed in
             guard allowed else {
-                done("Turn on Photos in Settings")
+                done("Photos is turned off")
                 return
             }
             PHPhotoLibrary.shared().performChanges({
-                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: jpg, options: nil)
-            }, completionHandler: { ok, _ in done(ok ? nil : "Check your storage") })
+                let new = PHAssetCreationRequest.forAsset()
+                new.creationDate = taken
+                new.addResource(with: .photo, data: jpg, options: nil)
+            }, completionHandler: { ok, _ in done(ok ? nil : "Your iPhone may be full") })
         }
         if #available(iOS 14, *) {
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { write($0 == .authorized || $0 == .limited) }

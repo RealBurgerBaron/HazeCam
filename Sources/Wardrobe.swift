@@ -60,7 +60,7 @@ struct OutfitMatch {
     var total: Int { pieces.count }
     var missing: [Garment] { pieces.filter { $0.owned == nil }.map { $0.ideal } }
     var share: Double { total == 0 ? 0 : Double(have) / Double(total) }
-    var countText: String { have == total ? "You have all \(total)" : "You have \(have) of \(total)" }
+    var countText: String { have < total ? "You have \(have) of \(total)" : pieces.contains { $0.isSubstitute } ? "Works with your clothes" : "You have it all" }
 }
 
 /// The missing piece that helps most.

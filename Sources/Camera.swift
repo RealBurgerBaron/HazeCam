@@ -10,6 +10,8 @@ protocol CameraDelegate: AnyObject {
     func camera(_ camera: Camera, frame: CIImage)
     /// Called on the main queue.
     func camera(_ camera: Camera, advice: Advice)
+    /// The picture is taken, though not finished yet.
+    func cameraTook(_ camera: Camera)
     func camera(_ camera: Camera, photo: Data?)
     func cameraFailed(_ camera: Camera, message: String)
 }
@@ -103,7 +105,7 @@ final class Camera: NSObject {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
             guard let self = self else { return }
             guard ok else {
-                self.fail("Turn on Camera in Settings")
+                self.fail("BurgerBooth needs the camera to work.")
                 return
             }
             self.sessionQueue.async {
@@ -623,6 +625,7 @@ extension Camera: AVCapturePhotoCaptureDelegate {
             let cut = self.shotZoom
             self.shotZoom = 1
             self.setZoom(self.zoom)
+            DispatchQueue.main.async { self.delegate?.cameraTook(self) }
             self.darkroom.async {
                 var final = data
                 if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
