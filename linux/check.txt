@@ -22,18 +22,18 @@ Through the app's director, four tries each:
 check: right shot 1047 of 1396 (75%); green as sure 751 of 1396 (54%), of those right 708 of 751 (94%); photo allowed 1375 of 1396 (98%); box changed on 21
 
 Expected | chosen instead
-corridor     right 109/132  sure 85  sure but wrong 8  | station 8, detail 5, street 4, lantern 4, mirror 2
+corridor     right 109/132  sure 85  sure but wrong 8  | station 8, detail 5, lantern 4, street 4, mirror 2
 street       right 60/84  sure 14  sure but wrong 0  | crosswalk 9, detail 5, corridor 4, shopWindow 2, view 2, trainWindow 1, lantern 1
-detail       right 92/136  sure 53  sure but wrong 9  | view 12, mirror 8, sign 8, trainWindow 8, lantern 4, crosswalk 4
-station      right 43/88  sure 30  sure but wrong 8  | detail 12, corridor 8, sign 7, trainWindow 5, crosswalk 5, street 4, shopWindow 2, vending 1, view 1
+detail       right 92/136  sure 53  sure but wrong 9  | view 12, mirror 8, trainWindow 8, sign 8, lantern 4, crosswalk 4
+station      right 43/88  sure 30  sure but wrong 8  | detail 12, corridor 8, sign 7, crosswalk 5, trainWindow 5, street 4, shopWindow 2, vending 1, view 1
 mirror       right 48/96  sure 12  sure but wrong 0  | detail 39, trainWindow 4, shopWindow 3, treat 2
 crosswalk    right 46/64  sure 32  sure but wrong 0  | street 15, sign 3
-shelves      right 44/52  sure 40  sure but wrong 0  | station 4, detail 4
+shelves      right 44/52  sure 40  sure but wrong 0  | detail 4, station 4
 sign         right 71/92  sure 50  sure but wrong 3  | vending 10, station 7, shelves 4
 treat        right 132/148  sure 128  sure but wrong 0  | shopWindow 8, mirror 6, detail 2
 trainWindow  right 116/124  sure 100  sure but wrong 0  | detail 7, station 1
 shopWindow   right 68/100  sure 27  sure but wrong 4  | sign 9, detail 6, corridor 4, trainWindow 4, shelves 3, lantern 3, mirror 2, street 1
-view         right 92/104  sure 84  sure but wrong 4  | street 8, station 2, corridor 2
+view         right 92/104  sure 84  sure but wrong 4  | street 8, corridor 2, station 2
 lantern      right 31/72  sure 24  sure but wrong 7  | street 14, detail 14, shopWindow 12, shelves 1
 vending      right 95/104  sure 72  sure but wrong 0  | treat 4, shelves 2, station 2, shopWindow 1
 
