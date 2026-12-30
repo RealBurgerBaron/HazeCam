@@ -570,7 +570,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     /// Finds people often. Studies the place, the things in it and the inside of the box less often, because that is slower.
-    /// Estimates for an A10: faces 15 ms, bodies 20, things 60, names 40, attention 40, writing 40.
+    /// Estimates for an A10: faces 15 ms, bodies 20, things 60, names 40, attention 40, writing 40, scene network 25 (twice).
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
         let g = generation
@@ -584,13 +584,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         let box = director.box
         let part = box != nil && (deep || box != boxSeen) ? box : nil
         let words = deep && !director.directing
-        let lastThings = things
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
             let body = VNDetectHumanRectanglesRequest()
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let scene = Scene.request()
-            let print = Sense.request()
+            let print = Taste.request()
             let text = Finder.textRequest()
             let close = Scene.request()
             let finder = find ? Finder.shared.request() : nil
@@ -600,7 +599,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 requests.append(attention)
                 requests.append(scene)
                 if words { requests.append(text) }
-                if Taste.shared.count >= Taste.needed || Sense.shared != nil { requests.append(print) }
+                if Taste.shared.count >= Taste.needed { requests.append(print) }
             }
             if let b = part {
                 close.regionOfInterest = Finder.flip(b).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -610,6 +609,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             try? handler.perform(requests)
             // On its own, so trouble with the model cannot stop the rest
             if let f = finder { try? handler.perform([f]) }
+            let whole = deep ? Sense.shared.request() : nil
+            if let s = whole { try? handler.perform([s]) }
+            let fits = Sense.shared.fits(whole)
+            let piece = part.flatMap { Sense.shared.request(part: $0) }
+            if let s = piece { try? handler.perform([s]) }
+            let boxFits = Sense.shared.fits(piece)
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
@@ -617,11 +622,6 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let things = Finder.shared.things(finder)
             let texts = Finder.texts(text)
             let inside = Scene.labels(from: close)
-            var fits: [ShotKind: Double]?, boxFits: [ShotKind: Double]?
-            if let sense = Sense.shared {
-                if deep { fits = sense.fits(print: Sense.numbers(print), labels: labels, things: finder == nil ? lastThings : things, texts: texts, wide: way != .up) }
-                if part != nil { boxFits = sense.fits(print: nil, labels: inside, things: [], texts: [], wide: way != .up) }
-            }
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
                 self.visionBusy = false

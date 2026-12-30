@@ -139,7 +139,12 @@ final class Taste {
     // MARK: Comparing
 
     static func request() -> VNGenerateImageFeaturePrintRequest {
-        return Sense.request()   // One request serves both
+        let r = VNGenerateImageFeaturePrintRequest()
+        r.imageCropAndScaleOption = .scaleFill
+        #if targetEnvironment(simulator)
+        r.usesCPUOnly = true
+        #endif
+        return r
     }
 
     static func fingerprint(_ cg: CGImage) -> VNFeaturePrintObservation? {

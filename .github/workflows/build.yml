@@ -31,6 +31,8 @@ jobs:
           make_app iphoneos arm64-apple-ios13.0 Payload
           # Apple's small object finder. The app works without it
           mkdir -p Things && { bash Test/see/model.sh Things ios 13.0 && cp -R Things/Things.mlmodelc Payload/HazeCam.app/; } || echo "::warning::No object finder in this build"
+          # The scene network. Should this fail, the phone prepares Scenes.mlmodel itself
+          { mkdir -p Net && xcrun coremlc compile Resources/Scenes.mlmodel Net --platform ios --deployment-target 13.0 && cp -R Net/Scenes.mlmodelc Payload/HazeCam.app/ && rm Payload/HazeCam.app/Scenes.mlmodel; } || echo "::warning::Scene network not compiled in this build"
           codesign --force --sign - Payload/HazeCam.app
           mkdir -p out
           zip -qry out/BurgerBooth.ipa Payload
