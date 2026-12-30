@@ -289,6 +289,7 @@ final class EditViewController: UIViewController {
                 finish("Photo didn't save. Try again")
                 return
             }
+            PhotoShelf.add(jpg)
             Developer.save(jpg) { finish($0.map { "Not saved. " + $0 } ?? "Saved to Photos as a new copy") }
         }
     }

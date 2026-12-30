@@ -6,6 +6,7 @@ struct Advice {
     var score = 0                // For after the photo. 85 and up only when ready
     var text = ""
     var ready = false
+    var sure = false             // Ready, and the wanted thing was really seen
     var plan: Plan?
     var parts: [Part] = []
     var look = ""                // Name of the look that suits this view
@@ -433,7 +434,7 @@ final class Director {
         a.ready = ready
         a.score = ready ? 85 + Int(15 * value) : min(84, Int(30 + 54 * value))
         if ready {
-            a.text = "Perfect. Take it"
+            a.text = "Now"
             sentence = ""
             sentenceSince = -10
             return a

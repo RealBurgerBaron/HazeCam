@@ -100,7 +100,7 @@ final class Taste {
         } else if next.count < Taste.needed {
             finish("Learned \(next.count). Add \(Taste.needed - next.count) more to switch this on.")
         } else {
-            finish("Learned \(next.count) photos. Your score now includes your style.")
+            finish("Learned \(next.count) photos.")
         }
     }
 
