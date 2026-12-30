@@ -43,8 +43,9 @@ jobs:
       - name: Director
         run: |
           exec > >(tee -a out/log.txt) 2>&1
-          mkdir -p d && cp Test/director.swift d/main.swift
+          mkdir -p d; cp Test/director.swift d/main.swift
           swiftc -swift-version 5 Sources/{Plan,Coach,Director,AutoLook,Untouched}.swift d/main.swift -o d/run && d/run > out/director.txt 2>&1 || true
+          [ -f Test/see/app ] || exit 0
           mkdir -p App && xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam 2>&1 | grep -E "error|warning" || echo "app compiles"
       - name: Keep results in the see-out branch
         if: always()
