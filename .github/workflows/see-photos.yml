@@ -3,7 +3,7 @@ name: Collect photos for the camera
 on:
   push:
     branches: [see]
-    paths: [Test/see/photos.py]
+    paths: [Test/see/collect-again]
 permissions:
   contents: write
 jobs:

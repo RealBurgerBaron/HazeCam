@@ -1,6 +1,7 @@
 # Trains the scene network on the photos of photos.py, on an ordinary Linux machine.
-#   train.py teach photos out             a large public network looks at every photo once: finds wrong photos, gives soft answers
-#   train.py learn photos out name min    trains the small one and writes Scenes-name.mlmodel. The test part is never read here
+#   train.py ask photos out piece of          a large public network looks at every photo once
+#   train.py teach photos out                 finds wrong photos, gives soft answers
+#   train.py learn photos out name min hard   trains the small one and writes Scenes-name.mlmodel. The test part is never read here
 import glob, json, os, random, re, sys, time
 import numpy as np, torch, torch.nn.functional as F
 from PIL import Image, ImageFilter
@@ -28,29 +29,41 @@ def frame(p, wide):
     return p.crop((round((W - w) / 2), round((H - h) / 2), round((W + w) / 2), round((H + h) / 2)))
 def stem(t): return re.sub(r"[\d\W_]+", " ", t.lower()).strip()[:28]
 
-def teach(folder, out):
+def ask(folder, out, piece, of):
+    """Part of the photos through the large public network: features and what its words say, without our labels."""
     import open_clip
-    from sklearn.linear_model import LogisticRegression
-    rows = load(folder); print(len(rows), "photos")
-    m, _, prep = open_clip.create_model_and_transforms("ViT-B-32", pretrained="laion2b_s34b_b79k"); m.eval(); tok = open_clip.get_tokenizer("ViT-B-32")
+    rows = [r for r in load(folder) if r["id"] % of == piece]; print(len(rows), "photos", flush=True)
+    m, _, prep = open_clip.create_model_and_transforms("ViT-L-14", pretrained="datacomp_xl_s13b_b90k"); m.eval(); tok = open_clip.get_tokenizer("ViT-L-14"); Z, P = [], []
     with torch.no_grad():
-        T = torch.stack([F.normalize(m.encode_text(tok([f"a photo of {x}" for x in SAY[k]])), dim=1).mean(0) for k in KINDS]); T = F.normalize(T, dim=1).numpy(); Z = []
-        for i in range(0, len(rows), 32): Z.append(F.normalize(m.encode_image(torch.stack([prep(frame(p, p.size[0] > p.size[1])) for p in (picture(folder, r) for r in rows[i:i + 32])])), dim=1).numpy())
-    Z = np.concatenate(Z); y = np.array([KINDS.index(r["kind"]) for r in rows]); part = np.array([r["part"] for r in rows]); L = part == "learn"
-    said = Z @ T.T * 100; said = np.exp(said - said.max(1, keepdims=True)); said /= said.sum(1, keepdims=True)
-    held = {(r["kind"], r["who"]) for r in rows if r["part"] != "learn"} | {(r["kind"], stem(r["title"])) for r in rows if r["part"] != "learn"}
+        words = [(k, x) for k, kind in enumerate(KINDS) for x in SAY[kind]]; T = F.normalize(m.encode_text(tok([f"a photo of {x}" for _, x in words])), dim=1); which = torch.tensor([k for k, _ in words])
+        for i in range(0, len(rows), 16):
+            z = F.normalize(m.encode_image(torch.stack([prep(frame(p, p.size[0] > p.size[1])) for p in (picture(folder, r) for r in rows[i:i + 16])])), dim=1); z0 = z @ T.T * 100
+            best = torch.stack([z0[:, which == k].max(1).values for k in range(len(KINDS))], 1); Z.append(z.numpy()); P.append(F.softmax(best, 1).numpy())
+    np.savez(f"{out}/asked-{piece}.npz", ids=np.array([r["id"] for r in rows]), z=np.concatenate(Z).astype(np.float32), said=np.concatenate(P).astype(np.float32))
+
+def teach(folder, out):
+    from sklearn.linear_model import LogisticRegression
+    rows = load(folder); got = {}
+    for f in glob.glob(out + "/asked-*.npz"):
+        d = np.load(f)
+        for i, z, p in zip(d["ids"].tolist(), d["z"], d["said"]): got[i] = (z, p)
+    assert all(r["id"] in got for r in rows); Z = np.stack([got[r["id"]][0] for r in rows]); said = np.stack([got[r["id"]][1] for r in rows]); N = np.arange(len(rows))
+    y = np.array([KINDS.index(r["kind"]) for r in rows]); part = np.array([r["part"] for r in rows]); L = part == "learn"
+    held = {(r["kind"], r["who"]) for r in rows if r["part"] != "learn"} | {(r["kind"], stem(r["title"])) for r in rows if r["part"] != "learn" and len(stem(r["title"])) > 8}
     twin = np.array([l and ((r["kind"], r["who"]) in held or (r["kind"], stem(r["title"])) in held) for l, r in zip(L, rows)]) | (L & ((Z @ Z[~L].T).max(1) > 0.96))
     use = L & ~twin; groups = sorted({(r["kind"], r["query"]) for r in rows}); fold = np.array([groups.index((r["kind"], r["query"])) % 5 for r in rows]); P = np.zeros((len(rows), len(KINDS)))
-    fit = lambda a: LogisticRegression(C=20, max_iter=600).fit(Z[a], y[a])
-    for f in range(5): P[use & (fold == f)] = fit(use & (fold != f)).predict_proba(Z[use & (fold == f)])
-    both = (P + said) / 2; own = both[np.arange(len(rows)), y]; bad = use & (own < 0.06) & (both.max(1) > 0.6); good = use & ~bad
-    P[~use] = fit(good).predict_proba(Z[~use]); both = (P + said) / 2       # For check and test this is only a second opinion on the photo's own label
-    odd = ~L & (both[np.arange(len(rows)), y] < 0.06) & (both.max(1) > 0.6)
-    print("learn", L.sum(), "twins of held-out photos left out", twin.sum(), "wrong photos dropped", bad.sum(), "kept", good.sum(), "| check", (part == "check").sum(), "test", (part == "test").sum())
-    for k, kind in enumerate(KINDS): print(f"  {kind:12s} kept {(good & (y == k)).sum():4d}  dropped {(bad & (y == k)).sum():3d}  check {((part == 'check') & (y == k)).sum()}  test {((part == 'test') & (y == k)).sum()}  label doubted in check+test {(odd & (y == k)).sum()}")
-    for i in np.where(bad)[0]: print("  drop", rows[i]["kind"], "looks like", KINDS[both[i].argmax()], "|", rows[i]["query"], "|", rows[i]["title"][:80])
-    print("the large network on check:", round(float((both[part == "check"].argmax(1) == y[part == "check"]).mean()), 3))
-    np.savez(out + "/teacher.npz", ids=np.array([r["id"] for r in rows]), soft=both.astype(np.float32), good=good, odd=odd)
+    fit = lambda a: LogisticRegression(C=10, max_iter=500).fit(Z[a], y[a])
+    keep = use & ((said[N, y] > 0.02) | (said.max(1) < 0.5))
+    for f in range(5): P[use & (fold == f)] = fit(keep & (fold != f)).predict_proba(Z[use & (fold == f)])
+    both = (P + said) / 2; bad = use & (both[N, y] < 0.12) & (both.max(1) > 0.45)
+    # What a photo truly shows, for judging. Decided by words alone, before the small network exists: its own label if the large network sees it too,
+    # the other name if that is clear, else unclear (-1)
+    truth = np.where(said[N, y] >= 0.2, y, np.where((said.max(1) >= 0.7) & (said[N, y] < 0.05), said.argmax(1), -1))
+    y2 = np.where(bad & (both.max(1) > 0.8), both.argmax(1), y); good = use & (~bad | (both.max(1) > 0.8))    # A clear picture of something else teaches that
+    print("learn", L.sum(), "twins of held-out photos left out", twin.sum(), "given another name", (use & (y2 != y)).sum(), "dropped", (use & ~good).sum(), "used", good.sum())
+    for k, kind in enumerate(KINDS): print(f"  {kind:12s} used {(good & (y2 == k)).sum():4d}  " + "  ".join(f"{q}: {((part == q) & (y == k)).sum()} photos, own name right {((part == q) & (y == k) & (truth == k)).sum()}, unclear {((part == q) & (y == k) & (truth < 0)).sum()}, shows {kind} {((part == q) & (truth == k)).sum()}" for q in ("check", "test")))
+    for i in np.where(L & (y2 != y))[0][::12]: print("  renamed", rows[i]["kind"], "->", KINDS[y2[i]], "|", rows[i]["query"], "|", rows[i]["title"][:80])
+    np.savez(out + "/teacher.npz", ids=np.array([r["id"] for r in rows]), soft=both.astype(np.float32), good=good, y=y2, truth=truth)
 
 class Views(torch.utils.data.Dataset):
     """Each photo as a phone in a hand may see it."""
@@ -69,9 +82,9 @@ class Views(torch.utils.data.Dataset):
         if R.random() < 0.4: x = x + np.random.default_rng(R.getrandbits(30)).normal(0, R.uniform(2, 14), x.shape)
         return torch.from_numpy(np.clip(x, 0, 255).astype(np.float32).copy()).permute(2, 0, 1), s.y[i], s.s[i]
 
-def learn(folder, out, name, minutes):
+def learn(folder, out, name, minutes, hard):
     torch.manual_seed(1); random.seed(1); began = time.time(); rows = load(folder); t = np.load(out + "/teacher.npz"); assert [r["id"] for r in rows] == t["ids"].tolist()
-    y = np.array([KINDS.index(r["kind"]) for r in rows]); good = np.where(t["good"])[0]; check = np.array([i for i, r in enumerate(rows) if r["part"] == "check"])
+    y = np.where([r["part"] == "learn" for r in rows], t["y"], t["truth"]); own = np.array([KINDS.index(r["kind"]) for r in rows]); good = np.where(t["good"])[0]; every = np.array([i for i, r in enumerate(rows) if r["part"] == "check"]); check = every[y[every] >= 0]
     net = Scenes(name); cut = 7 if name == "mobilenet_v2" else 7
     for p in net.body[:cut].parameters(): p.requires_grad = False
     count = np.bincount(y[good], minlength=len(KINDS)); w = (len(good) / len(KINDS) / count[y[good]]) ** 0.7
@@ -92,14 +105,14 @@ def learn(folder, out, name, minutes):
                     with torch.no_grad(): z = net.body[cut:](z)
                 else: z = net.body[cut:](z)
                 z = net.head(net.drop(z.mean((2, 3))))
-            loss = 0.6 * F.cross_entropy(z, a, label_smoothing=0.05) + 0.4 * -(soft * F.log_softmax(z, 1)).sum(1).mean()
+            loss = hard * F.cross_entropy(z, a, label_smoothing=0.05) + (1 - hard) * -(soft * F.log_softmax(z, 1)).sum(1).mean()
             opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_([p for p in net.parameters() if p.requires_grad], 2); opt.step(); step += 1
             with torch.no_grad():
                 for s, p in zip(slow, net.state_dict().values()): s.lerp_(p, min(0.01, 1)) if s.is_floating_point() and step > 100 else s.copy_(p)
             if step % 50 == 0: print(step, f"{(time.time() - began) / 60:.1f} min  pass {step * 32 / len(good):.1f}  loss {loss.item():.3f}", flush=True)
     net.load_state_dict(dict(zip(net.state_dict().keys(), slow))); net.eval()
     from views import look
-    with torch.no_grad(): Z = torch.cat([net.logits(torch.from_numpy(np.stack([v for v in look(picture(folder, rows[i]), rows[i]["id"])])).permute(0, 3, 1, 2)) for i in check]).view(len(check), -1, len(KINDS))
+    with torch.no_grad(): Z = torch.cat([net.logits(torch.from_numpy(np.stack([v for v in look(picture(folder, rows[i]), rows[i]["id"])])).permute(0, 3, 1, 2)) for i in every]).view(len(every), -1, len(KINDS)); print(name, 'on all check photos by category name: right', round(float((Z[:, 0].argmax(1).numpy() == own[every]).mean()), 3)); Z = Z[y[every] >= 0]
     a = torch.tensor(y[check]); flat, aa = Z.flatten(0, 1), a.repeat_interleave(Z.shape[1]); net.heat = float(min(np.arange(0.4, 2.5, 0.05), key=lambda h: F.cross_entropy(flat / h, aa).item()))
     p = F.softmax(Z / net.heat, 2).numpy(); y0 = y[check]; pf, yf = p.reshape(-1, len(KINDS)), aa.numpy(); best, top = pf.argmax(1), pf.max(1); none = KINDS.index("none")
     print(name, "steps", step, "heat", round(net.heat, 2), "check: right", round(float((p[:, 0].argmax(1) == y0).mean()), 3), "with phone-like views", round(float((best == yf).mean()), 3), "loss", round(float(-np.log(pf[np.arange(len(yf)), yf]).mean()), 3))
@@ -115,10 +128,14 @@ def learn(folder, out, name, minutes):
     for k, kind in enumerate(KINDS):
         q = y0 == k; c = np.bincount(b0[q], minlength=len(KINDS)); c[k] = 0; g = q & (t0 >= S[b0]) & (b0 != none)
         print(f"  {kind:12s} right {(b0[q] == k).sum():3d}/{q.sum():3d}  sure {g.sum():3d}  sure but wrong {(g & (b0 != k)).sum():2d} |", ", ".join(f"{KINDS[j]} {c[j]}" for j in np.argsort(-c) if c[j]))
-    file = f"{out}/Scenes-{name}.mlmodel"; convert(net, file, {"sure": json.dumps(sure)}); f = FromFile(file); print(f.about()); worst = 0
+    file = f"{out}/Scenes-{name}-{hard}.mlmodel"; convert(net, file, {"sure": json.dumps(dict(zip(KINDS, sure)))}); f = FromFile(file); print(f.about()); worst = 0
     for i in check[::20]:
         x = torch.from_numpy(squeeze(frame(picture(folder, rows[i]), rows[i]["id"] % 2 == 0))).permute(2, 0, 1)[None]
         with torch.no_grad(): worst = max(worst, float((net(x) - f(x)).abs().max()))
     print("the file against training, largest difference", worst, "| size", os.path.getsize(file) // 1024, "KB")
 
-if __name__ == "__main__": teach(*sys.argv[2:4]) if sys.argv[1] == "teach" else learn(*sys.argv[2:5], float(sys.argv[5]))
+if __name__ == "__main__":
+    a = sys.argv
+    if a[1] == "ask": ask(a[2], a[3], int(a[4]), int(a[5]))
+    elif a[1] == "teach": teach(a[2], a[3])
+    else: learn(a[2], a[3], a[4], float(a[5]), float(a[6]))

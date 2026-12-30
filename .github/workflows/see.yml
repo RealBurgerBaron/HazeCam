@@ -1,59 +1,32 @@
-name: Test what the camera recognises
-# Uses the numbers in the see-out branch, so no photos are needed
+name: Check the scene network on a Mac
 on:
   push:
     branches: [see]
-    paths: [Resources/Sense.bin, Test/see/go]
+    paths: [Test/see/mac.swift, Resources/Scenes.mlmodel, .github/workflows/see.yml]
 permissions:
   contents: write
-concurrency:
-  group: see-rules
-  cancel-in-progress: true
+concurrency: { group: see-mac, cancel-in-progress: true }
 jobs:
   see:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-15, macos-26, macos-15-intel] }   # Whichever Mac is free first does the work
+      matrix: { os: [macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Get the numbers
+      - name: Compile and compare
         run: |
-          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          git clone -q --depth 1 -b see-out "$U" keep
-          if grep -qs ${{ github.sha }} keep/check/*/sha.txt; then echo "SKIP=1" >> $GITHUB_ENV; echo "The other Mac was first"; fi
-          mkdir -p out s; echo ${{ github.sha }} > out/sha.txt
-          cp keep/study/$(cat Test/see/version)/* s/ && gunzip s/seen.json.gz
-      - name: Rules and classifier on the same photos
-        if: env.SKIP == ''
-        run: |
-          mkdir -p j && cp Test/see/judge.swift j/main.swift
-          swiftc -swift-version 5 -O Sources/{Plan,Coach,Evidence,Director,Sense}.swift j/main.swift -o j/run 2>&1 | tee out/judge-build.txt
-          j/run s - check > out/check-rules.txt 2>&1 || true
-          j/run s Resources/Sense.bin check out/swift.json > out/check.txt 2>&1 || true
-          if [ -f Test/see/final ]; then
-            j/run s - test > out/test-rules.txt 2>&1 || true
-            j/run s Resources/Sense.bin test > out/test.txt 2>&1 || true
-          fi
-          head -30 out/check.txt
-      - name: Director
-        if: env.SKIP == '' && !cancelled()
-        run: |
-          mkdir -p d; cp Test/director.swift d/main.swift
-          swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Director,AutoLook,Untouched,Outbox}.swift d/main.swift -o d/run && d/run > out/director.txt 2>&1
-          tail -3 out/director.txt; ! grep BAD out/director.txt
-      - name: The whole app
-        if: env.SKIP == '' && !cancelled()
-        run: |
-          set -o pipefail; mkdir -p App
-          xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam 2>&1 | tee out/app.txt
-          xcrun --sdk iphonesimulator swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios14.0-simulator -swift-version 5 -parse-as-library -module-name HazeCam -typecheck Sources/*.swift 2>&1 | tee -a out/app.txt
-          cp -R Resources/* App/ && ls -l App >> out/app.txt && echo "app compiled" >> out/app.txt
-      - name: Keep the results
-        if: env.SKIP == '' && !cancelled()
+          mkdir -p out m i App d b; echo ${{ github.sha }} > out/sha.txt
+          { xcrun coremlc compile Resources/Scenes.mlmodel i --platform ios --deployment-target 13.0 && echo "network compiles for iOS 13"; } > out/model.txt 2>&1
+          xcrun coremlc compile Resources/Scenes.mlmodel m --platform macos --deployment-target 11.0
+          { xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam && echo "app compiled"; } > out/app.txt 2>&1
+          cp Test/director.swift d/main.swift; { swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Director,AutoLook,Untouched,Outbox}.swift d/main.swift -o d/run && d/run; } > out/director.txt 2>&1
+          cp Test/see/mac.swift b/main.swift; { swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Finder,Sense}.swift b/main.swift -o b/run && b/run m Test/demo.jpg Test/see/demo.json; } > out/vision.txt 2>&1
+          cat out/model.txt out/app.txt out/vision.txt; ! grep -h "BAD\|error:" out/*.txt
+      - name: Keep
+        if: always()
         run: |
           git config --global user.name ci; git config --global user.email ci@users.noreply.github.com
-          for n in 1 2 3 4; do
-            (cd keep && git fetch -q && git reset -q --hard origin/see-out && git clean -qfd && rm -rf check/${{ matrix.os }} && mkdir -p check && cp -R ../out check/${{ matrix.os }} && git add -A && git commit -qm "Checked on ${{ matrix.os }}" && git push -q origin see-out) && break; sleep 5
-          done
+          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for n in 1 2 3; do rm -rf keep; git clone -q --depth 1 -b see-out "$U" keep; mkdir -p keep/mac; rm -rf keep/mac/${{ matrix.os }}; cp -R out keep/mac/${{ matrix.os }}; (cd keep && git add -A && git commit -qm "Checked on ${{ matrix.os }}" && git push -q origin see-out) && break; sleep 4; done
