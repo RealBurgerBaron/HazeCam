@@ -2,21 +2,21 @@
 import json, re, os, sys, time, urllib.parse, urllib.request, urllib.error
 UA = "CameraGuideTest/1.0 (small private recognition test; python-urllib)"
 API = "https://commons.wikimedia.org/w/api.php?"
-KINDS = {
-  "treat": ['ramen bowl', 'sushi plate', 'cake slice plate', 'latte art coffee cup', 'hamburger fries'],
-  "sign": ['neon sign night', 'incategory:"Neon signs in Japan"', 'neon sign bar cafe'],
-  "shopWindow": ['storefront shop street', 'shop front window display', 'convenience store Japan exterior'],
-  "vending": ['vending machines Japan street', 'incategory:"Vending machines in Japan"', 'Japanese drink vending machine'],
-  "lantern": ['street lamp night', 'paper lanterns Japan', 'lamp post lantern'],
-  "corridor": ['hallway interior', 'hotel corridor', 'pedestrian tunnel underpass'],
-  "trainWindow": ['JR East train platform', 'train interior seats', 'tram street'],
-  "shelves": ['bookshelf books', 'library shelves', 'bookstore shelves'],
-  "station": ['train station concourse', 'metro station platform empty', 'airport terminal interior'],
-  "crosswalk": ['pedestrian crossing zebra', 'Shibuya crossing', 'crosswalk Japan'],
-  "view": ['waterfall', 'forest path trees', 'mountain lake landscape'],
-  "detail": ['parked bicycle', 'cat sitting', 'dog portrait', 'parked car', 'bronze statue'],
-  "mirror": ['mirror selfie', 'self-portrait in mirror camera'],
-  "street": ['street scene city buildings', 'Tokyo street buildings', 'city skyline'],
+KINDS = {  # Categories first; a search only when they hold too few
+  "treat": (["Ramen", "Latte art", "Sushi", "Slices of cake", "Hamburgers", "Parfaits", "Japanese desserts"], "ramen bowl"),
+  "sign": (["Neon signs in Japan", "Neon signs", "Shop signs in Japan", "Signs in Tokyo"], "neon sign night"),
+  "shopWindow": (["Shops in Tokyo", "Shop fronts", "Storefronts", "Convenience stores in Japan", "Display windows"], "storefront shop"),
+  "vending": (["Vending machines in Japan", "Beverage vending machines in Japan", "Vending machines in Tokyo", "Drink vending machines"], "vending machine Japan"),
+  "lantern": (["Paper lanterns", "Street lights", "Street lights in Japan", "Chōchin", "Street lights at night"], "street lamp night"),
+  "corridor": (["Corridors", "Hallways", "Hotel corridors", "Pedestrian tunnels"], "hallway interior"),
+  "trainWindow": (["Trains in Japan", "Interiors of trains in Japan", "Passenger rail vehicle interiors", "Trams in Hiroshima", "Trains at stations"], "train interior seats"),
+  "shelves": (["Bookshelves", "Bookcases", "Library shelves", "Bookshops in Tokyo"], "bookshelf books"),
+  "station": (["Railway station concourses", "Interiors of train stations", "Interiors of railway stations", "Interior of Tokyo Station", "Airport terminal interiors"], "train station concourse"),
+  "crosswalk": (["Pedestrian crossings in Japan", "Zebra crossings", "Pedestrian crossings", "Shibuya Crossing"], "zebra crossing"),
+  "view": (["Waterfalls", "Forests", "Bamboo forests", "Mountains", "Waterfalls in Japan"], "waterfall"),
+  "detail": (["Parked bicycles", "Bicycles in Japan", "Sitting cats", "Cats", "Dogs", "Bronze statues"], "parked bicycle"),
+  "mirror": (["Mirror selfies", "Self-portraits with mirrors", "Self-portrait photographs with mirrors", "Selfies in mirrors"], "mirror selfie"),
+  "street": (["Streets in Tokyo", "Street scenes", "Streets in Osaka", "Alleys in Japan", "Streets in Kyoto"], "Tokyo street"),
 }
 # Titles that say the photo is not of the thing searched for
 SKIP = re.compile(r"logo|magazine|poster|drawing|painting|engraving|postcard|map|plan |book cover|\(1[89]\d\d\)|18\d\d|19[0-6]\d|view from|diagram|stamp|screenshot", re.I)
@@ -33,15 +33,23 @@ def get(url, raw=False):
     return None
 per, out = int(sys.argv[2]), sys.argv[1]
 os.makedirs(out, exist_ok=True); rows, seen = [], set()
-for kind, queries in KINDS.items():
-    pools = []
-    for q in queries:
-        d = get(API + urllib.parse.urlencode(dict(action="query", format="json", generator="search", gsrnamespace=6, gsrlimit=20, gsrsearch=q + " filetype:bitmap filew:>900",
-              prop="imageinfo", iiprop="url|size|mime", iiurlwidth=640)))
-        if "error" in (d or {}): print(d["error"], flush=True)
-        time.sleep(2.5)
-        pages = sorted(((d or {}).get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
-        pools.append(pages); print(kind, q, len(pages), flush=True)
+def ask(**how):
+    d = get(API + urllib.parse.urlencode(dict(action="query", format="json", prop="imageinfo", iiprop="url|size|mime", iiurlwidth=640, **how)))
+    if "error" in (d or {}): print(d["error"].get("code"), flush=True)
+    time.sleep(1.5)
+    return list(((d or {}).get("query") or {}).get("pages", {}).values())
+for kind, (places, words) in KINDS.items():
+    pools, queries = [], []
+    for c in places:
+        found = sorted(ask(generator="categorymembers", gcmtitle="Category:" + c, gcmtype="file", gcmlimit=50), key=lambda p: p["pageid"] * 7919 % 10007)
+        print(kind, c, len(found), flush=True)
+        if found: pools.append(found); queries.append(c)
+    if sum(map(len, pools)) < 25:
+        for n in range(3):
+            found = ask(generator="search", gsrnamespace=6, gsrlimit=30, gsrsearch=words + " filetype:bitmap")
+            if found: pools.append(found); queries.append(words); break
+            time.sleep(10)
+        print(kind, "search", words, len(found), flush=True)
     n = 0
     while n < per and any(pools):
         for i, pool in enumerate(pools):
