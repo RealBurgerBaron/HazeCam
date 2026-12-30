@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-14]  # Whichever Mac is free first
+        os: [macos-15, macos-15-intel, macos-26]  # Whichever Mac is free first
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -34,7 +34,7 @@ jobs:
           codesign --force --sign - Payload/HazeCam.app
           mkdir -p out
           zip -qry out/BurgerBooth.ipa Payload
-          make_app iphonesimulator arm64-apple-ios14.0-simulator Sim
+          make_app iphonesimulator $(uname -m)-apple-ios14.0-simulator Sim
           cp Test/*.jpg Sim/HazeCam.app/
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
           codesign --force --sign - Sim/HazeCam.app
