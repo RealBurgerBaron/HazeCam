@@ -80,6 +80,8 @@ final class ResultViewController: UIViewController {
         let b = UIButton(type: .custom)
         b.setTitle(title, for: .normal)
         b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        b.titleLabel?.adjustsFontSizeToFitWidth = true
+        b.titleEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
         b.backgroundColor = Theme.panel
         b.layer.cornerRadius = 26
         b.addTarget(self, action: action, for: .touchUpInside)
