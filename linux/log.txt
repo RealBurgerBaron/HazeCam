@@ -1,0 +1,70 @@
+Swift version 6.4.3 (swift-6.4.3-RELEASE)
+Target: x86_64-unknown-linux-gnu
+BAD rules   up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD trained up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD rules   wide mirror green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD trained wide mirror green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD rules   up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD trained up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD rules   wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD trained wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+shots that work: 66 of 74
+fatal: pathspec 'study' did not match any files
+tar: This does not look like a tar archive
+tar: Exiting with failure status due to previous errors
+  detail       right   6/  6  sure from 0.59  sure   6  sure but wrong  0 | 
+  none         right   6/  6  sure from 0.35  sure   0  sure but wrong  0 | 
+size 148 KB; lengths of prints 95.2761 105.95301
+==> out/check-rules.txt <==
+classifier: false photos: 84
+check: right shot 24 of 336 (7%); green as sure 0 of 336 (0%), of those right -; photo allowed 323 of 336 (96%); box changed on 13
+
+Expected | chosen instead
+treat        right 4/24  sure 0  sure but wrong 0  | sign 20
+sign         right 20/24  sure 0  sure but wrong 0  | treat 4
+shopWindow   right 0/24  sure 0  sure but wrong 0  | sign 16, treat 8
+vending      right 0/24  sure 0  sure but wrong 0  | sign 20, treat 4
+lantern      right 0/24  sure 0  sure but wrong 0  | sign 24
+corridor     right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+trainWindow  right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+shelves      right 0/24  sure 0  sure but wrong 0  | sign 21, treat 3
+station      right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+crosswalk    right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+view         right 0/24  sure 0  sure but wrong 0  | sign 24
+street       right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+mirror       right 0/24  sure 0  sure but wrong 0  | sign 19, treat 5
+detail       right 0/24  sure 0  sure but wrong 0  | sign 20, treat 4
+
+Mistakes and unsure
+unsure treat -> treat | aacheck treat
+wrong treat -> sign | bacheck treat
+wrong treat -> sign | cacheck treat
+wrong treat -> sign | dacheck treat
+
+==> out/check.txt <==
+classifier: true photos: 84
+check: right shot 335 of 336 (100%); green as sure 142 of 336 (42%), of those right 142 of 142 (100%); photo allowed 336 of 336 (100%); box changed on 0
+
+Expected | chosen instead
+treat        right 24/24  sure 0  sure but wrong 0  | 
+sign         right 24/24  sure 0  sure but wrong 0  | 
+shopWindow   right 24/24  sure 0  sure but wrong 0  | 
+vending      right 24/24  sure 22  sure but wrong 0  | 
+lantern      right 24/24  sure 0  sure but wrong 0  | 
+corridor     right 24/24  sure 0  sure but wrong 0  | 
+trainWindow  right 24/24  sure 0  sure but wrong 0  | 
+shelves      right 24/24  sure 24  sure but wrong 0  | 
+station      right 24/24  sure 24  sure but wrong 0  | 
+crosswalk    right 24/24  sure 24  sure but wrong 0  | 
+view         right 24/24  sure 24  sure but wrong 0  | 
+street       right 24/24  sure 24  sure but wrong 0  | 
+mirror       right 23/24  sure 0  sure but wrong 0  | detail 1
+detail       right 24/24  sure 0  sure but wrong 0  | 
+
+New scene, 335 pairs: switched after 2.8000000000000003 s in the middle, 2.8000000000000003 s for nine in ten, slowest 2.8000000000000003, never 0; wrongly green for 0.6788059701492407 s on average
+
+Mistakes and unsure
+unsure treat -> treat | aacheck treat
+unsure treat -> treat | bacheck treat
+classifier: 0.09899765253067017 ms each on this runner
+Swift against Python, largest difference 3.3446759073463284e-07 on 400 views

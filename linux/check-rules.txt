@@ -1,0 +1,104 @@
+classifier: false photos: 84
+check: right shot 24 of 336 (7%); green as sure 0 of 336 (0%), of those right -; photo allowed 323 of 336 (96%); box changed on 13
+
+Expected | chosen instead
+treat        right 4/24  sure 0  sure but wrong 0  | sign 20
+sign         right 20/24  sure 0  sure but wrong 0  | treat 4
+shopWindow   right 0/24  sure 0  sure but wrong 0  | sign 16, treat 8
+vending      right 0/24  sure 0  sure but wrong 0  | sign 20, treat 4
+lantern      right 0/24  sure 0  sure but wrong 0  | sign 24
+corridor     right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+trainWindow  right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+shelves      right 0/24  sure 0  sure but wrong 0  | sign 21, treat 3
+station      right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+crosswalk    right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+view         right 0/24  sure 0  sure but wrong 0  | sign 24
+street       right 0/24  sure 0  sure but wrong 0  | sign 22, treat 2
+mirror       right 0/24  sure 0  sure but wrong 0  | sign 19, treat 5
+detail       right 0/24  sure 0  sure but wrong 0  | sign 20, treat 4
+
+Mistakes and unsure
+unsure treat -> treat | aacheck treat
+wrong treat -> sign | bacheck treat
+wrong treat -> sign | cacheck treat
+wrong treat -> sign | dacheck treat
+wrong treat -> sign | eacheck treat
+wrong treat -> sign | facheck treat
+unsure sign -> sign | aacheck sign
+wrong sign -> treat | bacheck sign
+unsure sign -> sign | cacheck sign
+unsure sign -> sign | dacheck sign
+unsure sign -> sign | eacheck sign
+unsure sign -> sign | facheck sign
+wrong shopWindow -> sign | aacheck shopWindow
+wrong shopWindow -> sign | bacheck shopWindow
+wrong shopWindow -> sign | cacheck shopWindow
+wrong shopWindow -> sign | dacheck shopWindow
+wrong shopWindow -> treat | eacheck shopWindow
+wrong shopWindow -> treat | facheck shopWindow
+wrong vending -> sign | aacheck vending
+wrong vending -> treat | bacheck vending
+wrong vending -> sign | cacheck vending
+wrong vending -> sign | dacheck vending
+wrong vending -> sign | eacheck vending
+wrong vending -> sign | facheck vending
+wrong lantern -> sign | aacheck lantern
+wrong lantern -> sign | bacheck lantern
+wrong lantern -> sign | cacheck lantern
+wrong lantern -> sign | dacheck lantern
+wrong lantern -> sign | eacheck lantern
+wrong lantern -> sign | facheck lantern
+wrong corridor -> sign | aacheck corridor
+wrong corridor -> sign | bacheck corridor
+wrong corridor -> sign | cacheck corridor
+wrong corridor -> treat | dacheck corridor
+wrong corridor -> sign | eacheck corridor
+wrong corridor -> sign | facheck corridor
+wrong trainWindow -> sign | aacheck trainWindow
+wrong trainWindow -> sign | bacheck trainWindow
+wrong trainWindow -> sign | cacheck trainWindow
+wrong trainWindow -> sign | dacheck trainWindow
+wrong trainWindow -> sign | eacheck trainWindow
+wrong trainWindow -> sign | facheck trainWindow
+wrong shelves -> sign | aacheck shelves
+wrong shelves -> sign | bacheck shelves
+wrong shelves -> treat | cacheck shelves
+wrong shelves -> sign | dacheck shelves
+wrong shelves -> sign | eacheck shelves
+wrong shelves -> sign | facheck shelves
+wrong station -> sign | aacheck station
+wrong station -> sign | bacheck station
+wrong station -> sign | cacheck station
+wrong station -> sign | dacheck station
+wrong station -> sign | eacheck station
+wrong station -> sign | facheck station
+wrong crosswalk -> treat | aacheck crosswalk
+wrong crosswalk -> sign | bacheck crosswalk
+wrong crosswalk -> sign | cacheck crosswalk
+wrong crosswalk -> sign | dacheck crosswalk
+wrong crosswalk -> sign | eacheck crosswalk
+wrong crosswalk -> sign | facheck crosswalk
+wrong view -> sign | aacheck view
+wrong view -> sign | bacheck view
+wrong view -> sign | cacheck view
+wrong view -> sign | dacheck view
+wrong view -> sign | eacheck view
+wrong view -> sign | facheck view
+wrong street -> sign | aacheck street
+wrong street -> sign | bacheck street
+wrong street -> sign | cacheck street
+wrong street -> sign | dacheck street
+wrong street -> treat | eacheck street
+wrong street -> sign | facheck street
+wrong mirror -> sign | aacheck mirror
+wrong mirror -> treat | bacheck mirror
+wrong mirror -> sign | cacheck mirror
+wrong mirror -> sign | dacheck mirror
+wrong mirror -> treat | eacheck mirror
+wrong mirror -> sign | facheck mirror
+wrong detail -> treat | aacheck detail
+wrong detail -> sign | bacheck detail
+wrong detail -> sign | cacheck detail
+wrong detail -> sign | dacheck detail
+wrong detail -> sign | eacheck detail
+wrong detail -> sign | facheck detail

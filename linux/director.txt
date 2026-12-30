@@ -1,0 +1,97 @@
+ok  rules   up   halfBody green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Hand in pocket, look down", "Take it"]
+ok  rules   wide halfBody green after 6.4 s, sure after 6.4 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand in pocket, look down", "Take it"]
+ok  rules   up   lookAway green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand on chin, look away", "Take it"]
+ok  rules   wide lookAway green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand on chin, look away", "Take it"]
+ok  rules   up   wallLean green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the wall, look down", "Take it"]
+ok  rules   wide wallLean green after 6.4 s, sure after 6.4 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the wall, look down", "Take it"]
+ok  rules   up   railing green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the rail, look away", "Take it"]
+ok  rules   wide railing green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the rail, look away", "Take it"]
+ok  rules   up   sitStep green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Sit down, arms on knees", "Take it"]
+ok  rules   wide sitStep green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Sit down, arms on knees", "Take it"]
+ok  rules   up   hood green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Hood up, hold it with hands", "Take it"]
+ok  rules   wide hood green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hood up, hold it with hands", "Take it"]
+ok  rules   up   closeUp green after 6.2 s, sure after 6.2 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Tilt your head, no smile", "Take it"]
+ok  rules   wide closeUp green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Tilt your head, no smile", "Take it"]
+ok  rules   up   fullBody green after 6.0 s, sure after 6.0 s, boxes 1 lost green 0 ["Put a person in the box", "Put them in the box", "Stand still, look away", "Take it"]
+ok  rules   wide fullBody green after 7.6000000000000005 s, sure after 7.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Put them in the box", "Stand still, look away", "Take it"]
+ok  rules   up   crouch green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Crouch down, look away", "Take it"]
+ok  rules   wide crouch green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Crouch down, look away", "Take it"]
+ok  rules   up   treat green after 4.6000000000000005 s, sure after 4.6000000000000005 s, boxes 1 lost green 0 ["Put the food in the box", "Get low, close to the food", "Take it"]
+ok  trained up   treat green after 4.800000000000001 s, sure after 4.800000000000001 s, boxes 1 lost green 0 ["Put the food in the box", "Get low, close to the food", "Take it"]
+ok  rules   wide treat green after 4.6000000000000005 s, sure after 4.6000000000000005 s, boxes 1 lost green 0 ["Put the food in the box", "Get low, close to the food", "Take it"]
+ok  trained wide treat green after 4.6000000000000005 s, sure after 4.6000000000000005 s, boxes 1 lost green 0 ["Put the food in the box", "Get low, close to the food", "Take it"]
+ok  rules   up   sign green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put the sign in the box", "Keep the sky dark around it", "Take it"]
+ok  trained up   sign green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put the sign in the box", "Keep the sky dark around it", "Take it"]
+ok  rules   wide sign green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the sign in the box", "Keep the sky dark around it", "Take it"]
+ok  trained wide sign green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the sign in the box", "Keep the sky dark around it", "Take it"]
+ok  rules   up   shopWindow green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put the shop in the box", "Stand across the street", "Take it"]
+ok  trained up   shopWindow green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put the shop in the box", "Stand across the street", "Take it"]
+ok  rules   wide shopWindow green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the shop in the box", "Stand across the street", "Take it"]
+ok  trained wide shopWindow green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the shop in the box", "Stand across the street", "Take it"]
+ok  rules   up   trainWindow green after 4.800000000000001 s, sure after 4.800000000000001 s, boxes 1 lost green 0 ["Put the train in the box", "Leave the edges dark", "Take it"]
+ok  trained up   trainWindow green after 4.6000000000000005 s, sure after 4.6000000000000005 s, boxes 1 lost green 0 ["Put the train in the box", "Leave the edges dark", "Take it"]
+ok  rules   wide trainWindow green after 5.0 s, sure after 5.0 s, boxes 1 lost green 0 ["Put the train in the box", "Leave the edges dark", "Take it"]
+ok  trained wide trainWindow green after 5.0 s, sure after 5.0 s, boxes 1 lost green 0 ["Put the train in the box", "Leave the edges dark", "Take it"]
+ok  rules   up   corridor green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
+ok  trained up   corridor green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
+ok  rules   wide corridor green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
+ok  trained wide corridor green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the far end in the box", "Stand right in the middle", "Take it"]
+BAD rules   up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD trained up   mirror green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD rules   wide mirror green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+BAD trained wide mirror green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put your outfit in the box", "Hide your face with the phone", "Take it"]
+ok  rules   up   vending green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
+ok  trained up   vending green after 4.4 s, sure after 4.4 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
+ok  rules   wide vending green after 5.0 s, sure after 5.0 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
+ok  trained wide vending green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the machine in the box", "Stand straight in front", "Take it"]
+ok  rules   up   lantern green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put the light in the box", "Leave dark around the light", "Take it"]
+ok  trained up   lantern green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put the light in the box", "Leave dark around the light", "Take it"]
+ok  rules   wide lantern green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the light in the box", "Leave dark around the light", "Take it"]
+ok  trained wide lantern green after 5.4 s, sure after 5.4 s, boxes 1 lost green 0 ["Put the light in the box", "Leave dark around the light", "Take it"]
+ok  rules   up   detail green after 4.800000000000001 s, sure after 4.800000000000001 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
+ok  trained up   detail green after 4.800000000000001 s, sure after 4.800000000000001 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
+ok  rules   wide detail green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
+ok  trained wide detail green after 5.2 s, sure after 5.2 s, boxes 1 lost green 0 ["Put the statue in the box", "Leave some empty space", "Take it"]
+BAD rules   up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD trained up   shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD rules   wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+BAD trained wide shelves green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with shelves", "No gaps, no floor, no ceiling", "Take it"]
+ok  rules   up   station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
+ok  trained up   station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
+ok  rules   wide station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
+ok  trained wide station green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Show the big empty floor", "Hold the phone low", "Take it"]
+ok  rules   up   street green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with street", "Wait until it is empty", "Take it"]
+ok  trained up   street green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with street", "Wait until it is empty", "Take it"]
+ok  rules   wide street green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with street", "Wait until it is empty", "Take it"]
+ok  trained wide street green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with street", "Wait until it is empty", "Take it"]
+ok  rules   up   view green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with the view", "Keep most of it dark", "Take it"]
+ok  trained up   view green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with the view", "Keep most of it dark", "Take it"]
+ok  rules   wide view green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with the view", "Keep most of it dark", "Take it"]
+ok  trained wide view green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with the view", "Keep most of it dark", "Take it"]
+ok  rules   up   crosswalk green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Tilt the phone down", "Take it"]
+ok  trained up   crosswalk green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Tilt the phone down", "Take it"]
+ok  rules   wide crosswalk green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Tilt the phone down", "Take it"]
+ok  trained wide crosswalk green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Tilt the phone down", "Take it"]
+jumpy camera for 60 s, boxes shown: ["none", "detail"]
+ok   box stays with a jumpy camera
+flickering detector for 60 s: ["none", "detail"] lost sure 0 Take it
+ok   box and green stay with a flickering detector
+new scene: slowest switch 3.0 s, too slow: []
+ok   switches within 4 s
+ok   bike in the box is sure
+ok   bike outside is asked for by name: Put the bike in the box
+ok   bike outside after 9 s may be taken, not sure
+ok   unknown thing in the box is never sure
+ok   food in the picture but not in the box is not sure
+ok   a full picture nobody can name is not sure
+for you food -> treat | Put the food in the box | person walks in -> halfBody
+for you vending machine -> vending | Put the machine in the box | person walks in -> halfBody
+for you unknown -> detail | Put one thing in the box | person walks in -> halfBody
+for you shop -> shopWindow | Put the shop in the box | person walks in -> hood
+for you nature -> view | Fill the photo with the view | person walks in -> halfBody
+for you hallway -> corridor | Put the far end in the box | person walks in -> wallLean
+for you lamp -> lantern | Put the light in the box | person walks in -> halfBody
+for you crosswalk -> crosswalk | Fill the photo with stripes | person walks in -> halfBody
+looking down: ["Hand in pocket, look down", "Take it"] true
+alone: ready after 45 ["Stand in front of the phone", "Come closer", "Step to your left", "Hand in pocket, look down", "Take it"]
+shots that work: 66 of 74

@@ -1,0 +1,24 @@
+views 990 numbers 2048
+learning photos 900 left out as twins 0 check 90 test 0
+cross-checked right 0.994 ; dropped as wrong photos 0
+temperatures 0.4 2.9499999999999993 share of the print 1.0
+  check                        right 0.989  loss 0.035
+  check, dark, tilted, blurred right nan  loss nan
+  check without the print      right 0.067  loss 2.709
+CHECK: right 98.9% of 90; sure on 92.2%, of those right 100.0%
+  treat        right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  sign         right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  shopWindow   right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  vending      right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  lantern      right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  corridor     right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  trainWindow  right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  shelves      right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  station      right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  crosswalk    right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  view         right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  street       right   6/  6  sure from 0.35  sure   6  sure but wrong  0 | 
+  mirror       right   5/  6  sure from 0.35  sure   5  sure but wrong  0 | detail 1
+  detail       right   6/  6  sure from 0.59  sure   6  sure but wrong  0 | 
+  none         right   6/  6  sure from 0.35  sure   0  sure but wrong  0 | 
+size 148 KB; lengths of prints 95.2761 105.95301
