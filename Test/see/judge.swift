@@ -82,8 +82,14 @@ print("\nTuning photos: expected | chosen instead"); table(tuning)
 // Point at one photo, then at another of a different kind
 var times: [Double] = [], never = 0, wrongGreen = 0.0, asked = 0
 for (i, p) in tuning.enumerated() {
-    guard p.want == p.got, let q = (1..<tuning.count).lazy.map({ tuning[(i + 11 * $0) % tuning.count] }).first(where: {
-        $0.want == $0.got && $0.sure && $0.want != p.want && ($0.row["wide"] as! Bool) == (p.row["wide"] as! Bool) }) else { continue }
+    guard p.want == p.got else { continue }
+    let wide = p.row["wide"] as! Bool
+    var other: Result?
+    for step in 1..<tuning.count {
+        let t = tuning[(i + 11 * step) % tuning.count]
+        if t.want == t.got && t.sure && t.want != p.want && (t.row["wide"] as! Bool) == wide { other = t; break }
+    }
+    guard let q = other else { continue }
     let d = Director()
     var r = Reading(luma: []); r.scenes = true
     var a = Advice()
