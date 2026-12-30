@@ -7,7 +7,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14]  # Whichever Mac is free first
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +46,7 @@ jobs:
           swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Evidence.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift Sources/Outbox.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         with:
-          name: BurgerBooth-ipa
+          name: BurgerBooth-ipa-${{ matrix.os }}
           path: out/BurgerBooth.ipa
       - name: Screenshots
         continue-on-error: true

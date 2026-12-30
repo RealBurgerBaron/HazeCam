@@ -26,10 +26,28 @@ extension Recipe {
         }
     }
 
+    /// One thing a photographer would add, said once when the subject is in place.
+    private static let tips: [ShotKind: String] = [
+        .treat: "Get low, close to the food",
+        .sign: "Keep the sky dark around it",
+        .shopWindow: "Stand across the street",
+        .trainWindow: "Leave the edges dark",
+        .corridor: "Stand right in the middle",
+        .mirror: "Hide your face with the phone",
+        .vending: "Stand straight in front",
+        .lantern: "Leave dark around the light",
+        .detail: "Leave some empty space",
+        .shelves: "No gaps, no floor, no ceiling",
+        .station: "Hold the phone low",
+        .street: "Wait until it is empty",
+        .view: "Keep most of it dark",
+        .crosswalk: "Tilt the phone down"
+    ]
+
     private static func scene(_ kind: ShotKind, _ title: String, _ say: String, _ look: String,
                               _ up: CGRect? = nil, _ side: CGRect? = nil) -> [Recipe] {
-        return [Recipe(kind: kind, title: title, say: say, pose: "", box: up, head: nil, look: look, words: []),
-                Recipe(kind: kind, title: title, say: say, pose: "", box: side, head: nil, look: look, words: [], wide: true)]
+        return [Recipe(kind: kind, title: title, say: say, pose: tips[kind] ?? "", box: up, head: nil, look: look, words: []),
+                Recipe(kind: kind, title: title, say: say, pose: tips[kind] ?? "", box: side, head: nil, look: look, words: [], wide: true)]
     }
 
     static let all: [Recipe] = [
@@ -418,6 +436,11 @@ final class Director {
         if text.isEmpty && texture < 7 { text = say }                         // A blank wall
         if text.isEmpty && !ready && r.time - begun < 1.6 { text = say }      // Time to read it
         if text.isEmpty && !still { text = "Hold still" }
+        // The tip comes once, right before the photo
+        if text.isEmpty && !ready && !p.recipe.pose.isEmpty {
+            if poseSince == nil { poseSince = r.time }
+            if let s = poseSince, r.time - s < 1.6 { text = p.recipe.pose }
+        }
         let parts = [Part(name: "Place", value: inside), Part(name: "Light", value: unit(top / 160))]
         return answer(r, p, text, now: text.isEmpty, right: place == .right, parts)
     }
