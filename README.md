@@ -1,6 +1,6 @@
 # BurgerBooth
 
-An iPhone camera (iOS 13 or later) that scores your view, tells you how to move, and adds a soft hazy glow.
+An iPhone camera (iOS 13 or later) that shows where to put things, tells you when to shoot, and adds a soft hazy glow.
 
 ## 1. Build it on GitHub
 

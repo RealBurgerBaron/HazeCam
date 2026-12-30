@@ -18,6 +18,8 @@ final class CameraViewController: UIViewController {
     private let sliderBox = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
     private let shutter = UIButton(type: .custom)
     private let shutterFill = UIView()
+    private let shutterGlow = CALayer()
+    private var readyLevel = -1  // 0 not yet, 1 looks okay, 2 now
     private let thumb = UIButton(type: .custom)
     private var autoButton = UIButton()
     private var modeButtons: [UIButton] = []
@@ -98,6 +100,10 @@ final class CameraViewController: UIViewController {
         if act == "wardrobe" || act == "outfit" {
             WardrobeViewController.demoCloset()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.outfits() }
+        }
+        if act == "dump" {
+            PhotoShelf.demo()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.dump() }
         }
         if act == "flash" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.autoLook = false; self.picked = 5; self.refresh() } }
         if act == "zoom" { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.stepZoom() } }
@@ -194,11 +200,20 @@ final class CameraViewController: UIViewController {
         shutter.layer.cornerRadius = 36
         shutter.layer.borderWidth = 4
         shutter.layer.borderColor = UIColor.white.cgColor
+        shutterGlow.frame = CGRect(x: 0, y: 0, width: 72, height: 72)
+        shutterGlow.shadowPath = UIBezierPath(ovalIn: shutterGlow.bounds).cgPath
+        shutterGlow.shadowColor = Theme.good.cgColor
+        shutterGlow.shadowOpacity = 0.9
+        shutterGlow.shadowRadius = 16
+        shutterGlow.shadowOffset = .zero
+        shutterGlow.opacity = 0
+        shutter.layer.addSublayer(shutterGlow)
         shutterFill.isUserInteractionEnabled = false
         shutterFill.layer.cornerRadius = 29
         shutterFill.backgroundColor = .white
         shutterFill.frame = CGRect(x: 7, y: 7, width: 58, height: 58)
         shutter.addSubview(shutterFill)
+        showReady(0)
         shutter.accessibilityLabel = "Take photo"
         shutter.addTarget(self, action: #selector(shoot), for: .touchUpInside)
 
@@ -301,7 +316,7 @@ final class CameraViewController: UIViewController {
         b.accessibilityLabel = title
         b.addTarget(self, action: action, for: .touchUpInside)
         b.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        b.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        b.heightAnchor.constraint(equalToConstant: 44).isActive = true
         return b
     }
 
@@ -314,7 +329,9 @@ final class CameraViewController: UIViewController {
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for (b, on) in [(autoButton, auto)] {
-            b.tintColor = on ? Theme.accent : .white
+            b.tintColor = on ? .black : .white
+            b.backgroundColor = on ? Theme.accent : .clear
+            b.layer.cornerRadius = 22
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for b in modeButtons {
@@ -368,6 +385,7 @@ final class CameraViewController: UIViewController {
         let m = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         m.overrideUserInterfaceStyle = .dark
         m.view.tintColor = .white
+        m.addAction(UIAlertAction(title: "Photo dump", style: .default) { _ in self.dump() })
         m.addAction(UIAlertAction(title: "Edit a photo", style: .default) { _ in self.pick() })
         m.addAction(UIAlertAction(title: "Outfit ideas", style: .default) { _ in self.outfits() })
         m.addAction(UIAlertAction(title: "Filter strength", style: .default) { _ in self.toggleSlider() })
@@ -436,6 +454,19 @@ final class CameraViewController: UIViewController {
         camera.setZoom(zoom)
     }
 
+    /// The button fills up and glows when it is time.
+    private func showReady(_ level: Int) {
+        guard level != readyLevel else { return }
+        readyLevel = level
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.25)
+        shutterGlow.opacity = level == 2 ? 1 : 0
+        CATransaction.commit()
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: {
+            self.shutterFill.backgroundColor = Theme.good.withAlphaComponent(level == 2 ? 1 : level == 1 ? 0.8 : 0.3)
+        }, completion: nil)
+    }
+
     @objc private func startGuide() {
         UserDefaults.standard.set(true, forKey: "welcomed")
         let w = welcome
@@ -443,56 +474,82 @@ final class CameraViewController: UIViewController {
         UIView.animate(withDuration: 0.25, animations: { w?.alpha = 0 }, completion: { _ in w?.removeFromSuperview() })
     }
 
-    /// The whole idea in three lines, shown once.
+    /// The name sits in a box that glows, the way the guide does.
     private func showWelcome() {
         guard welcome == nil else { return }
         let v = UIView()
-        v.backgroundColor = UIColor.black.withAlphaComponent(0.96)
+        v.backgroundColor = .black
+        v.accessibilityViewIsModal = true
         let sample = UIView()
         sample.layer.cornerRadius = 26
-        sample.layer.borderWidth = 5
+        sample.layer.borderWidth = 3
         sample.layer.borderColor = UIColor.white.cgColor
+        sample.layer.shadowColor = Theme.good.cgColor
+        sample.layer.shadowRadius = 18
+        sample.layer.shadowOffset = .zero
+        sample.layer.shadowOpacity = 0
+        let logo = UILabel()
+        logo.text = Theme.name
+        logo.font = Theme.font(42)
+        logo.textColor = .white
+        logo.textAlignment = .center
+        logo.adjustsFontSizeToFitWidth = true
+        logo.accessibilityLabel = "BurgerBooth"
         let l = UILabel()
         l.numberOfLines = 0
         l.textAlignment = .center
         l.textColor = .white
-        l.font = .systemFont(ofSize: 24, weight: .semibold)
-        l.text = "Put the person or thing in the box.\n\nWhen it turns green, take the photo."
+        l.font = Theme.font(20)
+        l.text = "Put someone or something in the box.\nWhen it glows, take the photo."
         let b = UIButton(type: .custom)
         b.setTitle("Got it", for: .normal)
         b.setTitleColor(.black, for: .normal)
-        b.titleLabel?.font = .systemFont(ofSize: 18, weight: .semibold)
-        b.backgroundColor = .white
+        b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        b.backgroundColor = Theme.good
         b.layer.cornerRadius = 26
         b.addTarget(self, action: #selector(startGuide), for: .touchUpInside)
         view.addSubview(v)
         v.frame = view.bounds
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        for x in [sample, l, b] as [UIView] {
+        for x in [sample, logo, l, b] as [UIView] {
             x.translatesAutoresizingMaskIntoConstraints = false
             v.addSubview(x)
         }
+        let s = v.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             sample.centerXAnchor.constraint(equalTo: v.centerXAnchor),
-            sample.bottomAnchor.constraint(equalTo: l.topAnchor, constant: -36),
-            sample.widthAnchor.constraint(equalToConstant: 130),
-            sample.heightAnchor.constraint(equalToConstant: 165),
-            l.centerYAnchor.constraint(equalTo: v.centerYAnchor, constant: 60),
-            l.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 36),
-            l.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -36),
-            b.topAnchor.constraint(equalTo: l.bottomAnchor, constant: 36),
+            sample.centerYAnchor.constraint(equalTo: v.centerYAnchor, constant: -110),
+            sample.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 40),
+            sample.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -40),
+            sample.heightAnchor.constraint(equalToConstant: 210),
+            logo.centerYAnchor.constraint(equalTo: sample.centerYAnchor),
+            logo.leadingAnchor.constraint(equalTo: sample.leadingAnchor, constant: 24),
+            logo.trailingAnchor.constraint(equalTo: sample.trailingAnchor, constant: -24),
+            l.topAnchor.constraint(equalTo: sample.bottomAnchor, constant: 44),
+            l.leadingAnchor.constraint(equalTo: v.leadingAnchor, constant: 20),
+            l.trailingAnchor.constraint(equalTo: v.trailingAnchor, constant: -20),
+            b.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -28),
             b.centerXAnchor.constraint(equalTo: v.centerXAnchor),
-            b.widthAnchor.constraint(equalToConstant: 180),
+            b.widthAnchor.constraint(equalToConstant: 200),
             b.heightAnchor.constraint(equalToConstant: 52)
         ])
         welcome = v
-        let glow = CABasicAnimation(keyPath: "borderColor")
-        glow.fromValue = UIColor.white.cgColor
-        glow.toValue = Theme.good.cgColor
-        glow.duration = 1.2
-        glow.autoreverses = true
-        glow.repeatCount = .infinity
-        sample.layer.add(glow, forKey: "glow")
+        if UIAccessibility.isReduceMotionEnabled {
+            sample.layer.borderWidth = 8
+            sample.layer.shadowOpacity = 1
+            return
+        }
+        for (path, low, high) in [("borderWidth", 3, 8), ("shadowOpacity", 0, 1)] as [(String, CGFloat, CGFloat)] {
+            let a = CABasicAnimation(keyPath: path)
+            a.fromValue = low
+            a.toValue = high
+            a.duration = 1.4
+            a.autoreverses = true
+            a.repeatCount = .infinity
+            a.isRemovedOnCompletion = false
+            a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            sample.layer.add(a, forKey: path)
+        }
     }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
@@ -548,6 +605,11 @@ final class CameraViewController: UIViewController {
         present(w, animated: true)
     }
 
+    private func dump() {
+        guard presentedViewController == nil else { return }
+        present(DumpViewController(), animated: true)
+    }
+
     @objc private func teach() {
         guard presentedViewController == nil else { return }
         present(TeachViewController(), animated: true)
@@ -600,8 +662,7 @@ final class CameraViewController: UIViewController {
     private func develop(_ data: Data, advice: Advice?) {
         let look = shotLook
         let withDate = dated
-        var tip = ""
-        if let a = advice, !a.ready, a.plan != nil { tip = "Next time: wait for the green box" }
+        let tip = ""
         work.async {
             autoreleasepool {
                 guard let img = Developer.open(data, longest: 2400),
@@ -683,10 +744,10 @@ extension CameraViewController: CameraDelegate {
         }
         guide.update(a)
         follow(a.look)
-        shutterFill.backgroundColor = a.ready ? Theme.good : .white
+        showReady(a.ready ? (a.sure ? 2 : 1) : 0)
         if CACurrentMediaTime() > sayUntil {
-            let words = a.ready && auto ? "Perfect. Hold still" : a.text
-            card.show(words, ready: a.ready, ideas: a.plan != nil && !auto)
+            let words = a.ready && auto ? "Hold still" : a.text
+            card.show(words, ready: a.ready, sure: a.sure, ideas: a.plan != nil && !auto)
         }
         if a.ready && !wasReady { haptic.impactOccurred() }
         wasReady = a.ready
@@ -705,7 +766,7 @@ extension CameraViewController: CameraDelegate {
         let since = readySince ?? now
         readySince = since
         if auto, presentedViewController == nil, !busy, now - lastAuto > 6 {
-            if readySince == now { voice.say("Perfect. Hold still. Three. Two. One.", now: true) }
+            if readySince == now { voice.say("Hold still. Three. Two. One.", now: true) }
             if now - since > 3 && (!voice.talking || now - since > 7) {
                 lastAuto = now
                 shoot()

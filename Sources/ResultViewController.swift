@@ -8,7 +8,7 @@ struct Shot {
     let tip: String
 }
 
-/// The last photo with its score and a share button.
+/// The last photo, and what to do with it.
 final class ResultViewController: UIViewController {
     private let shot: Shot
     private let pic = UIImageView()
@@ -37,19 +37,15 @@ final class ResultViewController: UIViewController {
         close.tintColor = .white
         close.accessibilityLabel = "Close"
         close.addTarget(self, action: #selector(back), for: .touchUpInside)
-        let share = UIButton(type: .custom)
-        share.setTitle("Share", for: .normal)
+        let edit = pill("Edit", #selector(change))
+        let dump = pill("Dump", #selector(collage))
+        dump.accessibilityLabel = "Photo dump"
+        let share = pill("Share", #selector(send))
         share.setTitleColor(.black, for: .normal)
-        share.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
-        share.backgroundColor = .white
-        share.layer.cornerRadius = 26
-        share.addTarget(self, action: #selector(send), for: .touchUpInside)
-        let card = UILabel()
-        card.font = .systemFont(ofSize: 17, weight: .semibold)
-        card.textColor = .white
-        card.textAlignment = .center
-        card.numberOfLines = 2
-        if let a = shot.advice, a.plan != nil { card.text = "\(a.score) out of 100" + (shot.tip.isEmpty ? "" : "\n" + shot.tip) }
+        share.backgroundColor = Theme.good
+        let row = UIStackView(arrangedSubviews: [edit, dump, share])
+        row.distribution = .fillEqually
+        row.spacing = 10
         let zoomer = UIScrollView()
         zoomer.maximumZoomScale = 6
         zoomer.showsVerticalScrollIndicator = false
@@ -59,11 +55,7 @@ final class ResultViewController: UIViewController {
         let twice = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         twice.numberOfTapsRequired = 2
         zoomer.addGestureRecognizer(twice)
-        let edit = UIButton(type: .custom)
-        edit.setTitle("Edit", for: .normal)
-        edit.titleLabel?.font = .systemFont(ofSize: 17)
-        edit.addTarget(self, action: #selector(change), for: .touchUpInside)
-        for v in [zoomer, close, edit, card, share] as [UIView] {
+        for v in [zoomer, close, row] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
@@ -73,22 +65,25 @@ final class ResultViewController: UIViewController {
             close.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 6),
             close.widthAnchor.constraint(equalToConstant: 48),
             close.heightAnchor.constraint(equalToConstant: 48),
-            edit.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -18),
-            edit.centerYAnchor.constraint(equalTo: close.centerYAnchor),
-            edit.heightAnchor.constraint(equalToConstant: 48),
             zoomer.topAnchor.constraint(equalTo: close.bottomAnchor),
             zoomer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             zoomer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            zoomer.bottomAnchor.constraint(equalTo: card.topAnchor, constant: -8),
-            card.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 12),
-            card.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -12),
-            card.heightAnchor.constraint(equalToConstant: card.text == nil ? 0 : 52),
-            card.bottomAnchor.constraint(equalTo: share.topAnchor, constant: -14),
-            share.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
-            share.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -16),
-            share.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -16),
-            share.heightAnchor.constraint(equalToConstant: 52)
+            zoomer.bottomAnchor.constraint(equalTo: row.topAnchor, constant: -16),
+            row.leadingAnchor.constraint(equalTo: s.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: s.trailingAnchor, constant: -16),
+            row.bottomAnchor.constraint(equalTo: s.bottomAnchor, constant: -16),
+            row.heightAnchor.constraint(equalToConstant: 52)
         ])
+    }
+
+    private func pill(_ title: String, _ action: Selector) -> UIButton {
+        let b = UIButton(type: .custom)
+        b.setTitle(title, for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        b.backgroundColor = Theme.panel
+        b.layer.cornerRadius = 26
+        b.addTarget(self, action: action, for: .touchUpInside)
+        return b
     }
 
     override func viewDidLayoutSubviews() {
@@ -110,10 +105,12 @@ final class ResultViewController: UIViewController {
 
     @objc private func change() { onEdit?() }
 
+    @objc private func collage() { present(DumpViewController(), animated: true) }
+
     @objc private func back() { dismiss(animated: true) }
 
     @objc private func send() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("haze.jpg")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("burgerbooth.jpg")
         let item: Any = (try? shot.data.write(to: url)) == nil ? shot.image : url
         present(UIActivityViewController(activityItems: [item], applicationActivities: nil), animated: true)
     }
