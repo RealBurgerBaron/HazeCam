@@ -276,13 +276,13 @@ final class DumpViewController: UIViewController {
         } else {
             note.text = picks.count < 2 ? "Pick 2 to 6 photos" : "Tap the picture to change the layout"
         }
-        backButton.setTitle(light ? "Black" : "White", for: .normal)
+        backButton.setTitle(light ? "Black page" : "White page", for: .normal)
         backButton.accessibilityLabel = light ? "Black background" : "White background"
         page.accessibilityLabel = "Photo dump with \(picks.count) photos"
         let on = picks.count >= 2 && result != nil
         for b in [saveButton, shareButton, layoutButton, backButton] {
             b.isEnabled = on
-            b.alpha = on ? 1 : 0.4
+            b.alpha = on ? 1 : urls.count < 2 ? 0 : 0.4
         }
     }
 

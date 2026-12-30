@@ -38,7 +38,7 @@ final class ResultViewController: UIViewController {
         close.accessibilityLabel = "Close"
         close.addTarget(self, action: #selector(back), for: .touchUpInside)
         let edit = pill("Edit", #selector(change))
-        let dump = pill("Dump", #selector(collage))
+        let dump = pill("Photo dump", #selector(collage))
         dump.accessibilityLabel = "Photo dump"
         let share = pill("Share", #selector(send))
         share.setTitleColor(.black, for: .normal)

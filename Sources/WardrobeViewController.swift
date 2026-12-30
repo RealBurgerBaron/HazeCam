@@ -397,7 +397,7 @@ final class OutfitViewController: UIViewController {
     private func label(_ text: String, size: CGFloat, weight: UIFont.Weight, color: UIColor) -> UILabel {
         let l = UILabel()
         l.text = text
-        l.font = .systemFont(ofSize: size, weight: weight)
+        l.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: size, weight: weight), maximumPointSize: size * 1.6)
         l.textColor = color
         l.numberOfLines = 0
         return l

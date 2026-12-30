@@ -15,7 +15,7 @@ final class HintBar: UIView {
         layer.borderColor = Theme.good.cgColor
         fill.backgroundColor = Theme.good
         fill.alpha = 0
-        label.font = Theme.font(20)
+        label.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: Theme.font(20), maximumPointSize: 28)
         label.textColor = .white
         label.numberOfLines = 2
         label.accessibilityTraits = .updatesFrequently
@@ -24,7 +24,7 @@ final class HintBar: UIView {
         another.setTitle("New idea", for: .normal)
         another.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         another.setTitleColor(.white, for: .normal)
-        another.backgroundColor = UIColor.white.withAlphaComponent(0.2)
+        another.backgroundColor = UIColor.white.withAlphaComponent(0.12)
         another.layer.cornerRadius = 22
         for v in [blur, fill, label, another] as [UIView] { addSubview(v) }
         show("Looking for a good shot", ready: false, ideas: false)
@@ -54,7 +54,7 @@ final class HintBar: UIView {
         }
         if ready != self.ready {
             self.ready = ready
-            another.backgroundColor = (ready ? UIColor.black : UIColor.white).withAlphaComponent(ready ? 0.75 : 0.2)
+            another.backgroundColor = (ready ? UIColor.black : UIColor.white).withAlphaComponent(ready ? 0.75 : 0.12)
             UIView.animate(withDuration: 0.25) { self.fill.alpha = ready ? 1 : 0 }
         }
     }

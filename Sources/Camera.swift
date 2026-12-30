@@ -260,7 +260,7 @@ final class Camera: NSObject {
     private func shootReal() {
         sessionQueue.async {
             guard self.session.isRunning, let c = self.still.connection(with: .video), c.isActive else {
-                DispatchQueue.main.async { self.delegate?.camera(self, photo: nil) }
+                self.darkroom.async { DispatchQueue.main.async { self.delegate?.camera(self, photo: nil) } }
                 return
             }
             let s: AVCapturePhotoSettings
@@ -628,8 +628,10 @@ extension Camera: AVCapturePhotoCaptureDelegate {
             DispatchQueue.main.async { self.delegate?.cameraTook(self) }
             self.darkroom.async {
                 var final = data
-                if let r = raw, let d = data, let clean = Untouched.develop(raw: r, like: d) { final = clean }
-                if cut > 1, let d = final { final = Untouched.crop(d, zoom: cut) ?? d }
+                // In the background the graphics chip is off limits and would give a black picture
+                let away = { DispatchQueue.main.sync { UIApplication.shared.applicationState == .background } }
+                if let r = raw, let d = data, !away(), let clean = Untouched.develop(raw: r, like: d), !away() { final = clean }
+                if cut > 1, let d = final { final = Untouched.crop(d, zoom: cut, slow: true) ?? d }
                 DispatchQueue.main.async { self.delegate?.camera(self, photo: final) }
             }
         }

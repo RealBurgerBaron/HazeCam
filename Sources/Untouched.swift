@@ -28,7 +28,7 @@ enum Untouched {
     }
 
     /// The middle of the picture, as large as the zoom showed it.
-    static func crop(_ data: Data, zoom: CGFloat) -> Data? {
+    static func crop(_ data: Data, zoom: CGFloat, slow: Bool = false) -> Data? {
         guard zoom > 1, let img = CIImage(data: data, options: [.applyOrientationProperty: true]),
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let e = img.extent
@@ -37,7 +37,9 @@ enum Untouched {
         var notes = img.properties
         notes[kCGImagePropertyOrientation as String] = 1
         let key = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-        return context.jpegRepresentation(of: part.settingProperties(notes), colorSpace: space, options: [key: 0.95])
+        // The processor does this job even when the app is in the background
+        let ctx = slow ? CIContext(options: [.useSoftwareRenderer: true]) : context
+        return ctx.jpegRepresentation(of: part.settingProperties(notes), colorSpace: space, options: [key: 0.95])
     }
 
     /// Turns the picture the way `own` stands. Nil when they do not show the same thing at about the same brightness.

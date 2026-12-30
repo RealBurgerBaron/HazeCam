@@ -52,6 +52,7 @@ final class CameraViewController: UIViewController {
     private let outbox = Outbox.standard()
     private var working: Set<String> = []  // Photos being finished right now
     private var asked = false
+    private var retried: Set<String> = []
     private var restedAt: Date?
     private var readySince: CFTimeInterval?
     private var lastAuto: CFTimeInterval = 0
@@ -69,7 +70,7 @@ final class CameraViewController: UIViewController {
         let d = UserDefaults.standard
         picked = min(Look.all.count - 1, max(0, d.integer(forKey: "look")))
         autoLook = true  // A filter picked last week should not surprise anyone today
-        auto = d.bool(forKey: "auto")
+        auto = false  // Never surprise someone who just picked up the phone
         dated = d.bool(forKey: "date")
         slider.minimumValue = 0
         slider.maximumValue = 1.4
@@ -350,7 +351,7 @@ final class CameraViewController: UIViewController {
             let on = b.tag == mode.rawValue
             b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
             b.setTitleColor(on ? .white : Theme.quiet, for: .normal)
-            b.alpha = on ? 1 : 0.75
+            b.alpha = 1
             b.accessibilityTraits = on ? [.button, .selected] : .button
         }
         if let b = lookButtons.first(where: { autoLook ? $0.tag == -1 : $0.tag == picked }), lookScroll.bounds.width > 0 {
@@ -396,6 +397,7 @@ final class CameraViewController: UIViewController {
         let m = UIAlertController(title: Expiry.text(Expiry.date()), message: nil, preferredStyle: .actionSheet)
         m.overrideUserInterfaceStyle = .dark
         m.view.tintColor = .white
+        m.addAction(UIAlertAction(title: auto ? "Hands free: on" : "Hands free: off", style: .default) { _ in self.toggleAuto() })
         m.addAction(UIAlertAction(title: "Photo dump", style: .default) { _ in self.dump() })
         m.addAction(UIAlertAction(title: "Edit a photo", style: .default) { _ in self.pick() })
         m.addAction(UIAlertAction(title: "Outfit ideas", style: .default) { _ in self.outfits() })
@@ -473,7 +475,7 @@ final class CameraViewController: UIViewController {
         shutterGlow.opacity = level == 2 ? 1 : 0
         CATransaction.commit()
         UIView.animate(withDuration: 0.25, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: {
-            self.shutterFill.backgroundColor = Theme.good.withAlphaComponent(level == 2 ? 1 : level == 1 ? 0.8 : 0.3)
+            self.shutterFill.backgroundColor = Theme.good.withAlphaComponent(level == 0 ? 0.88 : 1)
         }, completion: nil)
     }
 
@@ -509,8 +511,8 @@ final class CameraViewController: UIViewController {
         l.numberOfLines = 0
         l.textAlignment = .center
         l.textColor = .white
-        l.font = Theme.font(20)
-        l.text = "Put someone or something in the box.\nWhen it glows, take the photo."
+        l.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: Theme.font(20), maximumPointSize: 28)
+        l.text = "Fill the box.\nWhen it glows, take the photo."
         let b = UIButton(type: .custom)
         b.setTitle("Got it", for: .normal)
         b.setTitleColor(.black, for: .normal)
@@ -616,6 +618,7 @@ final class CameraViewController: UIViewController {
             self.autoLook = false
             self.picked = i
             self.refresh()
+            self.say(name + " filter is on", "")
         }
         present(w, animated: true)
     }
@@ -676,16 +679,24 @@ final class CameraViewController: UIViewController {
     private func develop(_ data: Data, _ start: Outbox.Job, look: Look, advice: Advice?, quiet: Bool = false) {
         var job = start
         working.insert(job.id)
-        let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+        // On disk before anything else, so closing the app cannot lose it
+        let kept = quiet || outbox.add(data, job)
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            if task != .invalid {
+                UIApplication.shared.endBackgroundTask(task)
+                task = .invalid
+            }
+        }
+        task = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
         work.async {
             autoreleasepool {
                 job.tries += 1
-                let kept = quiet ? true : self.outbox.add(data, job)
-                if quiet { self.outbox.update(job) }
+                if kept { self.outbox.update(job) }
                 // After two failed starts, save the plain photo rather than nothing
                 var jpg = data
                 if job.tries <= 2, let img = Developer.open(data, longest: 2400),
-                   let final = Developer.render(img, look: look, dated: job.dated),
+                   let final = Developer.render(img, look: look, dated: job.dated, taken: job.taken),
                    let made = final.jpegData(compressionQuality: 0.9) {
                     jpg = made
                     if !quiet { PhotoShelf.add(made) }
@@ -696,10 +707,16 @@ final class CameraViewController: UIViewController {
                 }
                 let gate = DispatchSemaphore(value: 0)
                 Developer.save(jpg, taken: job.taken) { error in
-                    if error == nil { self.outbox.remove(job) }
+                    if error == nil {
+                        self.outbox.remove(job)
+                    } else if kept {
+                        job.tries = 0  // Only a crash counts as a try
+                        self.outbox.update(job)
+                    }
                     DispatchQueue.main.async {
                         self.working.remove(job.id)
-                        UIApplication.shared.endBackgroundTask(task)
+                        end()
+                        if quiet { self.retryWaiting(fresh: false) }
                         if let e = error {
                             self.notSaved(e, kept: kept)
                         } else if !quiet && self.working.isEmpty && self.orders.isEmpty {
@@ -713,13 +730,16 @@ final class CameraViewController: UIViewController {
         }
     }
 
-    /// Photos that could not be saved before get another chance.
-    private func retryWaiting() {
+    /// Photos that could not be saved before get another chance, one after the other.
+    private func retryWaiting(fresh: Bool = true) {
         guard Developer.maySave else { return }
-        for job in outbox.waiting() where !working.contains(job.id) {
+        if fresh { retried = [] }
+        for job in outbox.waiting() where !working.contains(job.id) && !retried.contains(job.id) {
+            retried.insert(job.id)
             guard let d = outbox.original(job) else { continue }
             let look = (Look.all.first { $0.name == job.look } ?? Look.all[0]).scaled(CGFloat(job.strength))
             develop(d, job, look: look, advice: nil, quiet: true)
+            return
         }
     }
 
@@ -813,7 +833,7 @@ extension CameraViewController: CameraDelegate {
         follow(a.look)
         showReady(a.ready ? (a.sure ? 2 : 1) : 0)
         if CACurrentMediaTime() > sayUntil {
-            let words = a.ready && auto ? "Hold still" : a.text
+            let words = !sliderBox.isHidden ? "Tap the picture when done" : a.ready && auto ? "Hold still" : a.text
             card.show(words, ready: a.ready, sure: a.sure, ideas: a.plan != nil && !auto)
         }
         if a.ready && !wasReady { haptic.impactOccurred() }
@@ -843,7 +863,12 @@ extension CameraViewController: CameraDelegate {
     }
 
     /// The picture is taken. The rest happens in the background, so the next one can be taken now.
-    func cameraTook(_ camera: Camera) { busy = false }
+    func cameraTook(_ camera: Camera) {
+        busy = false
+        guard auto else { return }
+        voice.say("Got it. Next pose.", now: true)
+        camera.anotherIdea()
+    }
 
     func camera(_ camera: Camera, photo: Data?) {
         busy = false
@@ -858,7 +883,7 @@ extension CameraViewController: CameraDelegate {
 
     func cameraFailed(_ camera: Camera, message: String) {
         sayUntil = .greatestFiniteMagnitude
-        card.show("Camera is off", ready: false, ideas: false)
+        card.show("Camera is off. Turn it on in Settings", ready: false, ideas: false)
         guard presentedViewController == nil else { return }
         let a = UIAlertController(title: "Camera is off", message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Open Settings", style: .default) { _ in self.openSettings() })

@@ -16,7 +16,7 @@ enum Developer {
             .cropped(to: size)
     }
 
-    static func render(_ source: CIImage, look: Look, angle: CGFloat = 0, dated: Bool = false) -> UIImage? {
+    static func render(_ source: CIImage, look: Look, angle: CGFloat = 0, dated: Bool = false, taken: Date = Date()) -> UIImage? {
         var img = source
         if abs(angle) > 0.05 {
             img = img.applyingFilter("CIStraightenFilter", parameters: ["inputAngle": angle * .pi / 180])
@@ -33,7 +33,7 @@ enum Developer {
         let ctx = away ? CIContext(options: Look.options.merging([.useSoftwareRenderer: true]) { $1 }) : Look.context
         guard let cg = ctx.createCGImage(out, from: out.extent, format: .RGBA8,
                                          colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else { return nil }
-        return dated ? stamped(cg) : UIImage(cgImage: cg)
+        return dated ? stamped(cg, taken) : UIImage(cgImage: cg)
     }
 
     /// False when saving would only ask or fail.
@@ -64,14 +64,14 @@ enum Developer {
         }
     }
 
-    static func stampText() -> String {
+    static func stampText(_ day: Date = Date()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "''yy MM dd"
-        return f.string(from: Date())
+        return f.string(from: day)
     }
 
-    private static func stamped(_ cg: CGImage) -> UIImage {
+    private static func stamped(_ cg: CGImage, _ day: Date) -> UIImage {
         let size = CGSize(width: cg.width, height: cg.height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -81,7 +81,7 @@ enum Developer {
             let glow = NSShadow()
             glow.shadowColor = UIColor(red: 1, green: 0.3, blue: 0.1, alpha: 0.9)
             glow.shadowBlurRadius = size.width * 0.012
-            let text = NSAttributedString(string: stampText(), attributes: [
+            let text = NSAttributedString(string: stampText(day), attributes: [
                 .font: UIFont.monospacedDigitSystemFont(ofSize: size.width * 0.04, weight: .semibold),
                 .foregroundColor: stampColor, .shadow: glow
             ])
