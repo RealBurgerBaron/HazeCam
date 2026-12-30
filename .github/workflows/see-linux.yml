@@ -15,6 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Scene network code
+        run: |
+          mkdir -p w/t; for f in Plan Evidence Sense; do grep -v "^import Core\|^import Vision" Sources/$f.swift > w/t/$f.swift; done
+          swiftc -swift-version 5 -typecheck -parse-as-library w/t/*.swift Test/see/stub-vision.swift && for f in Camera Taste Director; do swiftc -frontend -parse Sources/$f.swift; done
       - name: Director
         run: |
           mkdir -p out w/s w/d w/j; echo ${{ github.sha }} > out/sha.txt
