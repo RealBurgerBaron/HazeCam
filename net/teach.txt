@@ -1,0 +1,162 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+2698 photos
+learn 1867 twins of held-out photos left out 314 wrong photos dropped 131 kept 1422 | check 420 test 411
+  treat        kept   86  dropped   3  check 28  test 30  label doubted in check+test 1
+  sign         kept  101  dropped   9  check 28  test 30  label doubted in check+test 3
+  shopWindow   kept   73  dropped   9  check 28  test 30  label doubted in check+test 9
+  vending      kept   89  dropped   7  check 28  test 30  label doubted in check+test 6
+  lantern      kept   96  dropped  14  check 28  test 30  label doubted in check+test 5
+  corridor     kept  112  dropped   4  check 28  test 29  label doubted in check+test 2
+  trainWindow  kept  105  dropped  10  check 28  test 0  label doubted in check+test 1
+  shelves      kept   95  dropped   9  check 28  test 30  label doubted in check+test 13
+  station      kept   85  dropped   9  check 28  test 30  label doubted in check+test 7
+  crosswalk    kept  111  dropped   7  check 28  test 30  label doubted in check+test 1
+  view         kept   93  dropped   5  check 28  test 30  label doubted in check+test 3
+  street       kept   86  dropped  15  check 28  test 30  label doubted in check+test 10
+  mirror       kept   91  dropped   9  check 28  test 22  label doubted in check+test 0
+  detail       kept  106  dropped   4  check 28  test 30  label doubted in check+test 11
+  none         kept   93  dropped  17  check 28  test 30  label doubted in check+test 6
+  drop trainWindow looks like station | Yamanote Line | Rush hour at Shinjuku 01.jpg
+  drop none looks like corridor | Ceilings | Ceiling fall.jpg
+  drop station looks like vending | Interior of Tokyo Station | Japan Post Angle Special Model 4 Mailbox.jpg
+  drop shopWindow looks like street | Convenience stores in Japan | Asahikawa Terminal.jpg
+  drop shelves looks like sign | Interiors of shops in Japan | セット値引き.jpg
+  drop shelves looks like sign | Interiors of shops in Japan | まとめ値引き.jpg
+  drop shopWindow looks like mirror | Shop windows | Bookstore after riots.jpg
+  drop lantern looks like sign | Street lights in Japan | Dōdō555.JPG
+  drop view looks like street | Autumn in Japan | Hōshi Onsen in autumn.jpg
+  drop shopWindow looks like mirror | Restaurants in Tokyo | Matsushitabrothers.jpg
+  drop station looks like vending | Interior of Yokohama Station | MV35&MV30.jpg
+  drop none looks like view | Clouds | Mae Hong Son.jpg
+  drop vending looks like station | Vending machines in South Korea | Yeouido02.jpg
+  drop mirror looks like view | Reflections of people | Doomed fish - geograph.org.uk - 1214726.jpg
+  drop lantern looks like trainWindow | Street lights in the United Kingdom | Laxey Station - geograph.org.uk - 1528737.jpg
+  drop sign looks like station | Signs in Tokyo | Discrimination in planetpark1.jpg
+  drop station looks like lantern | Interiors of train stations | Medellin - Estación del Ferrocarril de Antioquia 15.jpg
+  drop vending looks like station | Vending machines in South Korea | Ticketmachine seoul skorea.jpg
+  drop vending looks like station | Vending machines in the United Kingdom | Birmingham Moor Street Station - ticket machines (6315781878) (2).jpg
+  drop none looks like view | Clouds | ZA-WC-outeniqua-wolken.jpg
+  drop mirror looks like none | Wall mirrors | Adminstratiegebouw, interieur Petruszaal - Amsterdam - 20014859 - RCE.jpg
+  drop shopWindow looks like crosswalk | Shops in Berlin | Berlin schoeneberg innsbrucker platz 30.09.2012 12-07-13.jpg
+  drop corridor looks like crosswalk | Pedestrian tunnels in Hong Kong | HK PolyU campus view Hong Chong Road May-2013.JPG
+  drop none looks like lantern | Ceilings | Ceiling5.JPG
+  drop vending looks like shopWindow | Beverage vending machines in Japan | Tomei-Gotemba.JPG
+  drop station looks like corridor | Interiors of train stations | Train Station of Tskaltubo - waiting room.jpg
+  drop mirror looks like corridor | Dressing rooms | Budapest Széchenyi-Bad Umkleide 1.JPG
+  drop street looks like detail | Streets in Japan | A stray dog and a cage with drinking water system at Mt.Fuji.jpg
+  drop corridor looks like station | Corridors in Japan | TVs to Keep You Abreast of the Action (3911758289).jpg
+  drop street looks like crosswalk | Streets in Tokyo | Japan - Tokyo - Crossroad.jpg
+  drop shopWindow looks like trainWindow | FamilyMart in Japan | HSOR-101A FamilyMart.jpg
+  drop none looks like corridor | Offices | Beforward entrance.JPG
+  drop lantern looks like shopWindow | Street lights in Japan | Gozenyu 201508.JPG
+  drop mirror looks like sign | Dressing rooms | Changeroom symbol on sign close up.jpg
+  drop station looks like corridor | ? station interior | The Oktyabrskaya Station Interior.jpg
+  drop vending looks like sign | Beverage vending machines | Libochovičky-směrovka-k-pivoautomatu2016.jpg
+  drop none looks like shelves | Offices | Added a desk in my study (15388372627).jpg
+  drop street looks like view | Streets in Japan | 2015-12-17 Haterumajima Gaillardia on the road 波照間島路傍の花々「ガイラルディア」 (Gaillardia) 別
+  drop crosswalk looks like station | Pedestrian crossings in Taiwan | Fubon Chengde Building 20161008c.jpg
+  drop treat looks like detail | Ramen | Demaeki.jpg
+  drop shopWindow looks like vending | FamilyMart in Japan | Walkin cvs.jpg
+  drop shelves looks like none | Bookcases | Chao Sam Phraya Museum - 2017-02-13 (020).jpg
+  drop trainWindow looks like crosswalk | Trams in Japan | 1 Chome Sakuramachi, Toyama-shi, Toyama-ken 930-0003, Japan - panoramio (21).jpg
+  drop station looks like shopWindow | Interior of Yokohama Station | アルバ@横浜駅 (4848880787).jpg
+  drop none looks like sign | Brick walls | - ON (25665544424).jpg
+  drop trainWindow looks like detail | Views from trains | CURIOUS MONKEY.jpg
+  drop view looks like lantern | Bamboo forests | 2341 - bamboo - Alain Van den Hende 17072341 Licence CC BY-SA-4.0.jpg
+  drop lantern looks like station | Light bulbs | 02-138th Street-Grand Concourse; IRT Jerome Ave.jpg
+  drop shelves looks like none | Bookcases | Bookcase (AM 2000.55.1-4).jpg
+  drop shelves looks like mirror | Bookcases | Bookcase (AM 2000.55.1-9).jpg
+  drop mirror looks like vending | Dressing rooms | Changing room in Rustavi.jpg
+  drop none looks like mirror | Brick walls | 500px photo (52567914).jpeg
+  drop corridor looks like trainWindow | Pedestrian tunnels in Hong Kong | ATENU503 at Cross Harbour Tunnel Toll Plaza (20190124120909).jpg
+  drop corridor looks like trainWindow | Pedestrian tunnels in Hong Kong | ATENU1506 at Cross Harbour Tunnel Toll Plaza (20181130105810).jpg
+  drop street looks like sign | Dōtonbori | Kirin Plaza Shinsaibashi(Ebisubashi) Osaka Japan Late1990's.jpg
+  drop crosswalk looks like street | Shibuya Crossing | Tokyo Shibuya Crossing 02.jpg
+  drop lantern looks like sign | Street lights in Japan | 20180506 Unknown interchange.jpg
+  drop shopWindow looks like street | 7-Eleven in Japan | Views at night in April of 2019 around the Ueno neighborhood in Tokyo 33.jpg
+  drop street looks like corridor | Alleys | Alley (172877907).jpeg
+  drop none looks like mirror | Human hands | 1 иллюстрация теории происхождения вирусов.jpg
+  drop street looks like crosswalk | Streets in Kyoto | Bicycle guide arrow.jpg
+  drop street looks like shopWindow | Shōtengai | Sukajyan2.jpg
+  drop street looks like view | Alleys | Alley lined with twisted Plumeria tree trunks overgrowing the steep stone stairs
+  drop sign looks like shopWindow | Shop signs | Bookstore with two signs in Bilbao.jpg
+  drop sign looks like shopWindow | Neon signs in France | Restaurant Pamukkale Rue Notre Dame - Fontenay-sous-Bois (FR94) - 2021-02-20 - 1
+  drop treat looks like sign | Breakfasts | Śniadania Ghost sign in Świętej Anny Street in Kraków, Poland, 2019.jpg
+  drop shopWindow looks like street | Shops in Japan | Tokyo, Japan (14625090830).jpg
+  drop trainWindow looks like corridor | Yamanote Line | Ebisu Garden Place near the Yamanote line.jpg
+  drop trainWindow looks like station | Trams in Japan | COVID-19 Monitoring test site in Orion Square, Apr. 2021.jpg
+  drop detail looks like crosswalk | Motorcycles in Japan | Kita 20210706-11.jpg
+  drop none looks like street | Brick walls | Avenida El Paraíso, San Antonio Pajonal.jpg
+  drop crosswalk looks like street | Shibuya Crossing | SANY0170 (3157961598).jpg
+  drop lantern looks like corridor | Street lights in Japan | Hakusan tunnel 37.36215,138.8824.jpg
+  drop lantern looks like street | Lanterns in Japan | JapaneseTraditional Food Street.jpg
+  drop sign looks like shopWindow | Shop signs | Articoli per fumatori Moli sign - 6nnn copia 2.jpg
+  drop vending looks like shopWindow | Coca-Cola vending machines | 2012-12-27 Yingge Old Street 01.jpg
+  drop sign looks like shopWindow | Shop signs in Japan | Akai-Tori-Umaimon-dori.jpg
+  drop mirror looks like sign | Dressing rooms | Akraneshöllin, Akranes - Iceland - 2018 F.jpg
+  drop street looks like lantern | Streets in Paris | Balloons along a Street in Bercy Village.jpg
+  drop lantern looks like street | Paper lanterns | Buildings in Porto 14.jpg
+  drop shelves looks like shopWindow | Record shops | Keltainen jäänsärkijä.jpg
+  drop detail looks like street | Motorcycles in Japan | Ginza-4-chome.jpg
+  drop trainWindow looks like crosswalk | Trams in Japan | Kyobashi station okayama 2.jpg
+  drop shopWindow looks like treat | 7-Eleven in Japan | Beef makunouchi bento of 7-Eleven in Japan.jpg
+  drop street looks like detail | Streets in Paris | Bass (38409780346).jpg
+  drop street looks like shopWindow | Streets in Paris | Change of year ! (50782814728).jpg
+  drop sign looks like crosswalk | Signs in Tokyo | Kurayami-zaka (Motoazabu, Minato) 02.jpg
+  drop sign looks like crosswalk | Signs in Tokyo | Kurayami-zaka (Motoazabu, Minato) 04.jpg
+  drop treat looks like shopWindow | Doughnuts | 02023 0563 Hot doughnuts.jpg
+  drop trainWindow looks like view | Views from trains | Dedinky z vlaku (2019).jpg
+  drop street looks like shelves | Akihabara | Akihabara (53443862645).jpg
+  drop street looks like vending | Akihabara | Akihabara (53443451876).jpg
+  drop lantern looks like street | Sky lanterns | Armenian street-penang-095807253.jpg
+  drop trainWindow looks like sign | Yamanote Line | Along Yamanote line between Harajuku and Shibuya 5.jpg
+  drop none looks like corridor | Offices | Ateliers234-180911 ateliers 234 agence -jfalsimagne-55-personnalise-1800x1200.jp
+  drop sign looks like crosswalk | Signs in Japan | Fukushima Prefectural Road Route 246 (Oriki Dogihara Hisanohama Line) at Oriki, 
+  drop trainWindow looks like view | Views from trains | Level crossing, Isle of Wight Steam Railway - geograph.org.uk - 6347774.jpg
+  drop street looks like crosswalk | Akihabara | Akihabara (9114126729).jpg
+  drop sign looks like view | Signs in Japan | Trail from Yoshino Baigo Park to Mount Hinode (13438628385).jpg
+  drop shelves looks like shopWindow | Record shops | Fantagraphics Georgetown.jpg
+  drop station looks like street | Shinjuku Station | Shinjuku 8-20-2005 6-43-17 PM.jpg
+  drop trainWindow looks like street | Yamanote Line | Ueno 20241210 133139.jpg
+  drop crosswalk looks like shopWindow | Pedestrian crossings in Taiwan | Simple Mart Hsinchu Songling Store and zebra crossing 20250207.jpg
+  drop crosswalk looks like corridor | Pedestrian crossings in the United Kingdom | View under the Mancunian Way, Manchester, UK 05.jpg
+  drop shelves looks like sign | Record shops | Southeast Portland, Oregon, March 2025, 090 (cropped).jpg
+  drop view looks like sign | Hiking trails in Japan | Hiking trails of Awajigato 20250429 (7).jpg
+  drop view looks like sign | Hiking trails in Japan | Hiking trails of Awajigato 20250429 (8).jpg
+  drop vending looks like station | Beverage vending machines | Southern Cross railway station Melbourne CBD May 15, 2025 202505151823 IMG 7982.
+  drop none looks like view | Clouds | GER Cochem, Moselsteig, Aussicht 002.jpg
+  drop lantern looks like mirror | Candles | Candle-lit framed Socorro Cavite Antes (Left) and Federico Abdon Antes Jr. ( Exp
+  drop lantern looks like mirror | Candles | Candle-lit framed Socorro Cavite Antes (Left) and Federico Abdon Antes Jr. ( Coo
+  drop lantern looks like mirror | Candles | Candle-lit framed Socorro Cavite Antes (Left) and Federico Abdon Antes Jr. (Brig
+  drop crosswalk looks like sign | Pedestrian crossings in the United States | Crosswalk Bricks Arlington, VA.jpg
+  drop mirror looks like sign | Reflections in mirrors | A Danish twin (img-6252-2-cc).jpg
+  drop none looks like lantern | Ceilings | Alex ceiling.jpg
+  drop none looks like view | Clouds | Parc départemental Georges-Valbon 10.jpg
+  drop station looks like trainWindow | Interiors of metro stations | Brusel, BN M3 č. 239.jpg
+  drop mirror looks like none | Dressing rooms | 2025 Haunted Holidays Tours at The Rave 24 (Main Dressing Room).jpg
+  drop mirror looks like none | Dressing rooms | 2025 Haunted Holidays Tours at The Rave 26 (Main Dressing Room).jpg
+  drop none looks like station | Offices | 2013-05-29 TXL Flughafen Berlin-Tegel Hauptgebäude.jpg
+  drop shelves looks like shopWindow | Record shops | The Electric Monk record shop Nice 2026.JPG
+  drop none looks like lantern | Ceilings | Ceiling (48138120421).jpg
+  drop lantern looks like shopWindow | Lanterns in Japan | Goze Mokudon bench-shaped andon lantern under gangi at Goze Museum Takada, Joets
+  drop view looks like shelves | Mount Fuji | Mt Fuji Climb (9784513).jpg
+  drop street looks like trainWindow | Akihabara | Akihabara - Akihabara435.jpg
+  drop lantern looks like street | Sky lanterns | Night markets of Taipei - TaipeiNM4950.jpg
+  drop crosswalk looks like sign | Shibuya Crossing | 乃木坂46金川紗耶のサイン入りメッセージ SHIBUYA TSUTAYA B2F 2026年7月4日の渋谷 202607042107 IMG 7212.jpg
+  drop detail looks like mirror | Cats | CatPencilwithMiniCatPencil.jpg
+  drop detail looks like view | Flowers | B29 Lumajang.jpg
+  drop station looks like trainWindow | Interiors of metro stations | Estação Nova Suíça (Metrô BH) 07.jpg
+  drop none looks like treat | Blue sky | Variety of appetizers presented on table made of barrels.jpg
+the large network on check: 0.657
