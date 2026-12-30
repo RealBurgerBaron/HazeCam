@@ -1,0 +1,131 @@
+Downloading: "https://download.pytorch.org/models/mobilenet_v3_large-5c1a4163.pth" to /home/runner/.cache/torch/hub/checkpoints/mobilenet_v3_large-5c1a4163.pth
+  0%|          | 0.00/21.1M [00:00<?, ?B/s]100%|██████████| 21.1M/21.1M [00:00<00:00, 355MB/s]
+50 0.5 min  pass 1.1  loss 1.618
+100 0.9 min  pass 2.3  loss 1.320
+150 1.3 min  pass 3.4  loss 1.307
+200 2.0 min  pass 4.5  loss 1.756
+250 2.6 min  pass 5.6  loss 1.408
+300 3.3 min  pass 6.8  loss 1.135
+350 4.0 min  pass 7.9  loss 1.381
+400 4.6 min  pass 9.0  loss 1.155
+450 5.3 min  pass 10.1  loss 1.102
+500 6.0 min  pass 11.3  loss 0.921
+550 6.6 min  pass 12.4  loss 0.928
+600 7.3 min  pass 13.5  loss 1.029
+650 8.0 min  pass 14.6  loss 0.926
+700 8.7 min  pass 15.8  loss 0.920
+750 9.3 min  pass 16.9  loss 1.067
+800 10.0 min  pass 18.0  loss 0.989
+850 10.7 min  pass 19.1  loss 1.007
+900 11.4 min  pass 20.3  loss 1.115
+950 12.0 min  pass 21.4  loss 0.912
+1000 12.7 min  pass 22.5  loss 0.928
+1050 13.4 min  pass 23.6  loss 0.790
+1100 14.0 min  pass 24.8  loss 0.774
+1150 14.7 min  pass 25.9  loss 0.816
+1200 15.4 min  pass 27.0  loss 0.940
+1250 16.1 min  pass 28.1  loss 0.710
+1300 16.7 min  pass 29.3  loss 0.769
+1350 17.4 min  pass 30.4  loss 0.774
+scikit-learn version 1.10.0 is not supported. Minimum required version: 0.17. Maximum required version: 1.5.1. Disabling scikit-learn conversion API.
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLCPUComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLGPUComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLNeuralEngineComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLComputePlanProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelAssetProxy: No module named 'coremltools.libcoremlpython'
+mobilenet_v3_large steps 1395 heat 1.1 check: right 0.598 with phone-like views 0.574 loss 1.434
+sure from {'treat': 0.97, 'sign': 0.97, 'shopWindow': 0.97, 'vending': 0.97, 'lantern': 0.97, 'corridor': 0.97, 'trainWindow': 0.97, 'shelves': 0.97, 'station': 0.97, 'crosswalk': 0.97, 'view': 0.97, 'street': 0.97, 'mirror': 0.97, 'detail': 0.97, 'none': 0.97} 
+sure on 0.014 of those right 0.957
+  treat        right  27/ 28  sure   1  sure but wrong  0 | mirror 1
+  sign         right  17/ 28  sure   0  sure but wrong  0 | shopWindow 4, vending 2, station 2, shelves 1, crosswalk 1, none 1
+  shopWindow   right  10/ 28  sure   0  sure but wrong  0 | treat 7, shelves 4, lantern 2, crosswalk 2, station 1, view 1, corridor 1
+  vending      right  21/ 28  sure   2  sure but wrong  0 | shelves 3, station 2, street 1, mirror 1
+  lantern      right  12/ 28  sure   0  sure but wrong  0 | street 3, sign 2, shelves 2, corridor 2, crosswalk 2, detail 1, trainWindow 1, shopWindow 1, none 1, mirror 1
+  corridor     right  23/ 28  sure   1  sure but wrong  0 | none 2, station 2, mirror 1
+  trainWindow  right  24/ 28  sure   0  sure but wrong  0 | corridor 2, street 1, mirror 1
+  shelves      right  13/ 28  sure   0  sure but wrong  0 | shopWindow 5, vending 2, station 2, sign 1, mirror 1, street 1, crosswalk 1, treat 1, none 1
+  station      right  10/ 28  sure   0  sure but wrong  0 | street 5, vending 2, crosswalk 2, trainWindow 2, detail 2, shopWindow 1, sign 1, treat 1, corridor 1, mirror 1
+  crosswalk    right  22/ 28  sure   0  sure but wrong  0 | street 4, trainWindow 1, corridor 1
+  view         right  21/ 28  sure   0  sure but wrong  0 | trainWindow 2, crosswalk 2, street 2, none 1
+  street       right   6/ 28  sure   0  sure but wrong  0 | crosswalk 11, shopWindow 4, none 2, trainWindow 1, shelves 1, detail 1, corridor 1, lantern 1
+  mirror       right  27/ 28  sure   0  sure but wrong  0 | none 1
+  detail       right  10/ 28  sure   0  sure but wrong  0 | sign 4, none 4, crosswalk 2, lantern 2, view 2, trainWindow 1, shopWindow 1, treat 1, mirror 1
+  none         right   8/ 28  sure   0  sure but wrong  0 | mirror 8, sign 3, corridor 3, lantern 3, shelves 1, vending 1, street 1
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/473 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  43%|████▎     | 202/473 [00:00<00:00, 1061.19 ops/s]Converting PyTorch Frontend ==> MIL Ops: 100%|█████████▉| 472/473 [00:00<00:00, 1667.05 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 90.80 passes/s]
+Running MIL default pipeline:   0%|          | 0/92 [00:00<?, ? passes/s]Running MIL default pipeline:  10%|▉         | 9/92 [00:00<00:00, 86.69 passes/s]/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/coremltools/converters/mil/mil/passes/defs/preprocess.py:273: UserWarning: Output, '934', of the source model, has been renamed to 'var_934' in the Core ML model.
+  warnings.warn(msg.format(var.name, new_name))
+Running MIL default pipeline:  21%|██        | 19/92 [00:00<00:00, 91.51 passes/s]Running MIL default pipeline:  32%|███▏      | 29/92 [00:00<00:00, 90.03 passes/s]Running MIL default pipeline:  42%|████▏     | 39/92 [00:00<00:00, 73.66 passes/s]Running MIL default pipeline:  51%|█████     | 47/92 [00:00<00:00, 66.43 passes/s]Running MIL default pipeline:  61%|██████    | 56/92 [00:00<00:00, 62.98 passes/s]Running MIL default pipeline:  74%|███████▍  | 68/92 [00:00<00:00, 75.82 passes/s]Running MIL default pipeline:  87%|████████▋ | 80/92 [00:01<00:00, 86.66 passes/s]Running MIL default pipeline:  98%|█████████▊| 90/92 [00:01<00:00, 82.15 passes/s]Running MIL default pipeline: 100%|██████████| 92/92 [00:01<00:00, 78.96 passes/s]
+Running MIL backend_neuralnetwork pipeline:   0%|          | 0/9 [00:00<?, ? passes/s]Running MIL backend_neuralnetwork pipeline: 100%|██████████| 9/9 [00:00<00:00, 126.00 passes/s]
+Translating MIL ==> NeuralNetwork Ops:   0%|          | 0/715 [00:00<?, ? ops/s]Translating MIL ==> NeuralNetwork Ops:  70%|███████   | 503/715 [00:00<00:00, 4120.96 ops/s]Translating MIL ==> NeuralNetwork Ops: 100%|██████████| 715/715 [00:00<00:00, 1211.47 ops/s]
+Quantizing using linear quantization
+Quantizing layer mean of type loadConstantND
+Quantizing layer scale of type loadConstantND
+Quantizing layer input.5 of type convolution
+Quantizing layer input.11 of type convolution
+Quantizing layer result.1 of type convolution
+Quantizing layer input.21 of type convolution
+Quantizing layer input.27 of type convolution
+Quantizing layer input.33 of type convolution
+Quantizing layer input.37 of type convolution
+Quantizing layer input.43 of type convolution
+Quantizing layer result.3 of type convolution
+Quantizing layer input.53 of type convolution
+Quantizing layer input.59 of type convolution
+Quantizing layer input.65 of type convolution
+Quantizing layer input.69 of type convolution
+Quantizing layer input.75 of type convolution
+Quantizing layer input.79 of type convolution
+Quantizing layer input.85 of type convolution
+Quantizing layer input.91 of type convolution
+Quantizing layer input.95 of type convolution
+Quantizing layer result.5 of type convolution
+Quantizing layer input.105 of type convolution
+Quantizing layer input.111 of type convolution
+Quantizing layer input.117 of type convolution
+Quantizing layer input.121 of type convolution
+Quantizing layer result.7 of type convolution
+Quantizing layer input.131 of type convolution
+Quantizing layer input.137 of type convolution
+Quantizing layer input.143 of type convolution
+Quantizing layer input.147 of type convolution
+Quantizing layer input.153 of type convolution
+Quantizing layer result.9 of type convolution
+Quantizing layer input.163 of type convolution
+Quantizing layer input.169 of type convolution
+Quantizing layer result.11 of type convolution
+Quantizing layer input.179 of type convolution
+Quantizing layer input.185 of type convolution
+Quantizing layer result.13 of type convolution
+Quantizing layer input.195 of type convolution
+Quantizing layer input.201 of type convolution
+Quantizing layer input.207 of type convolution
+Quantizing layer input.211 of type convolution
+Quantizing layer input.217 of type convolution
+Quantizing layer input.221 of type convolution
+Quantizing layer input.227 of type convolution
+Quantizing layer input.233 of type convolution
+Quantizing layer input.237 of type convolution
+Quantizing layer result.15 of type convolution
+Quantizing layer input.247 of type convolution
+Quantizing layer input.253 of type convolution
+Quantizing layer input.259 of type convolution
+Quantizing layer input.263 of type convolution
+Quantizing layer input.269 of type convolution
+Quantizing layer input.273 of type convolution
+Quantizing layer input.279 of type convolution
+Quantizing layer input.285 of type convolution
+Quantizing layer input.289 of type convolution
+Quantizing layer result.17 of type convolution
+Quantizing layer input.299 of type convolution
+Quantizing layer input.305 of type convolution
+Quantizing layer input.311 of type convolution
+Quantizing layer input.315 of type convolution
+Quantizing layer result of type convolution
+Quantizing layer input.325 of type convolution
+Quantizing layer linear_0 of type innerProduct
+specification 4 (iOS 13 reads up to 4); layers {'loadConstantND': 2, 'activation': 68, 'add': 11, 'multiply': 30, 'convolution': 62, 'pooling': 8, 'reduceMean': 1, 'innerProduct': 1, 'softmaxND': 1}; image 224x224 colours 20 (20 is RGB); scale [1.0] bias [(0.0, 0.0, 0.0)]; answers ['var_934', 'classLabel']
+the file against training, largest difference 0.003229588270187378 | size 5821 KB
