@@ -28,22 +28,30 @@ jobs:
             plutil -convert binary1 "$APP/Info.plist"
             printf 'APPL????' > "$APP/PkgInfo"
           }
+          # New code that does not compile must not waste a free Mac: build the last code that did
+          if ! xcrun --sdk iphoneos swiftc -typecheck -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -parse-as-library -module-name HazeCam Sources/*.swift > errors.txt 2>&1; then
+            mkdir -p out && grep "error:" errors.txt | sort -u > out/errors.txt || true
+            cat out/errors.txt
+            git fetch -q --depth 1 origin 8124a48f033f6a0cd5067571a6274a641a751eeb || git fetch -q --unshallow origin
+            rm -rf Sources Resources && git checkout -q 8124a48f033f6a0cd5067571a6274a641a751eeb -- Sources Resources
+          fi
           make_app iphoneos arm64-apple-ios13.0 Payload
           # Apple's small object finder. The app works without it
           mkdir -p Things && { bash Test/see/model.sh Things ios 13.0 && cp -R Things/Things.mlmodelc Payload/HazeCam.app/; } || echo "::warning::No object finder in this build"
+          # The scene network. Should this fail, the phone prepares Scenes.mlmodel itself
+          { mkdir -p Net && xcrun coremlc compile Resources/Scenes.mlmodel Net --platform ios --deployment-target 13.0 && cp -R Net/Scenes.mlmodelc Payload/HazeCam.app/ && rm Payload/HazeCam.app/Scenes.mlmodel; } || echo "::warning::Scene network not compiled in this build"
           codesign --force --sign - Payload/HazeCam.app
           mkdir -p out
           zip -qry out/BurgerBooth.ipa Payload
-          make_app iphonesimulator $(uname -m)-apple-ios14.0-simulator Sim
-          cp Test/*.jpg Sim/HazeCam.app/
-          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
-          codesign --force --sign - Sim/HazeCam.app
       - name: Check style matching
         continue-on-error: true
         run: |
           swift Test/check.swift > out/taste.txt 2>&1 || true
           mkdir -p /tmp/d && cp Test/director.swift /tmp/d/main.swift
           swiftc -swift-version 5 Sources/Plan.swift Sources/Coach.swift Sources/Evidence.swift Sources/Director.swift Sources/AutoLook.swift Sources/Untouched.swift Sources/Outbox.swift /tmp/d/main.swift -o /tmp/d/run && /tmp/d/run > out/director.txt 2>&1 || true
+          mkdir -p b m && cp Test/see/mac.swift b/main.swift
+          { xcrun coremlc compile Resources/Scenes.mlmodel m --platform macos --deployment-target 11.0 && swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Finder,Sense}.swift b/main.swift -o b/run && b/run m Test/demo.jpg Test/see/demo.json; } > out/vision.txt 2>&1 || true
+          ls -R Payload/HazeCam.app > out/inside.txt
       - uses: actions/upload-artifact@v4
         with:
           name: BurgerBooth-ipa-${{ matrix.os }}
@@ -53,6 +61,24 @@ jobs:
           cd out && git init -q -b builds && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build of ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
+      - name: Simulator app
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          make_app() { # sdk target folder
+            APP="$3/HazeCam.app"; mkdir -p "$APP"
+            xcrun --sdk "$1" swiftc -sdk "$(xcrun --sdk "$1" --show-sdk-path)" -target "$2" \
+              -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam \
+              Sources/*.swift -o "$APP/HazeCam"
+            cp -R Resources/* "$APP/"  # Fonts is a folder
+            xcrun ibtool --compile "$APP/Launch.storyboardc" --minimum-deployment-target 13.0 --target-device iphone Launch.storyboard
+            plutil -convert binary1 "$APP/Info.plist"
+            printf 'APPL????' > "$APP/PkgInfo"
+          }
+          make_app iphonesimulator $(uname -m)-apple-ios14.0-simulator Sim
+          cp Test/*.jpg Sim/HazeCam.app/
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' Sim/HazeCam.app/Info.plist
+          codesign --force --sign - Sim/HazeCam.app
       - name: Screenshots
         continue-on-error: true
         timeout-minutes: 20

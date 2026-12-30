@@ -33,11 +33,11 @@ extension Recipe {
         .shopWindow: "Stand across the street",
         .trainWindow: "Leave the edges dark",
         .corridor: "Stand right in the middle",
-        .mirror: "Hide your face with the phone",
+        .mirror: "Hide your face with a phone",
         .vending: "Stand straight in front",
         .lantern: "Leave dark around the light",
         .detail: "Leave some empty space",
-        .shelves: "No gaps, no floor, no ceiling",
+        .shelves: "No gaps, floor or ceiling",
         .station: "Hold the phone low",
         .street: "Wait until it is empty",
         .view: "Keep most of it dark",
@@ -464,7 +464,7 @@ final class Director {
         }
         // Without it: does the part inside the box, looked at alone, get the right names?
         guard let part = r.inBox, fits >= (sure ? 0.4 : 0.55), fits >= rival - (sure ? 0.2 : 0.05) else { return .unknown }
-        let inside = Evidence.fit(part)[x.kind] ?? 0
+        let inside = max(Evidence.fit(part)[x.kind] ?? 0, r.boxFits?[x.kind] ?? 0)
         let there = (r.salient + (x.kind == .sign ? r.texts : [])).filter { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }.map(size).max() ?? 0
         if inside >= (sure ? 0.4 : 0.6) || (inside >= (sure ? 0.25 : 0.42) && there >= 0.35) { return .right }
         return inside >= 0.25 && there > 0 ? .far : .outside

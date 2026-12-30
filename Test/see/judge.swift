@@ -2,36 +2,23 @@ import CoreGraphics
 import Foundation
 
 // Shows each photo to the shot director for some seconds and compares its choice with what the photo was searched for.
-let rows = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [[String: Any]]
+// Usage: what the scene network said (weigh.py)
+let whole = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: Any]
+func plain(_ a: Any?) -> [String: Double] { ((a as? [String: Any]) ?? [:]).mapValues { ($0 as! NSNumber).doubleValue } }
+let lines = plain(whole["sure"])
+let rows = (whole["rows"] as! [[String: Any]]).filter { $0["kind"] as! String != "none" }
+let empty = (whole["rows"] as! [[String: Any]]).filter { $0["kind"] as! String == "none" }
 struct Rand { var s: UInt64 = 7; mutating func next() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 33) / Double(1 << 31) } }
 var rnd = Rand()
-func box(_ a: Any) -> CGRect {
-    let n = (a as! [Any]).map { ($0 as! NSNumber).doubleValue }
-    return CGRect(x: n[0] + (rnd.next() - 0.5) * 0.02, y: n[1] + (rnd.next() - 0.5) * 0.02, width: n[2], height: n[3])
-}
-func boxes(_ a: Any?) -> [CGRect] { ((a as? [Any]) ?? []).map(box) }
-/// A live camera is less steady than a photo: confidence wobbles and names drop out now and then
-func shaky(_ a: Any?) -> [String: Double] {
-    var o: [String: Double] = [:]
-    for (k, v) in ((a as? [String: Any]) ?? [:]).sorted(by: { $0.key < $1.key }) where rnd.next() > 0.08 { o[k] = min(1, max(0, (v as! NSNumber).doubleValue * (0.85 + 0.3 * rnd.next()))) }
-    return o
-}
 func fill(_ r: inout Reading, _ p: [String: Any], _ step: Int, _ kind: String?) {
     r.wide = p["wide"] as! Bool
     r.luma = (p["luma"] as! [Any]).map { ($0 as! NSNumber).doubleValue }
-    if step % 8 == 0 { // The slow look
-        r.labels = shaky(p["labels"])
-        r.salient = boxes(p["salient"])
-        #if !OLD
-        r.texts = boxes(p["texts"])
-        r.inBox = kind.flatMap { (p["inBox"] as! [String: Any])[$0] }.map(shaky)
-        #endif
-    }
-    #if !OLD
-    if step % 3 == 0 {
-        r.things = (p["things"] as! [[String: Any]]).filter { _ in rnd.next() > 0.08 }.map { Found(name: $0["name"] as! String, box: box($0["box"]!), confidence: ($0["sure"] as! NSNumber).doubleValue) }
-    }
-    #endif
+    guard step % 8 == 0 else { return }   // The slow look. Every one is a little different, as in a hand
+    let views = p["views"] as! [Any]
+    r.fits = Evidence.fits(plain(views[Int(rnd.next() * Double(views.count)) % views.count]), sure: lines)
+    r.labels = ["outdoor": 0.1]
+    r.inBox = kind.flatMap { k in (p["boxes"] as! [String: Any])[k] == nil ? nil : [:] }
+    r.boxFits = kind.flatMap { (p["boxes"] as! [String: Any])[$0] }.map { Evidence.fits(plain($0), sure: lines) }
 }
 struct Result { var want = "", got = "", ready = false, sure = false, boxes = 0, row: [String: Any] = [:] }
 var results: [Result] = []
@@ -44,26 +31,17 @@ for p in (0..<4).flatMap({ _ in rows }) { // Four tries each, with different wob
         fill(&r, p, i, a.plan?.recipe.kind.rawValue)
         a = d.next(r)
         if let k = a.plan?.recipe.kind.rawValue, seen.last != k { seen.append(k) }
-        #if OLD
-        if i == 22 { break }  // The old one accepts anything after 5 s
-        #endif
     }
-    #if OLD
-    let sure = a.ready
-    #else
     let sure = a.sure
-    #endif
     results.append(Result(want: p["kind"] as! String, got: a.plan?.recipe.kind.rawValue ?? "none", ready: a.ready, sure: sure, boxes: seen.count, row: p))
 }
-func aside(_ p: [String: Any]) -> Bool { ((p["id"] as! NSNumber).intValue / 7) % 3 == 0 }
 func percent(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(a) of \(b) (\(Int((Double(a) / Double(b) * 100).rounded()))%)" }
-func numbers(_ name: String, _ s: [Result]) {
+func sums(_ name: String, _ s: [Result]) {
     let right = s.filter { $0.want == $0.got }, sure = s.filter { $0.sure }
     print("\(name): right shot \(percent(right.count, s.count)); green as sure \(percent(sure.count, s.count)), of those right \(percent(sure.filter { $0.want == $0.got }.count, sure.count)); photo allowed \(percent(s.filter { $0.ready }.count, s.count)); box changed on \(s.filter { $0.boxes > 1 }.count)")
 }
-let tuning = results.filter { !aside($0.row) }, held = results.filter { aside($0.row) }
-numbers("TUNING  ", tuning)
-numbers("HELD OUT", held)
+let tuning = results
+sums(whole["part"] as! String, tuning)
 var kinds: [String] = []
 for r in results where !kinds.contains(r.want) { kinds.append(r.want) }
 func table(_ s: [Result]) {
@@ -77,8 +55,7 @@ func table(_ s: [Result]) {
         print("\(name) right \(n[k] ?? 0)/\(mine.count)  sure \(sure)  sure but wrong \(bad)  | \(other)")
     }
 }
-print("\nTuning photos: expected | chosen instead"); table(tuning)
-#if !OLD
+print("\nExpected | chosen instead"); table(tuning)
 // Point at one photo, then at another of a different kind
 var times: [Double] = [], never = 0, wrongGreen = 0.0, asked = 0
 for (i, p) in tuning.enumerated() {
@@ -105,6 +82,11 @@ for (i, p) in tuning.enumerated() {
 }
 times.sort()
 if !times.isEmpty { print("\nNew scene, \(asked) pairs: switched after \(times[times.count / 2]) s in the middle, \(times[times.count * 9 / 10]) s for nine in ten, slowest \(times.last!), never \(never); wrongly green for \(wrongGreen / Double(max(1, asked))) s on average") }
-#endif
-print("\nMistakes and unsure, tuning only")
-for r in tuning.prefix(tuning.count / 4) where r.got != r.want || !r.sure { print(r.got == r.want ? "unsure" : r.sure ? "WRONG+SURE" : "wrong", r.want, "->", r.got, "|", r.row["title"] as! String) }
+// Walls, floors, faces: nothing here may be green as sure
+var fooled = 0
+for p in empty {
+    let d = Director(); var r = Reading(luma: []); r.scenes = true; var a = Advice()
+    for i in 0..<50 { r.time += 0.2; fill(&r, p, i, a.plan?.recipe.kind.rawValue); a = d.next(r) }
+    if a.sure { fooled += 1 }
+}
+print("\nNothing special in view: \(fooled) of \(empty.count) wrongly green as sure")

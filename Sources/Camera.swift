@@ -64,6 +64,8 @@ final class Camera: NSObject {
     private var things: [Found] = []
     private var texts: [CGRect] = []
     private var inBox: [String: Double]?
+    private var boxFits: [ShotKind: Double]?
+    private var fits: [ShotKind: Double]?
     private var boxSeen: CGRect?    // The box that inBox is about
     private var lastFind = 0.0
     private var labels: [String: Double] = [:]
@@ -365,7 +367,9 @@ final class Camera: NSObject {
             self.things = []
             self.texts = []
             self.inBox = nil
+            self.boxFits = nil
             self.labels = [:]
+            self.fits = nil
             self.style = nil
             self.smoothScore = 0
             self.director.reset()
@@ -434,6 +438,8 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             r.things = things
             r.texts = texts
             r.inBox = director.box == boxSeen ? inBox : nil
+            r.boxFits = director.box == boxSeen ? boxFits : nil
+            r.fits = fits
             r.front = front
             r.people = mode == .pose
             r.scenes = mode == .scene
@@ -506,6 +512,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         things = []
         texts = []
         inBox = nil
+        boxFits = nil
         lastFaces = 0
         lastScene = 0
         sessionQueue.async { self.photoSide = next }
@@ -563,7 +570,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     /// Finds people often. Studies the place, the things in it and the inside of the box less often, because that is slower.
-    /// Estimates for an A10: faces 15 ms, bodies 20, things 60, names 40, attention 40, writing 40.
+    /// Estimates for an A10: faces 15 ms, bodies 20, things 60, names 40, attention 40, writing 40, scene network 25 (twice).
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
         let g = generation
@@ -602,6 +609,12 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             try? handler.perform(requests)
             // On its own, so trouble with the model cannot stop the rest
             if let f = finder { try? handler.perform([f]) }
+            let whole = deep ? Sense.shared.request() : nil
+            if let s = whole { try? handler.perform([s]) }
+            let fits = Sense.shared.fits(whole)
+            let piece = part.flatMap { Sense.shared.request(part: $0) }
+            if let s = piece { try? handler.perform([s]) }
+            let boxFits = Sense.shared.fits(piece)
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
@@ -618,12 +631,14 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 if find { self.things = things }
                 if part != nil {
                     self.inBox = inside
+                    self.boxFits = boxFits
                     self.boxSeen = part
                 }
                 if deep {
                     self.salient = salient
                     self.texts = texts
                     self.labels = labels
+                    self.fits = fits
                     if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }
             }

@@ -46,6 +46,8 @@ struct Reading {
     var salient: [CGRect] = []
     var labels: [String: Double] = [:] // Vision classification: name to confidence
     var inBox: [String: Double]? // The same, for only what is inside the box on screen. Nil: not looked at yet
+    var fits: [ShotKind: Double]? // The trained classifier's view. Nil: use the rules in Evidence
+    var boxFits: [ShotKind: Double]? // The same for only the inside of the box
     var things: [Found] = []     // From the object detector
     var texts: [CGRect] = []     // Writing
     var roll: Double?

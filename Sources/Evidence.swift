@@ -88,8 +88,20 @@ enum Evidence {
 
     private static func size(_ b: CGRect) -> Double { return Double(max(b.width, b.height)) }
 
+    /// The scene network's answer as 0...1 for each shot. 0.58 is where being sure starts, so the director's lines keep their meaning.
+    static func fits(_ chances: [String: Double], sure: [String: Double]) -> [ShotKind: Double] {
+        var out: [ShotKind: Double] = [:]
+        for (name, p) in chances {
+            guard let kind = ShotKind(rawValue: name) else { continue }   // `none` is no shot
+            let t = min(0.98, max(0.05, sure[name] ?? 0.6))
+            out[kind] = p < t ? p / t * 0.58 : 0.58 + (p - t) / (1 - t) * 0.42
+        }
+        return out
+    }
+
     /// The same from everything the camera found.
     static func fit(_ r: Reading) -> [ShotKind: Double] {
+        if let trained = r.fits { return trained }
         var out = fit(r.labels)
         for t in r.things {
             guard let o = objects[t.name] else { continue }
