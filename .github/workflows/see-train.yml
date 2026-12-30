@@ -1,0 +1,48 @@
+name: Train the scene network
+# Public photos from Wikimedia Commons (see-photos.yml) stay in a one-day artifact. Only weights, numbers and titles are kept.
+on:
+  push:
+    branches: [see]
+    paths: [Test/see/train.py, .github/workflows/see-train.yml]
+permissions: { contents: write, actions: read }
+concurrency: { group: see-train, cancel-in-progress: true }
+env: { PIP: "torch==2.7.0 torchvision==0.22.0 --index-url https://download.pytorch.org/whl/cpu", MORE: "coremltools==9.0 scikit-learn pillow numpy" }
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52693614568", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52697048629", github-token: "${{ github.token }}" }
+      - run: pip -q install $PIP && pip -q install $MORE open_clip_torch
+      - run: mkdir -p out && python Test/see/train.py teach photos out > out/teach.txt 2>&1 || { tail -30 out/teach.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: teacher, path: out, retention-days: 1 }
+  learn:
+    needs: photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { name: [mobilenet_v2, mobilenet_v3_large] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52693614568", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52697048629", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: teacher, path: out }
+      - run: pip -q install $PIP && pip -q install $MORE
+      - run: python Test/see/train.py learn photos out ${{ matrix.name }} 18 > out/learn-${{ matrix.name }}.txt 2>&1 || true; grep -v "Quantizing\|Failed to load" out/learn-${{ matrix.name }}.txt | tail -40
+      - name: Keep
+        run: |
+          git config --global user.name ci; git config --global user.email ci@users.noreply.github.com
+          rm -f out/teacher.npz; U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for n in 1 2 3 4; do rm -rf keep; git clone -q --depth 1 -b see-out "$U" keep; mkdir -p keep/net; cp out/* keep/net/
+            (cd keep && git add -A && git commit -qm "Trained ${{ matrix.name }}" && git push -q origin see-out) && break; sleep 4; done
