@@ -8,21 +8,21 @@
   warnings.warn(depr_msg, FutureWarning)
 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
   warnings.warn(depr_msg, FutureWarning)
-learn 6220 twins of held-out photos left out 990 given another name 382 dropped 401 used 4829
+learn 6220 twins of held-out photos left out 990 given another name 378 dropped 399 used 4831
   treat        used  297  check: 28 photos, own name right 28, unclear 0, shows treat 37  test: 30 photos, own name right 28, unclear 1, shows treat 28
-  sign         used  313  check: 28 photos, own name right 21, unclear 2, shows sign 23  test: 30 photos, own name right 19, unclear 7, shows sign 21
-  shopWindow   used  329  check: 28 photos, own name right 15, unclear 0, shows shopWindow 25  test: 30 photos, own name right 22, unclear 6, shows shopWindow 25
+  sign         used  312  check: 28 photos, own name right 21, unclear 2, shows sign 23  test: 30 photos, own name right 19, unclear 7, shows sign 21
+  shopWindow   used  328  check: 28 photos, own name right 15, unclear 0, shows shopWindow 25  test: 30 photos, own name right 22, unclear 6, shows shopWindow 25
   vending      used  235  check: 28 photos, own name right 24, unclear 0, shows vending 26  test: 30 photos, own name right 24, unclear 3, shows vending 25
   lantern      used  230  check: 28 photos, own name right 17, unclear 5, shows lantern 18  test: 30 photos, own name right 23, unclear 2, shows lantern 24
   corridor     used  374  check: 28 photos, own name right 28, unclear 0, shows corridor 33  test: 29 photos, own name right 26, unclear 3, shows corridor 30
-  trainWindow  used  399  check: 28 photos, own name right 28, unclear 0, shows trainWindow 31  test: 0 photos, own name right 0, unclear 0, shows trainWindow 4
-  shelves      used  331  check: 28 photos, own name right 12, unclear 7, shows shelves 13  test: 30 photos, own name right 22, unclear 5, shows shelves 23
-  station      used  417  check: 28 photos, own name right 18, unclear 4, shows station 22  test: 30 photos, own name right 19, unclear 4, shows station 27
+  trainWindow  used  400  check: 28 photos, own name right 28, unclear 0, shows trainWindow 31  test: 0 photos, own name right 0, unclear 0, shows trainWindow 4
+  shelves      used  333  check: 28 photos, own name right 12, unclear 7, shows shelves 13  test: 30 photos, own name right 22, unclear 5, shows shelves 23
+  station      used  416  check: 28 photos, own name right 18, unclear 4, shows station 22  test: 30 photos, own name right 19, unclear 4, shows station 27
   crosswalk    used  298  check: 28 photos, own name right 15, unclear 5, shows crosswalk 16  test: 30 photos, own name right 15, unclear 8, shows crosswalk 15
   view         used  343  check: 28 photos, own name right 25, unclear 2, shows view 26  test: 30 photos, own name right 28, unclear 0, shows view 30
-  street       used  351  check: 28 photos, own name right 13, unclear 7, shows street 21  test: 30 photos, own name right 20, unclear 5, shows street 32
+  street       used  352  check: 28 photos, own name right 13, unclear 7, shows street 21  test: 30 photos, own name right 20, unclear 5, shows street 32
   mirror       used  151  check: 28 photos, own name right 23, unclear 3, shows mirror 24  test: 22 photos, own name right 19, unclear 2, shows mirror 19
-  detail       used  395  check: 28 photos, own name right 23, unclear 3, shows detail 34  test: 30 photos, own name right 25, unclear 3, shows detail 28
+  detail       used  396  check: 28 photos, own name right 23, unclear 3, shows detail 34  test: 30 photos, own name right 25, unclear 3, shows detail 28
   none         used  366  check: 28 photos, own name right 21, unclear 4, shows none 29  test: 30 photos, own name right 28, unclear 1, shows none 30
   renamed lantern -> none | ? lantern 0 | SheffieldLanternTower.jpg
   renamed station -> vending | Interior of Tokyo Station | JR Bus Tokyo Sta Ticket Vender.jpg
@@ -36,23 +36,23 @@ learn 6220 twins of held-out photos left out 990 given another name 382 dropped 
   renamed station -> shopWindow | Interior of Yokohama Station | アルバ@横浜駅 (4848880787).jpg
   renamed none -> detail | ? "living room" 1 | Living Room child 1 of 2 - Vizcaya Museum and Gardens - Miami, Florida - DSC0833
   renamed none -> view | ? "blue sky" 1 | Trees and blue sky (India, 2018) 1.jpg
-  renamed shelves -> corridor | ? "library interior" 0 | Martha Washington Library interior hallway.jpg
-  renamed lantern -> trainWindow | ? "street light" 0 | Tram departing the Alinga Street light rail stop June 2019.jpg
-  renamed vending -> sign | ? "distributeur automatique" 1 | Albert - Distributeur automatique pomme de terre (27488176263).jpg
-  renamed sign -> detail | Street signs in Japan | ささぶねの道の石碑.jpg
-  renamed trainWindow -> station | ? tram 1 | Xinlan Tram Station andExit E，Guanlan Station.jpg
-  renamed crosswalk -> corridor | ? 横断歩道 1 | 1号窪地下横断歩道IMG 20211120 105839 04.jpg
-  renamed sign -> shopWindow | Shop signs in Japan | Akai-Tori-Umaimon-dori.jpg
-  renamed trainWindow -> station | ? shinkansen 0 | Shin-Omura-STA Shinkansen-Platforms.jpg
-  renamed street -> shopWindow | ? 横丁 0 | 長者町横丁（伏見地下街） - 3.jpg
-  renamed crosswalk -> detail | ? "scramble crossing" 1 | Loud cars near Shibuya Scramble crossing, argument with police 3.jpg
-  renamed lantern -> street | ? lamppost 1 | Lampposts, Snargate Street - geograph.org.uk - 5692274.jpg
-  renamed corridor -> view | ? couloir 0 | Couloir Glacier du Bouchet en hiver à Orelle (février 2024).JPG
-  renamed shopWindow -> treat | ? 居酒屋 1 | 居酒屋 四ツ谷IMG 20230211 233104 02.jpg
-  renamed treat -> shopWindow | ? ramen 1 | Tonkotsu Kazan Ramen 豚骨火山 Ishiyaki 豚骨ラーメン kitchen 26 January 2025 Philippines2.j
-  renamed shopWindow -> treat | ? 居酒屋 1 | 居酒屋 イワシ料理専門 かぶき本店 20241225 04.jpg
-  renamed mirror -> none | ? "mirror self-portrait" 1 | Chix Legend mirror self‑portrait 2025.jpg
-  renamed shelves -> corridor | ? bookshelves 1 | EFTA00000129 - Elegant hallway with parquet floor ornate furniture bookshelves a
-  renamed crosswalk -> station | ? "passage piéton" 0 | Passage piéton en gare de Jarrie-Vizille.jpg
-  renamed lantern -> street | Sky lanterns | Night markets of Taipei - TaipeiNM4950.jpg
-  renamed shelves -> none | ? bookshelves 0 | WikiCamp Morocco 2026 Day 3 - Man seated in armchair with bookshelves and red cu
+  renamed trainWindow -> station | Trams in Japan | Satsueisho-mae Station 20190203.jpg
+  renamed trainWindow -> station | Views from trains | Kunszentmiklós-Tass vasútállomás, 2019 Kunszentmiklós.jpg
+  renamed shelves -> detail | ? bookshelf 1 | 2020-05-16 20 56 29 A tabby cat lying on a wooden bookshelf in the Franklin Farm
+  renamed station -> trainWindow | Shinjuku Station | Series E257 M-111 in Shinjuku Station 05.jpg
+  renamed trainWindow -> corridor | Yamanote Line | Ebisu Garden Place near the Yamanote line.jpg
+  renamed crosswalk -> corridor | ? 横断歩道 0 | 1号窪地下横断歩道IMG 20211120 105839 05.jpg
+  renamed vending -> station | ? "vending machine" 1 | JR Tōhoku Line Tatekoshi Station Platform 2 Vending Machine.jpg
+  renamed station -> shopWindow | Shinjuku Station | Hiroshima Yume Terrace.JPG
+  renamed vending -> station | ? "vending machines" 0 | Nagata Station (Osaka) Ticket vending machines 01.jpg
+  renamed crosswalk -> detail | ? "scramble crossing" 0 | Loud cars near Shibuya Scramble crossing 7.jpg
+  renamed none -> street | ? pavement 0 | Stow Hill houses behind an elevated pavement, Newport - geograph.org.uk - 582839
+  renamed corridor -> station | Corridors in Japan | 202404241606 IMG 2862.jpg
+  renamed view -> detail | ? coast 1 | Coast Range Agoseris imported from iNaturalist photo 133802090 on 10 September 2
+  renamed treat -> sign | ? "ice cream" 0 | Mike’s Ice Cream and Coffee Bar Sign, 2nd Avenue, Nashville, TN (54383399597).jp
+  renamed detail -> vending | ? "potted plant" 0 | Potted plant vending machine in Suntec City Mall, Singapore.jpg
+  renamed trainWindow -> station | ? shinkansen 0 | Isahaya station Shinkansen ticket gate.jpg
+  renamed corridor -> station | ? "hotel corridor" 1 | Hong Kong International Airport Terminal 1 to Car Park 4 and Regal Airport Hotel
+  renamed sign -> station | ? "bar sign" 1 | Great Hall, Union Station (Denver) - Terminal Bar Sign.jpg
+  renamed corridor -> station | ? 地下道 1 | 南广场地下道指示.jpg
+  renamed detail -> view | Flowers | B29 Lumajang.jpg
