@@ -13,7 +13,7 @@ jobs:
   study:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-15-intel] }
+      matrix: { os: [macos-15-intel] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -22,12 +22,12 @@ jobs:
         with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "${{ env.RUN }}", github-token: "${{ github.token }}" }
       - name: Look
         run: |
-          mkdir -p out/${{ matrix.os }} m b && exec > >(tee out/${{ matrix.os }}/extract.txt) 2>&1
+          mkdir -p out/${{ env.RUN }}-${{ matrix.os }} m b && exec > >(tee out/${{ env.RUN }}-${{ matrix.os }}/extract.txt) 2>&1
           bash Test/see/model.sh m macos 11.0 | tail -3 || true
           cp Test/see/extract.swift b/main.swift
           swiftc -swift-version 5 -O Sources/{Plan,Coach,Evidence,Director,AutoLook,Scene,Look,Finder,Sense}.swift b/main.swift -o b/run
-          b/run photos m out/${{ matrix.os }} 35
-          gzip -9 out/${{ matrix.os }}/seen.json; ls -l out/${{ matrix.os }}
+          b/run photos m out/${{ env.RUN }}-${{ matrix.os }} 35
+          gzip -9 out/${{ env.RUN }}-${{ matrix.os }}/seen.json; ls -l out/${{ env.RUN }}-${{ matrix.os }}
       - name: Keep the numbers
         if: always()
         run: |
@@ -35,6 +35,6 @@ jobs:
           U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           for n in 1 2 3 4; do
             rm -rf keep; git clone -q --depth 1 -b see-out "$U" keep || { mkdir keep; git -C keep init -q -b see-out; git -C keep remote add origin "$U"; }
-            mkdir -p keep/study; rm -rf keep/study/${{ matrix.os }}; cp -R out/${{ matrix.os }} keep/study/
+            mkdir -p keep/study; rm -rf keep/study/${{ env.RUN }}-${{ matrix.os }}; cp -R out/${{ env.RUN }}-${{ matrix.os }} keep/study/
             (cd keep && git add -A && git commit -qm "Studied on ${{ matrix.os }}" && git push -q origin see-out) && break; sleep 5
           done

@@ -42,6 +42,7 @@ KINDS = {
 SKIP = re.compile(r"logo|magazine|poster|drawing|painting|engraving|postcard|\bmap\b|\bplan\b|book cover|\(1[89]\d\d\)|\b1[6-8]\d\d\b|\b19[0-7]\d\b|view from|diagram|stamp|screenshot|\bBHL|\bPage\b|rijksmuseum|\bMET\b|woodcut|print,|aerial|\bicon\b|sketch", re.I)
 def get(url, raw=False):
     for n in range(5):
+        if time.time() > END + 30: return None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=40) as r:
                 d = r.read(); return d if raw else json.loads(d)
@@ -57,12 +58,13 @@ def ask(**how):
     time.sleep(0.6)
     return list(((d or {}).get("query") or {}).get("pages", {}).values())
 def search(q): return ask(generator="search", gsrnamespace=6, gsrlimit=50, gsrsort="random", gsrsearch=q + " filetype:bitmap")
-out = sys.argv[1]; kinds = sys.argv[2].split(",")
+END = time.time() + 60 * float(sys.argv[3]); out = sys.argv[1]; kinds = sys.argv[2].split(",")
 os.makedirs(out, exist_ok=True); rows, seen = [], set()
 def fine(p):
     i = (p.get("imageinfo") or [{}])[0]
     return p["pageid"] not in seen and not SKIP.search(p["title"]) and i.get("mime") == "image/jpeg" and i.get("thumburl") and 0.5 < i["width"] / i["height"] < 2.1
 def fetch(job):
+    if time.time() > END: return None
     b = get(job[1], True); time.sleep(0.15)
     if b: open(f"{out}/{job[0]['id']}.jpg", "wb").write(b); return job[0]
 for kind in kinds:
@@ -70,6 +72,7 @@ for kind in kinds:
     for part, line in zip(("test", "check", "learn"), KINDS[kind]):
         places, words = line.rsplit("?", 1); pools = []
         for c in L(places):
+            if time.time() > END - 60 or sum(len(p) for _, p in pools) > WANT[part] * 3 and len(pools) >= 7: break
             found = ask(generator="categorymembers", gcmtitle="Category:" + c, gcmtype="file", gcmlimit=100)
             if len(found) < 12: found += search(f'deepcat:"{c}"')       # The photos sit in its subcategories
             found = [p for p in {p["pageid"]: p for p in found}.values() if fine(p)]

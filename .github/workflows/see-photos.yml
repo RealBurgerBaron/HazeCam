@@ -13,10 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kinds: ["treat,sign,shopWindow", "vending,lantern,corridor", "trainWindow,shelves,station", "crosswalk,view,street", "mirror,detail,none"]
+        kinds: [trainWindow, shelves, station, mirror, detail, none]   # The other nine are in run 52693614568
     steps:
       - uses: actions/checkout@v4
-      - run: python3 Test/see/photos.py photos ${{ matrix.kinds }}
+      - run: python3 Test/see/photos.py photos ${{ matrix.kinds }} 10
       - run: N=$(echo ${{ matrix.kinds }} | cut -d, -f1); echo "N=$N" >> $GITHUB_ENV; du -sh photos
       - uses: actions/upload-artifact@v4
         with: { name: "photos-${{ env.N }}", path: photos, retention-days: 1, compression-level: 0 }

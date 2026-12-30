@@ -99,6 +99,12 @@ final class Worker {
         lock.lock(); for (r, q) in more { done.append(r); prints.append(q) }; lock.unlock()
     }
 }
+// The same picture on every machine, to compare the numbers
+if let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: "Test/demo.jpg") as CFURL, nil), let cg = CGImageSourceCreateImageAtIndex(s, 0, nil) {
+    let r = Sense.request(); Worker().run(cg, [r])
+    print("versions of the print here:", VNGenerateImageFeaturePrintRequest.supportedRevisions.map { $0 })
+    if let n = Sense.numbers(r) { try! JSONSerialization.data(withJSONObject: n.map { Double($0) }).write(to: URL(fileURLWithPath: out + "/demo.json")) } else { print("no print") }
+}
 let workers = (0..<3).map { _ in Worker() }
 DispatchQueue.concurrentPerform(iterations: 3) { n in
     let w = workers[n]
