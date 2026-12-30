@@ -1,0 +1,58 @@
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+learn 6220 twins of held-out photos left out 990 given another name 382 dropped 401 used 4829
+  treat        used  297  check: 28 photos, own name right 28, unclear 0, shows treat 37  test: 30 photos, own name right 28, unclear 1, shows treat 28
+  sign         used  313  check: 28 photos, own name right 21, unclear 2, shows sign 23  test: 30 photos, own name right 19, unclear 7, shows sign 21
+  shopWindow   used  329  check: 28 photos, own name right 15, unclear 0, shows shopWindow 25  test: 30 photos, own name right 22, unclear 6, shows shopWindow 25
+  vending      used  235  check: 28 photos, own name right 24, unclear 0, shows vending 26  test: 30 photos, own name right 24, unclear 3, shows vending 25
+  lantern      used  230  check: 28 photos, own name right 17, unclear 5, shows lantern 18  test: 30 photos, own name right 23, unclear 2, shows lantern 24
+  corridor     used  374  check: 28 photos, own name right 28, unclear 0, shows corridor 33  test: 29 photos, own name right 26, unclear 3, shows corridor 30
+  trainWindow  used  399  check: 28 photos, own name right 28, unclear 0, shows trainWindow 31  test: 0 photos, own name right 0, unclear 0, shows trainWindow 4
+  shelves      used  331  check: 28 photos, own name right 12, unclear 7, shows shelves 13  test: 30 photos, own name right 22, unclear 5, shows shelves 23
+  station      used  417  check: 28 photos, own name right 18, unclear 4, shows station 22  test: 30 photos, own name right 19, unclear 4, shows station 27
+  crosswalk    used  298  check: 28 photos, own name right 15, unclear 5, shows crosswalk 16  test: 30 photos, own name right 15, unclear 8, shows crosswalk 15
+  view         used  343  check: 28 photos, own name right 25, unclear 2, shows view 26  test: 30 photos, own name right 28, unclear 0, shows view 30
+  street       used  351  check: 28 photos, own name right 13, unclear 7, shows street 21  test: 30 photos, own name right 20, unclear 5, shows street 32
+  mirror       used  151  check: 28 photos, own name right 23, unclear 3, shows mirror 24  test: 22 photos, own name right 19, unclear 2, shows mirror 19
+  detail       used  395  check: 28 photos, own name right 23, unclear 3, shows detail 34  test: 30 photos, own name right 25, unclear 3, shows detail 28
+  none         used  366  check: 28 photos, own name right 21, unclear 4, shows none 29  test: 30 photos, own name right 28, unclear 1, shows none 30
+  renamed lantern -> none | ? lantern 0 | SheffieldLanternTower.jpg
+  renamed station -> vending | Interior of Tokyo Station | JR Bus Tokyo Sta Ticket Vender.jpg
+  renamed none -> view | Clouds | Mae Hong Son.jpg
+  renamed treat -> none | ? ramen 1 | Leuven 42127 Sint-Pieterskerk dakgebinte en ramen DSC 3129.JPG
+  renamed none -> lantern | Ceilings | Ceiling5.JPG
+  renamed lantern -> detail | ? "red lantern" 0 | Red Lantern winner Christine Roalof's dogs (8572050671).jpg
+  renamed view -> lantern | ? "bamboo forest" 1 | Bamboo forest in Damyang South Korea 2015-05-06(5).jpg
+  renamed shelves -> none | ? bookshelf 1 | Portrait, priest, book, bookshelf Fortepan 2366.jpg
+  renamed crosswalk -> shopWindow | Zebra crossings in Germany | Kröv, Germany - panoramio (3).jpg
+  renamed station -> shopWindow | Interior of Yokohama Station | アルバ@横浜駅 (4848880787).jpg
+  renamed none -> detail | ? "living room" 1 | Living Room child 1 of 2 - Vizcaya Museum and Gardens - Miami, Florida - DSC0833
+  renamed none -> view | ? "blue sky" 1 | Trees and blue sky (India, 2018) 1.jpg
+  renamed shelves -> corridor | ? "library interior" 0 | Martha Washington Library interior hallway.jpg
+  renamed lantern -> trainWindow | ? "street light" 0 | Tram departing the Alinga Street light rail stop June 2019.jpg
+  renamed vending -> sign | ? "distributeur automatique" 1 | Albert - Distributeur automatique pomme de terre (27488176263).jpg
+  renamed sign -> detail | Street signs in Japan | ささぶねの道の石碑.jpg
+  renamed trainWindow -> station | ? tram 1 | Xinlan Tram Station andExit E，Guanlan Station.jpg
+  renamed crosswalk -> corridor | ? 横断歩道 1 | 1号窪地下横断歩道IMG 20211120 105839 04.jpg
+  renamed sign -> shopWindow | Shop signs in Japan | Akai-Tori-Umaimon-dori.jpg
+  renamed trainWindow -> station | ? shinkansen 0 | Shin-Omura-STA Shinkansen-Platforms.jpg
+  renamed street -> shopWindow | ? 横丁 0 | 長者町横丁（伏見地下街） - 3.jpg
+  renamed crosswalk -> detail | ? "scramble crossing" 1 | Loud cars near Shibuya Scramble crossing, argument with police 3.jpg
+  renamed lantern -> street | ? lamppost 1 | Lampposts, Snargate Street - geograph.org.uk - 5692274.jpg
+  renamed corridor -> view | ? couloir 0 | Couloir Glacier du Bouchet en hiver à Orelle (février 2024).JPG
+  renamed shopWindow -> treat | ? 居酒屋 1 | 居酒屋 四ツ谷IMG 20230211 233104 02.jpg
+  renamed treat -> shopWindow | ? ramen 1 | Tonkotsu Kazan Ramen 豚骨火山 Ishiyaki 豚骨ラーメン kitchen 26 January 2025 Philippines2.j
+  renamed shopWindow -> treat | ? 居酒屋 1 | 居酒屋 イワシ料理専門 かぶき本店 20241225 04.jpg
+  renamed mirror -> none | ? "mirror self-portrait" 1 | Chix Legend mirror self‑portrait 2025.jpg
+  renamed shelves -> corridor | ? bookshelves 1 | EFTA00000129 - Elegant hallway with parquet floor ornate furniture bookshelves a
+  renamed crosswalk -> station | ? "passage piéton" 0 | Passage piéton en gare de Jarrie-Vizille.jpg
+  renamed lantern -> street | Sky lanterns | Night markets of Taipei - TaipeiNM4950.jpg
+  renamed shelves -> none | ? bookshelves 0 | WikiCamp Morocco 2026 Day 3 - Man seated in armchair with bookshelves and red cu

@@ -1,0 +1,183 @@
+Downloading: "https://download.pytorch.org/models/mobilenet_v3_large-5c1a4163.pth" to /home/runner/.cache/torch/hub/checkpoints/mobilenet_v3_large-5c1a4163.pth
+  0%|          | 0.00/21.1M [00:00<?, ?B/s]100%|██████████| 21.1M/21.1M [00:00<00:00, 390MB/s]
+50 0.3 min  pass 0.3  loss 1.441
+100 0.6 min  pass 0.7  loss 1.619
+150 0.9 min  pass 1.0  loss 1.545
+200 1.2 min  pass 1.3  loss 1.384
+250 1.5 min  pass 1.7  loss 1.272
+300 1.8 min  pass 2.0  loss 1.191
+350 2.1 min  pass 2.3  loss 1.142
+400 2.3 min  pass 2.7  loss 1.069
+450 2.6 min  pass 3.0  loss 1.418
+500 3.0 min  pass 3.3  loss 1.231
+550 3.5 min  pass 3.6  loss 1.268
+600 3.9 min  pass 4.0  loss 1.383
+650 4.4 min  pass 4.3  loss 1.260
+700 4.9 min  pass 4.6  loss 1.264
+750 5.3 min  pass 5.0  loss 1.098
+800 5.8 min  pass 5.3  loss 0.960
+850 6.3 min  pass 5.6  loss 1.139
+900 6.7 min  pass 6.0  loss 1.379
+950 7.2 min  pass 6.3  loss 1.307
+1000 7.7 min  pass 6.6  loss 1.187
+1050 8.1 min  pass 7.0  loss 0.889
+1100 8.6 min  pass 7.3  loss 1.293
+1150 9.1 min  pass 7.6  loss 0.932
+1200 9.5 min  pass 8.0  loss 1.294
+1250 10.0 min  pass 8.3  loss 1.242
+1300 10.4 min  pass 8.6  loss 1.169
+1350 10.9 min  pass 8.9  loss 0.976
+1400 11.4 min  pass 9.3  loss 0.982
+1450 11.9 min  pass 9.6  loss 0.889
+1500 12.3 min  pass 9.9  loss 1.146
+1550 12.8 min  pass 10.3  loss 1.027
+1600 13.3 min  pass 10.6  loss 1.088
+1650 13.7 min  pass 10.9  loss 1.087
+1700 14.2 min  pass 11.3  loss 1.071
+1750 14.7 min  pass 11.6  loss 1.076
+1800 15.1 min  pass 11.9  loss 1.089
+1850 15.6 min  pass 12.3  loss 0.927
+1900 16.1 min  pass 12.6  loss 1.097
+1950 16.5 min  pass 12.9  loss 0.777
+2000 17.0 min  pass 13.3  loss 0.865
+2050 17.5 min  pass 13.6  loss 1.006
+2100 17.9 min  pass 13.9  loss 0.803
+2150 18.4 min  pass 14.2  loss 1.139
+2200 18.9 min  pass 14.6  loss 0.843
+2250 19.3 min  pass 14.9  loss 0.917
+2300 19.8 min  pass 15.2  loss 0.914
+2350 20.3 min  pass 15.6  loss 0.939
+2400 20.7 min  pass 15.9  loss 0.775
+2450 21.2 min  pass 16.2  loss 0.680
+2500 21.7 min  pass 16.6  loss 0.871
+2550 22.1 min  pass 16.9  loss 0.830
+2600 22.6 min  pass 17.2  loss 0.983
+2650 23.1 min  pass 17.6  loss 0.961
+2700 23.5 min  pass 17.9  loss 0.854
+2750 24.0 min  pass 18.2  loss 0.935
+2800 24.5 min  pass 18.6  loss 0.790
+2850 24.9 min  pass 18.9  loss 0.610
+2900 25.4 min  pass 19.2  loss 0.649
+2950 25.9 min  pass 19.5  loss 0.847
+3000 26.3 min  pass 19.9  loss 0.769
+3050 26.8 min  pass 20.2  loss 0.684
+3100 27.3 min  pass 20.5  loss 0.636
+3150 27.7 min  pass 20.9  loss 0.990
+3200 28.2 min  pass 21.2  loss 0.977
+3250 28.7 min  pass 21.5  loss 0.592
+3300 29.1 min  pass 21.9  loss 0.778
+3350 29.6 min  pass 22.2  loss 0.637
+3400 30.1 min  pass 22.5  loss 0.699
+3450 30.5 min  pass 22.9  loss 0.765
+3500 31.0 min  pass 23.2  loss 0.816
+3550 31.5 min  pass 23.5  loss 0.955
+3600 31.9 min  pass 23.9  loss 0.780
+3650 32.4 min  pass 24.2  loss 0.566
+3700 32.9 min  pass 24.5  loss 0.979
+3750 33.3 min  pass 24.8  loss 0.959
+3800 33.8 min  pass 25.2  loss 0.768
+3850 34.3 min  pass 25.5  loss 0.832
+3900 34.8 min  pass 25.8  loss 0.767
+scikit-learn version 1.10.0 is not supported. Minimum required version: 0.17. Maximum required version: 1.5.1. Disabling scikit-learn conversion API.
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLCPUComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLGPUComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLNeuralEngineComputeDeviceProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLComputePlanProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelProxy: No module named 'coremltools.libcoremlpython'
+Failed to load _MLModelAssetProxy: No module named 'coremltools.libcoremlpython'
+mobilenet_v3_large on all check photos by category name: right 0.605
+mobilenet_v3_large steps 3924 heat 0.85 check: right 0.738 with phone-like views 0.727 loss 0.852
+sure from {'treat': 0.68, 'sign': 0.68, 'shopWindow': 0.75, 'vending': 0.68, 'lantern': 0.68, 'corridor': 0.68, 'trainWindow': 0.68, 'shelves': 0.69, 'station': 0.76, 'crosswalk': 0.95, 'view': 0.68, 'street': 0.97, 'mirror': 0.69, 'detail': 0.68, 'none': 0.86} 
+sure on 0.488 of those right 0.958
+  treat        right  34/ 37  sure  33  sure but wrong  0 | shopWindow 1, shelves 1, none 1
+  sign         right  17/ 23  sure  12  sure but wrong  2 | vending 2, station 2, street 1, shelves 1
+  shopWindow   right  17/ 25  sure  11  sure but wrong  1 | sign 2, corridor 2, trainWindow 1, station 1, street 1, none 1
+  vending      right  22/ 26  sure  20  sure but wrong  0 | shopWindow 3, station 1
+  lantern      right   6/ 18  sure   6  sure but wrong  1 | street 5, shopWindow 3, detail 2, none 2
+  corridor     right  27/ 33  sure  24  sure but wrong  0 | station 2, lantern 1, street 1, none 1, mirror 1
+  trainWindow  right  27/ 31  sure  26  sure but wrong  0 | crosswalk 2, detail 1, none 1
+  shelves      right  11/ 13  sure  10  sure but wrong  0 | none 1, station 1
+  station      right  13/ 22  sure   5  sure but wrong  0 | trainWindow 2, street 2, detail 2, sign 1, crosswalk 1, none 1
+  crosswalk    right  13/ 16  sure   3  sure but wrong  0 | street 3
+  view         right  21/ 26  sure  19  sure but wrong  1 | street 3, corridor 1, none 1
+  street       right  16/ 21  sure   2  sure but wrong  1 | shopWindow 1, corridor 1, trainWindow 1, crosswalk 1, detail 1
+  mirror       right  11/ 24  sure   6  sure but wrong  0 | none 8, detail 3, shopWindow 1, trainWindow 1
+  detail       right  22/ 34  sure  16  sure but wrong  0 | trainWindow 2, none 2, mirror 2, view 2, station 1, sign 1, crosswalk 1, street 1
+  none         right  22/ 29  sure   1  sure but wrong  1 | mirror 3, vending 1, shelves 1, lantern 1, street 1
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/473 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops: 100%|█████████▉| 472/473 [00:00<00:00, 5091.60 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 148.90 passes/s]
+Running MIL default pipeline:   0%|          | 0/92 [00:00<?, ? passes/s]/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/coremltools/converters/mil/mil/passes/defs/preprocess.py:273: UserWarning: Output, '934', of the source model, has been renamed to 'var_934' in the Core ML model.
+  warnings.warn(msg.format(var.name, new_name))
+Running MIL default pipeline:  18%|█▊        | 17/92 [00:00<00:00, 160.21 passes/s]Running MIL default pipeline:  37%|███▋      | 34/92 [00:00<00:00, 133.42 passes/s]Running MIL default pipeline:  52%|█████▏    | 48/92 [00:00<00:00, 118.65 passes/s]Running MIL default pipeline:  66%|██████▋   | 61/92 [00:00<00:00, 119.43 passes/s]Running MIL default pipeline:  87%|████████▋ | 80/92 [00:00<00:00, 141.66 passes/s]Running MIL default pipeline: 100%|██████████| 92/92 [00:00<00:00, 134.80 passes/s]
+Running MIL backend_neuralnetwork pipeline:   0%|          | 0/9 [00:00<?, ? passes/s]Running MIL backend_neuralnetwork pipeline: 100%|██████████| 9/9 [00:00<00:00, 205.37 passes/s]
+Translating MIL ==> NeuralNetwork Ops:   0%|          | 0/715 [00:00<?, ? ops/s]Translating MIL ==> NeuralNetwork Ops:  74%|███████▍  | 531/715 [00:00<00:00, 4872.04 ops/s]Translating MIL ==> NeuralNetwork Ops: 100%|██████████| 715/715 [00:00<00:00, 1920.73 ops/s]
+Quantizing using linear quantization
+Quantizing layer mean of type loadConstantND
+Quantizing layer scale of type loadConstantND
+Quantizing layer input.5 of type convolution
+Quantizing layer input.11 of type convolution
+Quantizing layer result.1 of type convolution
+Quantizing layer input.21 of type convolution
+Quantizing layer input.27 of type convolution
+Quantizing layer input.33 of type convolution
+Quantizing layer input.37 of type convolution
+Quantizing layer input.43 of type convolution
+Quantizing layer result.3 of type convolution
+Quantizing layer input.53 of type convolution
+Quantizing layer input.59 of type convolution
+Quantizing layer input.65 of type convolution
+Quantizing layer input.69 of type convolution
+Quantizing layer input.75 of type convolution
+Quantizing layer input.79 of type convolution
+Quantizing layer input.85 of type convolution
+Quantizing layer input.91 of type convolution
+Quantizing layer input.95 of type convolution
+Quantizing layer result.5 of type convolution
+Quantizing layer input.105 of type convolution
+Quantizing layer input.111 of type convolution
+Quantizing layer input.117 of type convolution
+Quantizing layer input.121 of type convolution
+Quantizing layer result.7 of type convolution
+Quantizing layer input.131 of type convolution
+Quantizing layer input.137 of type convolution
+Quantizing layer input.143 of type convolution
+Quantizing layer input.147 of type convolution
+Quantizing layer input.153 of type convolution
+Quantizing layer result.9 of type convolution
+Quantizing layer input.163 of type convolution
+Quantizing layer input.169 of type convolution
+Quantizing layer result.11 of type convolution
+Quantizing layer input.179 of type convolution
+Quantizing layer input.185 of type convolution
+Quantizing layer result.13 of type convolution
+Quantizing layer input.195 of type convolution
+Quantizing layer input.201 of type convolution
+Quantizing layer input.207 of type convolution
+Quantizing layer input.211 of type convolution
+Quantizing layer input.217 of type convolution
+Quantizing layer input.221 of type convolution
+Quantizing layer input.227 of type convolution
+Quantizing layer input.233 of type convolution
+Quantizing layer input.237 of type convolution
+Quantizing layer result.15 of type convolution
+Quantizing layer input.247 of type convolution
+Quantizing layer input.253 of type convolution
+Quantizing layer input.259 of type convolution
+Quantizing layer input.263 of type convolution
+Quantizing layer input.269 of type convolution
+Quantizing layer input.273 of type convolution
+Quantizing layer input.279 of type convolution
+Quantizing layer input.285 of type convolution
+Quantizing layer input.289 of type convolution
+Quantizing layer result.17 of type convolution
+Quantizing layer input.299 of type convolution
+Quantizing layer input.305 of type convolution
+Quantizing layer input.311 of type convolution
+Quantizing layer input.315 of type convolution
+Quantizing layer result of type convolution
+Quantizing layer input.325 of type convolution
+Quantizing layer linear_0 of type innerProduct
+specification 4 (iOS 13 reads up to 4); layers {'loadConstantND': 2, 'activation': 68, 'add': 11, 'multiply': 30, 'convolution': 62, 'pooling': 8, 'reduceMean': 1, 'innerProduct': 1, 'softmaxND': 1}; image 224x224 colours 20 (20 is RGB); scale [1.0] bias [(0.0, 0.0, 0.0)]; answers ['var_934', 'classLabel']
+the file against training, largest difference 0.0031833648681640625 | size 5821 KB
