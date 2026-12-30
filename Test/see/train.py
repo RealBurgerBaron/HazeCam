@@ -2,7 +2,6 @@
 # python3 train.py study-folder out-folder [test]      The test part is only read with the last word.
 import gzip, json, os, re, struct, sys, warnings
 import numpy as np
-from sklearn.linear_model import LogisticRegression
 warnings.filterwarnings("ignore")
 KINDS = ["treat", "sign", "shopWindow", "vending", "lantern", "corridor", "trainWindow", "shelves", "station", "crosswalk", "view", "street", "mirror", "detail", "none"]
 
