@@ -1,0 +1,22 @@
+revision 1 inner [11.165618, 11.466785, 11.563976, 11.875936, 12.161399, 12.209485, 12.257087, 13.689231] far 17.63403
+good8 11.209221 match 1.0
+good9 10.217447 match 1.0
+bad0 28.27537 match 0.0
+bad1 24.113937 match 0.0
+bad2 25.596983 match 0.0
+bad3 24.473297 match 0.0
+bad4 27.749563 match 0.0
+revision 2 inner [0.38957742, 0.40532002, 0.4273342, 0.44342187, 0.44960925, 0.45900106, 0.46098605, 0.53944445] far 0.65193343
+good8 0.3843999 match 1.0
+good9 0.32694408 match 1.0
+bad0 1.2184558 match 0.0
+bad1 1.2269257 match 0.0
+bad2 1.1231154 match 0.0
+bad3 1.3199964 match 0.0
+bad4 1.2220229 match 0.0
+good4 ["plant 0.25004745", "decorative_plant 0.25002813"]
+bad0 ["tableware 0.99968886", "utensil 0.99968886", "spoon 0.98369044", "cup 0.96926975", "plate 0.9554948", "structure 0.779921", "wood_processed 0.7799186", "drink 0.5521068", "liquid 0.5521068"]
+bad1 ["animal 0.81459105", "feline 0.81459105", "mammal 0.81459105", "cat 0.81459004", "adult_cat 0.8145899"]
+bad3 ["outdoor 0.9448363", "structure 0.91217464", "building 0.91216063", "sky 0.76363975", "blue_sky 0.76349986", "liquid 0.29949814", "water 0.29949814", "water_body 0.29949814", "lake 0.26611853"]
+bad4 ["dahlia 0.97914165", "flower 0.97914165", "plant 0.97914165"]
+unknown words: ["lighting", "neon", "person", "portrait", "subway", "windshield", "bakery", "meal", "shelf", "poster", "store"]

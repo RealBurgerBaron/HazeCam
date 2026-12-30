@@ -1,0 +1,12 @@
+Metal device: Apple Paravirtual device
+BAD Night lights mean brightness 0
+BAD Low light mean brightness 0
+BAD Hazy mean brightness 0
+BAD Warm light mean brightness 0
+BAD Old phone mean brightness 0
+BAD Flash mean brightness 0
+BAD Black & white mean brightness 0
+BAD Foggy flash mean brightness 0
+BAD Dark mean brightness 0
+BAD Cold blue mean brightness 0
+BAD No filter mean brightness 0

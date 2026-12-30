@@ -1,0 +1,8 @@
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/model.espresso.shape
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/model.espresso.weights
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/model.espresso.net
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/model/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/Scenes.mlmodelc/neural_network_optionals/coremldata.bin
+took 173 ms on this Mac
+ok  Vision against Linux, largest difference 0.02911294770240784 [run.ShotKind.station: 0.1377514934539795, run.ShotKind.street: 0.003805297010523431, run.ShotKind.treat: 0.004544912446290255, run.ShotKind.sign: 0.24966047704219815, run.ShotKind.mirror: 0.00627046820635979, run.ShotKind.lantern: 0.0017935536293820899, run.ShotKind.detail: 0.07792505002938782, run.ShotKind.vending: 0.10995664397875468, run.ShotKind.shopWindow: 0.017582967049545713, run.ShotKind.view: 0.006391762415520273, run.ShotKind.trainWindow: 0.09943339343254382, run.ShotKind.crosswalk: 0.013619230221956968, run.ShotKind.shelves: 0.08415181803352692, run.ShotKind.corridor: 0.02743389240720055]

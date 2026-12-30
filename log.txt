@@ -1,0 +1,20 @@
+2026-12-30 22:42:10.043479+0000 0x0        Error       0x0                  38363  0    HazeCam: [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 65538 [E086BB89-6564-32D7-BC95-9DEFC1A6777D]: 0x7d
+2026-12-30 22:42:11.547152+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-30 22:42:11.636731+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-30 22:42:11.639719+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-30 22:42:11.684784+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-30 22:42:17.088235+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-30 22:42:17.110260+0000 0x19277    Error       0x0                  38363  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-30 22:42:20.087418+0000 0x0        Error       0x0                  38811  0    HazeCam: [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 65538 [E086BB89-6564-32D7-BC95-9DEFC1A6777D]: 0x7d
+2026-12-30 22:42:21.099947+0000 0x19716    Error       0x0                  38811  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-30 22:42:21.179366+0000 0x19716    Error       0x0                  38811  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-30 22:42:21.181801+0000 0x19716    Error       0x0                  38811  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-30 22:42:21.208579+0000 0x19716    Error       0x0                  38811  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-30 22:42:28.458600+0000 0x0        Error       0x0                  39134  0    HazeCam: [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 65538 [E086BB89-6564-32D7-BC95-9DEFC1A6777D]: 0x7d
+2026-12-30 22:42:29.709525+0000 0x19a99    Error       0x0                  39134  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-30 22:42:29.784441+0000 0x19a99    Error       0x0                  39134  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-30 22:42:29.788586+0000 0x19a99    Error       0x0                  39134  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-30 22:42:29.811555+0000 0x19a99    Error       0x0                  39134  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-30 22:42:36.145489+0000 0x0        Error       0x0                  39676  0    HazeCam: [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 65538 [E086BB89-6564-32D7-BC95-9DEFC1A6777D]: 0x7d
+2026-12-30 22:42:36.987169+0000 0x19ee4    Error       0x0                  39676  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-30 22:42:37.062158+0000 0x19ee4    Error       0x0                  39676  0    HazeCam: (SiriTTSService) [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
