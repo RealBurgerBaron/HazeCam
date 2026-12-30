@@ -282,7 +282,7 @@ final class Director {
         guard let now = plan else {
             // Give the camera a moment to recognise the place
             let people = mode == .pose || (mode == .any && somebody)
-            guard people || firstSeen.map({ r.time - $0 >= 0.8 }) ?? false || r.time - (started ?? r.time) >= 1.5 else { return }
+            guard people || firstSeen.map({ r.time - $0 >= 1 }) ?? false || r.time - (started ?? r.time) >= 1.5 else { return }
             if let x = ranked(r, people: people).first?.0 { take(x, r, byHand: false) }
             return
         }
@@ -301,7 +301,7 @@ final class Director {
         if now.head == nil {
             let best = scenes.first?.1 ?? 0
             // Clearly better than what this box is for. A shot picked by hand stays until the view changes
-            different = topNow != now.recipe.kind && best >= 0.4 && best >= fit(now.recipe.kind) + 0.2
+            different = topNow != now.recipe.kind && best >= 0.4 && best >= fit(now.recipe.kind) + 0.25
                 && (!manual || topNow != topThen)
         } else if mode == .any && heads.isEmpty && (!manual || r.time - begun > 10) {
             different = r.time - headLast > 4

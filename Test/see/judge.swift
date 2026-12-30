@@ -13,7 +13,7 @@ func boxes(_ a: Any?) -> [CGRect] { ((a as? [Any]) ?? []).map(box) }
 /// A live camera is less steady than a photo: confidence wobbles and names drop out now and then
 func shaky(_ a: Any?) -> [String: Double] {
     var o: [String: Double] = [:]
-    for (k, v) in ((a as? [String: Any]) ?? [:]) where rnd.next() > 0.08 { o[k] = min(1, max(0, (v as! NSNumber).doubleValue * (0.85 + 0.3 * rnd.next()))) }
+    for (k, v) in ((a as? [String: Any]) ?? [:]).sorted(by: { $0.key < $1.key }) where rnd.next() > 0.08 { o[k] = min(1, max(0, (v as! NSNumber).doubleValue * (0.85 + 0.3 * rnd.next()))) }
     return o
 }
 func fill(_ r: inout Reading, _ p: [String: Any], _ step: Int, _ kind: String?) {
@@ -35,7 +35,7 @@ func fill(_ r: inout Reading, _ p: [String: Any], _ step: Int, _ kind: String?) 
 }
 struct Result { var want = "", got = "", ready = false, sure = false, boxes = 0, row: [String: Any] = [:] }
 var results: [Result] = []
-for p in rows {
+for p in (0..<4).flatMap({ _ in rows }) { // Four tries each, with different wobble
     let d = Director()
     var r = Reading(luma: []); r.scenes = true
     var a = Advice(), seen: [String] = []
@@ -107,4 +107,4 @@ times.sort()
 if !times.isEmpty { print("\nNew scene, \(asked) pairs: switched after \(times[times.count / 2]) s in the middle, \(times[times.count * 9 / 10]) s for nine in ten, slowest \(times.last!), never \(never); wrongly green for \(wrongGreen / Double(max(1, asked))) s on average") }
 #endif
 print("\nMistakes and unsure, tuning only")
-for r in tuning where r.got != r.want || !r.sure { print(r.got == r.want ? "unsure" : r.sure ? "WRONG+SURE" : "wrong", r.want, "->", r.got, "|", r.row["title"] as! String) }
+for r in tuning.prefix(tuning.count / 4) where r.got != r.want || !r.sure { print(r.got == r.want ? "unsure" : r.sure ? "WRONG+SURE" : "wrong", r.want, "->", r.got, "|", r.row["title"] as! String) }
