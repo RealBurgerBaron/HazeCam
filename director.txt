@@ -1,0 +1,75 @@
+ok  up   halfBody green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Hand in pocket, look down", "Now"]
+ok  wide halfBody green after 6.4 s, sure after 6.4 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand in pocket, look down", "Now"]
+ok  up   lookAway green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand on chin, look away", "Now"]
+ok  wide lookAway green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hand on chin, look away", "Now"]
+ok  up   wallLean green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the wall, look down", "Now"]
+ok  wide wallLean green after 6.4 s, sure after 6.4 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the wall, look down", "Now"]
+ok  up   railing green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the rail, look away", "Now"]
+ok  wide railing green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Lean on the rail, look away", "Now"]
+ok  up   sitStep green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Sit down, arms on knees", "Now"]
+ok  wide sitStep green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Sit down, arms on knees", "Now"]
+ok  up   hood green after 5.6000000000000005 s, sure after 5.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Hood up, hold it with hands", "Now"]
+ok  wide hood green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Hood up, hold it with hands", "Now"]
+ok  up   closeUp green after 6.2 s, sure after 6.2 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Tilt your head, no smile", "Now"]
+ok  wide closeUp green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Tilt your head, no smile", "Now"]
+ok  up   fullBody green after 6.0 s, sure after 6.0 s, boxes 1 lost green 0 ["Put a person in the box", "Put them in the box", "Stand still, look away", "Now"]
+ok  wide fullBody green after 7.6000000000000005 s, sure after 7.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Put them in the box", "Stand still, look away", "Now"]
+ok  up   crouch green after 5.800000000000001 s, sure after 5.800000000000001 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Crouch down, look away", "Now"]
+ok  wide crouch green after 6.6000000000000005 s, sure after 6.6000000000000005 s, boxes 1 lost green 0 ["Put a person in the box", "Walk closer", "Put them in the box", "Crouch down, look away", "Now"]
+ok  up   treat green after 3.0 s, sure after 3.0 s, boxes 1 lost green 0 ["Put the food in the box", "Now"]
+ok  wide treat green after 3.0 s, sure after 3.0 s, boxes 1 lost green 0 ["Put the food in the box", "Now"]
+ok  up   sign green after 4.0 s, sure after 4.0 s, boxes 1 lost green 0 ["Put the sign in the box", "Now"]
+ok  wide sign green after 3.4000000000000004 s, sure after 3.4000000000000004 s, boxes 1 lost green 0 ["Put the sign in the box", "Now"]
+ok  up   shopWindow green after 2.6 s, sure after 2.6 s, boxes 1 lost green 0 ["Put the shop in the box", "Now"]
+ok  wide shopWindow green after 2.8000000000000003 s, sure after 2.8000000000000003 s, boxes 1 lost green 0 ["Put the shop in the box", "Now"]
+ok  up   trainWindow green after 3.0 s, sure after 3.0 s, boxes 1 lost green 0 ["Put the train in the box", "Now"]
+ok  wide trainWindow green after 3.4000000000000004 s, sure after 3.4000000000000004 s, boxes 1 lost green 0 ["Put the train in the box", "Now"]
+ok  up   corridor green after 4.2 s, sure after 4.2 s, boxes 1 lost green 0 ["Put the far end in the box", "Now"]
+ok  wide corridor green after 3.8000000000000003 s, sure after 3.8000000000000003 s, boxes 1 lost green 0 ["Put the far end in the box", "Now"]
+ok  up   mirror green after 2.6 s, sure after 2.6 s, boxes 1 lost green 0 ["Put your outfit in the box", "Now"]
+ok  wide mirror green after 3.8000000000000003 s, sure after 3.8000000000000003 s, boxes 1 lost green 0 ["Put your outfit in the box", "Now"]
+ok  up   vending green after 2.8000000000000003 s, sure after 2.8000000000000003 s, boxes 1 lost green 0 ["Put the machine in the box", "Now"]
+ok  wide vending green after 3.4000000000000004 s, sure after 3.4000000000000004 s, boxes 1 lost green 0 ["Put the machine in the box", "Now"]
+ok  up   lantern green after 4.0 s, sure after 4.0 s, boxes 1 lost green 0 ["Put the light in the box", "Now"]
+ok  wide lantern green after 3.8000000000000003 s, sure after 3.8000000000000003 s, boxes 1 lost green 0 ["Put the light in the box", "Now"]
+ok  up   detail green after 3.2 s, sure after 3.2 s, boxes 1 lost green 0 ["Put the statue in the box", "Now"]
+ok  wide detail green after 3.6 s, sure after 3.6 s, boxes 1 lost green 0 ["Put the statue in the box", "Now"]
+ok  up   shelves green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with shelves", "Now"]
+ok  wide shelves green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with shelves", "Now"]
+ok  up   station green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Show the big empty floor", "Now"]
+ok  wide station green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Show the big empty floor", "Now"]
+ok  up   street green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with street", "Now"]
+ok  wide street green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with street", "Now"]
+ok  up   view green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with the view", "Now"]
+ok  wide view green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with the view", "Now"]
+ok  up   crosswalk green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Now"]
+ok  wide crosswalk green after 1.6 s, sure after 1.6 s, boxes 1 lost green 0 ["Fill the photo with stripes", "Now"]
+jumpy camera for 60 s, boxes shown: ["none", "detail"]
+ok   box stays with a jumpy camera
+flickering detector for 60 s: ["none", "detail"] lost sure 0 Now
+ok   box and green stay with a flickering detector
+new scene: slowest switch 3.0 s, too slow: []
+ok   switches within 4 s
+ok   bike in the box is sure
+ok   bike outside is asked for by name: Put the bike in the box
+ok   bike outside after 9 s may be taken, not sure
+ok   unknown thing in the box is never sure
+ok   food in the picture but not in the box is not sure
+ok   a full picture nobody can name is not sure
+for you food -> treat | Put the food in the box | person walks in -> halfBody
+for you vending machine -> vending | Put the machine in the box | person walks in -> halfBody
+for you unknown -> detail | Put one thing in the box | person walks in -> halfBody
+for you shop -> shopWindow | Put the shop in the box | person walks in -> hood
+for you nature -> view | Fill the photo with the view | person walks in -> halfBody
+for you hallway -> corridor | Put the far end in the box | person walks in -> wallLean
+for you lamp -> lantern | Put the light in the box | person walks in -> halfBody
+for you crosswalk -> crosswalk | Fill the photo with stripes | person walks in -> halfBody
+looking down: ["Hand in pocket, look down", "Now"] true
+alone: ready after 45 ["Stand in front of the phone", "Come closer", "Step to your left", "Hand in pocket, look down", "Now"]
+zoom crop: (2300.0, 1300.0) to (1150.0, 650.0)
+auto filter: halfBody ["fence"] best Low light got Flash
+auto filter: sitStep ["balcony", "street", "crosswalk"] best Low light got Flash
+auto filter: shelves ["magazine", "bookshelf", "library"] best Warm light got Old phone
+auto filter agrees on 30 of 33
+unedited photo: turned back 4 of 4, refuses a different picture: true
+shots that work: 46 of 46

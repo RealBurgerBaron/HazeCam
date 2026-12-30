@@ -1,0 +1,8 @@
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+photos 182 of 182
+labels in the box (per photo, 9 boxes) 618 ms each on this runner
+saliency 82 ms each on this runner
+labels 69 ms each on this runner
+faces, bodies 43 ms each on this runner
+things 31 ms each on this runner
+text 26 ms each on this runner

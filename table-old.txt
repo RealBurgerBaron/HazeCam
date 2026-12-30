@@ -1,0 +1,104 @@
+TUNING  : right shot 155 of 480 (32%); green as sure 476 of 480 (99%), of those right 151 of 476 (32%); photo allowed 476 of 480 (99%); box changed on 0
+HELD OUT: right shot 84 of 248 (34%); green as sure 248 of 248 (100%), of those right 84 of 248 (34%); photo allowed 248 of 248 (100%); box changed on 0
+
+Tuning photos: expected | chosen instead
+treat        right 27/32  sure 32  sure but wrong 5  | street 4, detail 1
+sign         right 8/28  sure 28  sure but wrong 20  | street 12, detail 4, shopWindow 4
+shopWindow   right 15/44  sure 44  sure but wrong 29  | detail 16, street 9, sign 4
+vending      right 0/40  sure 40  sure but wrong 40  | sign 17, detail 10, street 4, shopWindow 4, trainWindow 4, lantern 1
+lantern      right 3/40  sure 40  sure but wrong 37  | street 23, detail 10, view 4
+corridor     right 4/28  sure 28  sure but wrong 24  | detail 15, lantern 4, shopWindow 3, street 2
+trainWindow  right 0/28  sure 28  sure but wrong 28  | detail 23, sign 5
+shelves      right 24/36  sure 36  sure but wrong 12  | detail 4, street 4, shopWindow 4
+station      right 0/28  sure 28  sure but wrong 28  | detail 14, lantern 4, shopWindow 4, trainWindow 4, sign 2
+crosswalk    right 4/20  sure 20  sure but wrong 16  | street 8, treat 4, sign 4
+view         right 23/40  sure 40  sure but wrong 17  | detail 17
+detail       right 26/28  sure 24  sure but wrong 2  | street 2
+mirror       right 0/44  sure 44  sure but wrong 44  | detail 33, treat 4, corridor 4, shopWindow 3
+street       right 21/44  sure 44  sure but wrong 23  | detail 20, sign 3
+
+Mistakes and unsure, tuning only
+WRONG+SURE treat -> detail | Homemade Sushi.jpg
+WRONG+SURE treat -> street | ...y del cielo bajó La Arepa... - Flickr - ¡Fgz.jpg
+WRONG+SURE sign -> street | Old Daimon Department Store ac (2).jpg
+WRONG+SURE sign -> detail | Bier (95591775).jpeg
+WRONG+SURE sign -> street | 英会話イーオン - panoramio.jpg
+WRONG+SURE sign -> shopWindow | Harajuku - Takeshita Street 30 (15555097850).jpg
+WRONG+SURE sign -> street | KKB HQ Night 2025 02.jpg
+WRONG+SURE shopWindow -> detail | 7 Chome Roppongi, Minato-ku, Tōkyō-to 106-0032, Japan - panoramio.jpg
+WRONG+SURE shopWindow -> detail | 日記としてのレシート 2012 コンビニ等 (8062339143).jpg
+WRONG+SURE shopWindow -> detail | KeibaHana (947367333).jpg
+WRONG+SURE shopWindow -> street | Kawajin shibamata 2009.JPG
+WRONG+SURE shopWindow -> sign | 元加治 (48006174456).jpg
+WRONG+SURE shopWindow -> detail | Masks in front of Tokyo store front (14116958440).jpg
+WRONG+SURE shopWindow -> street | Curtain jyutan okoku hokima branch shop 2014.jpg
+WRONG+SURE vending -> sign | ハナイロモ麺IMG 20221105 115616 04.jpg
+WRONG+SURE vending -> sign | Headquarters of Bushiroad Group 20100816.jpg
+WRONG+SURE vending -> sign | Soy milk vending machine in Tokyo 2026 April 11.jpg
+WRONG+SURE vending -> sign | Meal ticket - shokkenki - May 13 2022 01-38PM.jpeg
+WRONG+SURE vending -> detail | Countershot (55442379437).jpg
+WRONG+SURE vending -> shopWindow | Iriya (13824421993).jpg
+WRONG+SURE vending -> sign | Feed me orange machine.jpg
+WRONG+SURE vending -> trainWindow | Snoepautomaat van Bourbon op het perron nr.4 in station Takao, -4 juli 2014 14：06.jpg
+WRONG+SURE vending -> detail | Automat am Flughafen Haneda (2024).jpg
+WRONG+SURE vending -> street | Harajuku (11495479354).jpg
+WRONG+SURE lantern -> street | Road to luxury.jpg
+WRONG+SURE lantern -> street | CHIBA 172.jpg
+WRONG+SURE lantern -> street | Wanderful Rozafa Castle in Shkodër Albania.jpg
+WRONG+SURE lantern -> view | Ashikaga Watarase River Iwai Bridge 1.JPG
+WRONG+SURE lantern -> detail | Barrio Chino, CDMX - Linternas de Papel.jpg
+WRONG+SURE lantern -> street | After Hours fog.jpg
+WRONG+SURE lantern -> street | Kulla e Sahatit - Elbasan.jpg
+WRONG+SURE lantern -> street | Kanseki stadium tochigi entrance.jpg
+WRONG+SURE lantern -> detail | Chinese New-Year 2018 - Brussels 02.jpg
+WRONG+SURE corridor -> detail | A ramp.jpg
+WRONG+SURE corridor -> detail | Hotel corridor - Couloir hotel.jpg
+WRONG+SURE corridor -> detail | HK 香港仔大道 Aberdeen Main Road 香港仔海旁道 Aberdeen Praya Road Promenade Subway March 2022 SS2 01.jpg
+WRONG+SURE corridor -> detail | HK 港島東區 Eastern District Taikoo Shing Quarry Bay Park to 西灣河 Sai Wan Ho yellow stairs tunnel June 2024 R12S 06.jpg
+WRONG+SURE corridor -> shopWindow | CaravanseraiKuşadası (5).JPG
+WRONG+SURE corridor -> lantern | Hallway in Mena House.JPG
+WRONG+SURE trainWindow -> detail | Fuxinghao High-Speed Train Interior.jpg
+WRONG+SURE trainWindow -> sign | HK MTR Q train interior metal seat April 2023 Px3 02.jpg
+WRONG+SURE trainWindow -> detail | HK MTR train interior seats November 2025 R12S.jpg
+WRONG+SURE trainWindow -> detail | HK MTR train interior 紅色 red seats n poles December 2019 SSG.jpg
+WRONG+SURE trainWindow -> sign | HK MTR 東鐵線 East Rail Line train glass window first class interior purple seats May 2026 RA7P.jpg
+WRONG+SURE trainWindow -> detail | HK MTR 東鐵線 East Rail Line train 頭等車廂 first class interior purple seats May 2026 R12S 01.jpg
+WRONG+SURE trainWindow -> detail | HK MTR 東鐵線 East Rail Line train 頭等車廂 first class interior purple seats May 2026 R12S 02.jpg
+WRONG+SURE shelves -> street | Marusho sohhonten.jpg
+WRONG+SURE shelves -> detail | Bookcase (AM 669849).jpg
+WRONG+SURE shelves -> shopWindow | 01.府中本店.jpg
+WRONG+SURE station -> shopWindow | JR全線 きっぷうりば 2006 (2244562696).jpg
+WRONG+SURE station -> detail | Bocicoiu bhf fdl1.jpg
+WRONG+SURE station -> detail | 71-1131 Tokyo Station, Japan 1971 (51355274318).jpg
+WRONG+SURE station -> trainWindow | RLZ Moshe Dayan railway station 08.JPG
+WRONG+SURE station -> sign | Tokyo-Station---2024-03-27 01.jpg
+WRONG+SURE station -> detail | Tokyo-Station---2022-05-06 003.jpg
+WRONG+SURE station -> lantern | Medellin - Estación del Ferrocarril de Antioquia 13.jpg
+WRONG+SURE crosswalk -> sign | Shibuya screens.jpg
+WRONG+SURE crosswalk -> treat | Karlova Studánka 2023 (1).jpg
+WRONG+SURE crosswalk -> street | TC Dole tram stop.jpg
+WRONG+SURE crosswalk -> street | Shibuya Crossing, Tokyo (13002022755).jpg
+WRONG+SURE view -> detail | 2339 - bamboo - Alain Van den Hende 17072339 Licence CC BY-SA-4.0.jpg
+WRONG+SURE view -> detail | Air terjun Batu Mahasur (2).jpg
+WRONG+SURE view -> detail | 500px photo (127640527).jpeg
+WRONG+SURE view -> detail | 2350 - bamboo - Alain Van den Hende 17072350 Licence CC BY-SA-4.0.jpg
+WRONG+SURE view -> detail | A naturalist in Mid-Africa (Page (136), Fig. 22) BHL36983772.jpg
+unsure detail -> detail | 'Radhe' the biggest cat in Worli Fish Market in Mumbai..jpg
+WRONG+SURE detail -> street | Danaiden.jpg
+WRONG+SURE mirror -> detail | Another mirror selfie (50544326273).jpg
+WRONG+SURE mirror -> detail | Dr. John Mather and the James Webb Space Telescope (26832088695).jpg
+WRONG+SURE mirror -> shopWindow | El Gato Negro French Market Place New Orleans 17 Dec 2018 05.jpg
+WRONG+SURE mirror -> corridor | Eye Reflection.jpg
+WRONG+SURE mirror -> detail | K6ka mirror selfie with D7100 2020-10-10.jpg
+WRONG+SURE mirror -> treat | Karen Gadbois mirror selfie, May 2007.jpg
+WRONG+SURE mirror -> detail | Mirror selfie by K6ka on December 25 2017.jpg
+WRONG+SURE mirror -> detail | Mirror selfie kish.jpg
+WRONG+SURE mirror -> detail | Mirror selfie with visible male genital.jpg
+WRONG+SURE mirror -> detail | Mirrored mirror selfie with iPhone 16 Pink.jpg
+WRONG+SURE mirror -> detail | Selfie at AI Agents Masterclass, Ilorin Innovation Hub, May 2026.jpg
+WRONG+SURE street -> detail | Free Please Take it's unused item.jpg
+WRONG+SURE street -> detail | プーマとナイキ (5008331095).jpg
+WRONG+SURE street -> detail | 2016-11-12 Nushima 沼島の路地裏と地域ネコDSCF4198.jpg
+WRONG+SURE street -> detail | Fukagawa Kinshibori.jpg
+WRONG+SURE street -> sign | 2 Chome Kitazawa, Setagaya-ku, Tōkyō-to 155-0031, Japan - panoramio (65).jpg
+WRONG+SURE street -> detail | India Adventure - Tokyo IMG 1072 (13002351604).jpg

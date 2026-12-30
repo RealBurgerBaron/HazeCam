@@ -1,0 +1,197 @@
+73406178d0f5793d0d5d1e38274acd146a744c2245c9b63a11998a5015925dda  /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.xJwANilGY8/Things.mlmodel
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/analytics/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/model0/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/model0/model.espresso.weights
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/model0/model.espresso.shape
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/model0/model.espresso.net
+/Users/runner/work/HazeCam/HazeCam/m/ios/Things.mlmodelc/model1/coremldata.bin
+17456	m/ios/Things.mlmodelc
+total 24
+drwxr-xr-x  3 runner  staff    96 Dec 30 05:27 analytics
+-rw-r--r--  1 runner  staff  1388 Dec 30 05:27 coremldata.bin
+-rw-r--r--@ 1 runner  staff  5223 Dec 30 05:27 metadata.json
+drwxr-xr-x  9 runner  staff   288 Dec 30 05:27 model0
+drwxr-xr-x  3 runner  staff    96 Dec 30 05:27 model1
+73406178d0f5793d0d5d1e38274acd146a744c2245c9b63a11998a5015925dda  /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.e44gvVdB8a/Things.mlmodel
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/analytics/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/model0/coremldata.bin
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/model0/model.espresso.weights
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/model0/model.espresso.shape
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/model0/model.espresso.net
+/Users/runner/work/HazeCam/HazeCam/m/mac/Things.mlmodelc/model1/coremldata.bin
+17456	m/mac/Things.mlmodelc
+total 24
+drwxr-xr-x  3 runner  staff    96 Dec 30 05:27 analytics
+-rw-r--r--  1 runner  staff  1388 Dec 30 05:27 coremldata.bin
+-rw-r--r--@ 1 runner  staff  5223 Dec 30 05:27 metadata.json
+drwxr-xr-x  9 runner  staff   288 Dec 30 05:27 model0
+drwxr-xr-x  3 runner  staff    96 Dec 30 05:27 model1
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "userDefinedMetadata" : {
+      "com.apple.developer.machine-learning.models.version" : "2.0",
+      "com.apple.developer.machine-learning.models.name" : "YOLOv3TinyFP16.mlmodel",
+      "com.apple.developer.machine-learning.models.category" : "image"
+    },
+    "classLabels" : [
+      "person",
+      "bicycle",
+      "car",
+      "motorbike",
+      "aeroplane",
+      "bus",
+      "train",
+      "truck",
+      "boat",
+      "traffic light",
+      "fire hydrant",
+      "stop sign",
+      "parking meter",
+      "bench",
+      "bird",
+      "cat",
+      "dog",
+      "horse",
+      "sheep",
+      "cow",
+      "elephant",
+      "bear",
+      "zebra",
+      "giraffe",
+      "backpack",
+      "umbrella",
+      "handbag",
+      "tie",
+      "suitcase",
+      "frisbee",
+      "skis",
+      "snowboard",
+      "sports ball",
+      "kite",
+      "baseball bat",
+      "baseball glove",
+      "skateboard",
+      "surfboard",
+      "tennis racket",
+      "bottle",
+      "wine glass",
+      "cup",
+      "fork",
+      "knife",
+      "spoon",
+      "bowl",
+      "banana",
+      "apple",
+      "sandwich",
+      "orange",
+      "broccoli",
+TUNING  : right shot 244 of 480 (51%); green as sure 194 of 480 (40%), of those right 138 of 194 (71%); photo allowed 473 of 480 (99%); box changed on 17
+HELD OUT: right shot 143 of 248 (58%); green as sure 105 of 248 (42%), of those right 87 of 105 (83%); photo allowed 244 of 248 (98%); box changed on 10
+
+Tuning photos: expected | chosen instead
+treat        right 26/32  sure 17  sure but wrong 0  | detail 2, street 2, view 2
+sign         right 6/28  sure 15  sure but wrong 11  | shopWindow 8, lantern 6, detail 4, corridor 4
+shopWindow   right 27/44  sure 10  sure but wrong 0  | detail 10, lantern 2, street 2, sign 2, corridor 1
+vending      right 15/40  sure 6  sure but wrong 6  | shopWindow 7, sign 6, station 4, mirror 4, street 4
+lantern      right 22/40  sure 12  sure but wrong 4  | detail 8, view 6, street 4
+corridor     right 11/28  sure 11  sure but wrong 4  | detail 9, street 4, lantern 4
+trainWindow  right 8/28  sure 6  sure but wrong 4  | detail 16, vending 4
+shelves      right 24/36  sure 24  sure but wrong 4  | shopWindow 7, corridor 4, sign 1
+station      right 4/28  sure 11  sure but wrong 7  | detail 4, sign 4, shopWindow 4, vending 4, corridor 4, mirror 4
+crosswalk    right 4/20  sure 12  sure but wrong 8  | lantern 4, street 4, sign 4, treat 4
+view         right 32/40  sure 27  sure but wrong 0  | detail 8
+detail       right 24/28  sure 19  sure but wrong 0  | mirror 4
+mirror       right 24/44  sure 14  sure but wrong 4  | corridor 8, detail 8, treat 4
+street       right 17/44  sure 10  sure but wrong 4  | detail 25, shopWindow 1, corridor 1
+
+New scene, 244 pairs: switched after 2.6 s in the middle, 3.2 s for nine in ten, slowest 7.0, never 2; wrongly green for 0.7147540983606502 s on average
+
+Mistakes and unsure, tuning only
+wrong treat -> detail | Homemade Sushi.jpg
+unsure treat -> treat | Blood orange parfait at restaurant Kappeli.jpg
+unsure treat -> treat | Knorr Korean Ramen 2.jpg
+wrong treat -> view | ...y del cielo bajó La Arepa... - Flickr - ¡Fgz.jpg
+unsure treat -> treat | Bila kava 071217.jpg
+WRONG+SURE sign -> shopWindow | Old Daimon Department Store ac (2).jpg
+wrong sign -> detail | Bier (95591775).jpeg
+wrong sign -> lantern | 英会話イーオン - panoramio.jpg
+WRONG+SURE sign -> shopWindow | Harajuku - Takeshita Street 30 (15555097850).jpg
+unsure sign -> sign | KKB HQ Night 2025 02.jpg
+WRONG+SURE sign -> corridor | Aksara Jawa 035.jpg
+unsure shopWindow -> shopWindow | 7 Chome Roppongi, Minato-ku, Tōkyō-to 106-0032, Japan - panoramio.jpg
+unsure shopWindow -> shopWindow | Convenience store. (55097407270).jpg
+wrong shopWindow -> sign | 日記としてのレシート 2012 コンビニ等 (8062339143).jpg
+wrong shopWindow -> detail | KeibaHana (947367333).jpg
+wrong shopWindow -> lantern | Kawajin shibamata 2009.JPG
+unsure shopWindow -> shopWindow | 元加治 (48006174456).jpg
+unsure shopWindow -> shopWindow | Masks in front of Tokyo store front (14116958440).jpg
+wrong shopWindow -> detail | Curtain jyutan okoku hokima branch shop 2014.jpg
+wrong vending -> sign | ハナイロモ麺IMG 20221105 115616 04.jpg
+unsure vending -> vending | Headquarters of Bushiroad Group 20100816.jpg
+unsure vending -> vending | Soy milk vending machine in Tokyo 2026 April 11.jpg
+WRONG+SURE vending -> sign | Meal ticket - shokkenki - May 13 2022 01-38PM.jpeg
+wrong vending -> mirror | Countershot (55442379437).jpg
+WRONG+SURE vending -> shopWindow | Iriya (13824421993).jpg
+wrong vending -> sign | Feed me orange machine.jpg
+wrong vending -> station | Snoepautomaat van Bourbon op het perron nr.4 in station Takao, -4 juli 2014 14：06.jpg
+unsure vending -> vending | Automat am Flughafen Haneda (2024).jpg
+wrong vending -> street | Harajuku (11495479354).jpg
+wrong lantern -> street | CHIBA 172.jpg
+unsure lantern -> lantern | - panoramio (459).jpg
+unsure lantern -> lantern | Wanderful Rozafa Castle in Shkodër Albania.jpg
+WRONG+SURE lantern -> view | Ashikaga Watarase River Iwai Bridge 1.JPG
+wrong lantern -> detail | Barrio Chino, CDMX - Linternas de Papel.jpg
+unsure lantern -> lantern | Kulla e Sahatit - Elbasan.jpg
+unsure lantern -> lantern | Kanseki stadium tochigi entrance.jpg
+wrong lantern -> detail | Chinese New-Year 2018 - Brussels 02.jpg
+wrong corridor -> detail | A ramp.jpg
+unsure corridor -> corridor | Hotel corridor - Couloir hotel.jpg
+wrong corridor -> detail | HK 香港仔大道 Aberdeen Main Road 香港仔海旁道 Aberdeen Praya Road Promenade Subway March 2022 SS2 01.jpg
+wrong corridor -> street | HK 港島東區 Eastern District Taikoo Shing Quarry Bay Park to 西灣河 Sai Wan Ho yellow stairs tunnel June 2024 R12S 06.jpg
+WRONG+SURE corridor -> lantern | Hallway in Mena House.JPG
+wrong trainWindow -> detail | Fuxinghao High-Speed Train Interior.jpg
+WRONG+SURE trainWindow -> detail | HK MTR Q train interior metal seat April 2023 Px3 02.jpg
+wrong trainWindow -> detail | HK MTR train interior seats November 2025 R12S.jpg
+wrong trainWindow -> detail | HK MTR train interior 紅色 red seats n poles December 2019 SSG.jpg
+wrong trainWindow -> vending | HK MTR 東鐵線 East Rail Line train glass window first class interior purple seats May 2026 RA7P.jpg
+unsure trainWindow -> trainWindow | HK MTR 東鐵線 East Rail Line train 頭等車廂 first class interior purple seats May 2026 R12S 01.jpg
+unsure trainWindow -> trainWindow | HK MTR 東鐵線 East Rail Line train 頭等車廂 first class interior purple seats May 2026 R12S 02.jpg
+unsure shelves -> shelves | BIBLIOTECA INFINITA.jpg
+wrong shelves -> shopWindow | Marusho sohhonten.jpg
+wrong shelves -> corridor | Bookcase (AM 669849).jpg
+WRONG+SURE shelves -> shopWindow | 01.府中本店.jpg
+WRONG+SURE station -> shopWindow | JR全線 きっぷうりば 2006 (2244562696).jpg
+wrong station -> vending | Bocicoiu bhf fdl1.jpg
+wrong station -> mirror | 71-1131 Tokyo Station, Japan 1971 (51355274318).jpg
+wrong station -> sign | Tokyo-Station---2024-03-27 01.jpg
+WRONG+SURE station -> detail | Tokyo-Station---2022-05-06 003.jpg
+wrong station -> corridor | Medellin - Estación del Ferrocarril de Antioquia 13.jpg
+WRONG+SURE crosswalk -> sign | Shibuya screens.jpg
+wrong crosswalk -> treat | Karlova Studánka 2023 (1).jpg
+wrong crosswalk -> lantern | TC Dole tram stop.jpg
+WRONG+SURE crosswalk -> street | Shibuya Crossing, Tokyo (13002022755).jpg
+unsure view -> view | 2339 - bamboo - Alain Van den Hende 17072339 Licence CC BY-SA-4.0.jpg
+wrong view -> detail | Air terjun Batu Mahasur (2).jpg
+wrong view -> detail | A naturalist in Mid-Africa (Page (136), Fig. 22) BHL36983772.jpg
+unsure detail -> detail | 20050721 relaxation.jpg
+wrong detail -> mirror | Anthony Ferraro 2025.jpg
+unsure mirror -> mirror | Dr. John Mather and the James Webb Space Telescope (26832088695).jpg
+wrong mirror -> corridor | Eye Reflection.jpg
+WRONG+SURE mirror -> treat | Karen Gadbois mirror selfie, May 2007.jpg
+unsure mirror -> mirror | Mirror selfie by K6ka on December 25 2017.jpg
+wrong mirror -> corridor | Mirror selfie kish.jpg
+wrong mirror -> detail | Mirror selfie with visible male genital.jpg
+wrong mirror -> detail | Mirrored mirror selfie with iPhone 16 Pink.jpg
+unsure mirror -> mirror | Selfie at AI Agents Masterclass, Ilorin Innovation Hub, May 2026.jpg
+wrong street -> detail | Free Please Take it's unused item.jpg
+wrong street -> detail | プーマとナイキ (5008331095).jpg
+WRONG+SURE street -> detail | Winnie the Pooh (42175299975).jpg
+wrong street -> detail | 2016-11-12 Nushima 沼島の路地裏と地域ネコDSCF4198.jpg
+unsure street -> street | School Road of Kyoto Prefectual Todoh High School.jpg
+wrong street -> detail | Fukagawa Kinshibori.jpg
+unsure street -> street | 2 Chome Kitazawa, Setagaya-ku, Tōkyō-to 155-0031, Japan - panoramio (65).jpg
+unsure street -> street | Bicycle guide arrow.jpg
+wrong street -> detail | India Adventure - Tokyo IMG 1072 (13002351604).jpg
