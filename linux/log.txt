@@ -1,2 +1,1 @@
-Swift version 6.4.3 (swift-6.4.3-RELEASE)
-Target: x86_64-unknown-linux-gnu
+shots that work: 74 of 74
