@@ -2,7 +2,7 @@ name: Check the scene network on a Mac
 on:
   push:
     branches: [see]
-    paths: [Test/see/mac.swift, Resources/Scenes.mlmodel, .github/workflows/see.yml]
+    paths: [Test/see/demo.json]
 permissions:
   contents: write
 concurrency: { group: see-mac, cancel-in-progress: true }

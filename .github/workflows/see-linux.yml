@@ -28,13 +28,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52697048629", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
-        with: { name: teacher, path: t, run-id: "52705921066", github-token: "${{ github.token }}" }
+        with: { pattern: "photos-*", path: photos, merge-multiple: true, run-id: "52709711352", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: teacher, path: t, run-id: "52709711352", github-token: "${{ github.token }}" }
       - name: Judge
         run: |
           [ -f Resources/Scenes.mlmodel ] || exit 0
           pip -q install $PIP && pip -q install $MORE
           for p in check $(cat Test/see/final 2>/dev/null); do
             { python Test/see/weigh.py photos t/teacher.npz Resources/Scenes.mlmodel $p w/$p.json 2>&1 | grep -v "Failed to load\|not supported\|not been tested"; echo; echo "Through the app's director, four tries each:"; w/judge w/$p.json; } > out/$p.txt 2>&1; cat out/$p.txt
+            python -c "import json,sys; d=json.load(open('w/$p.json')); [r.pop('luma') for r in d['rows']]; json.dump(d,open('out/$p.json','w'))"
           done
       - name: Keep
         if: always()
