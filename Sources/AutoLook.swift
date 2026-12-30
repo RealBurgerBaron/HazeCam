@@ -35,7 +35,7 @@ struct AutoLook {
     }
 
     static func choose(_ s: Sight, _ plan: Plan?) -> String {
-        let night = s.light > 12 || (s.light > 7 && s.middle < 45)
+        let night = s.light > 8.5 || (s.light > 6 && s.middle < 50)
         let dim = !night && s.light > 3.5
         let day = s.light < 0.6
         let cold = s.warmth < 0
@@ -46,8 +46,9 @@ struct AutoLook {
             let close = (p.recipe.head ?? head).height >= 0.18
             if night {
                 if s.warmth < -12 { return "Foggy flash" }  // Cold and dark: flash turns it milky
-                if kind == .pair && s.glare > 0.03 { return "Low light" }
-                if sees(s, ["storefront", "restaurant", "umbrella", "shop"]) { return "Night lights" }
+                if kind == .pair && !close && s.glare > 0.03 { return "Low light" }
+                // Shop light is enough for a small figure. Someone close gets the flash
+                if sees(s, close ? ["umbrella"] : ["storefront", "restaurant", "umbrella", "shop"]) { return "Night lights" }
                 return "Flash"
             }
             if kind == .closeUp && s.glare > 0.15 { return "Hazy" }  // Strong light behind them
@@ -56,7 +57,7 @@ struct AutoLook {
                 // Flash close up by day makes the person pop. Small figures stay soft
                 if close && sees(s, ["alley", "brick", "street", "building", "graffiti"]) { return "Flash" }
                 if sees(s, ["snow", "water", "ocean", "beach"]) { return "Cold blue" }
-                return sees(s, ["flower", "plant", "garden", "blossom"]) ? "Hazy" : "Old phone"
+                return !close && sees(s, ["flower", "plant", "garden", "blossom"]) ? "Hazy" : "Old phone"
             }
             return s.warmth > 20 ? "Warm light" : "Low light"
         }

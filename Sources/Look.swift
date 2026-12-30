@@ -14,18 +14,20 @@ struct Look {
     var flash = false
     /// 1 keeps the colour strength, below 1 mutes it.
     var color: CGFloat = 1
+    /// Redder above 0, greener below. White and black stay clean.
+    var tint: CGFloat = 0
 
     static let all: [Look] = [
-        Look(name: "Night lights", haze: 0.20, glow: 0.74, streak: 0.42, soft: 0.26, cool: 0.02, fade: 0.12, grain: 0.05, color: 1.08),
-        Look(name: "Low light", haze: 0.14, glow: 0.22, streak: 0.05, soft: 0.20, cool: 0.04, fade: 0.30, grain: 0.10, light: -0.22, falloff: 0.18, color: 0.72),
-        Look(name: "Hazy", haze: 0.85, glow: 0.70, streak: 0.10, soft: 0.62, cool: 0.06, fade: 0.30, grain: 0.03, light: 0.12),
-        Look(name: "Warm light", haze: 0.30, glow: 0.50, streak: 0.16, soft: 0.24, cool: -0.62, fade: 0.16, grain: 0.07),
-        Look(name: "Old phone", haze: 0.20, glow: 0.16, streak: 0.04, soft: 0.20, cool: -0.04, fade: 0.90, grain: 0.14, color: 0.70),
-        Look(name: "Flash", haze: 0.08, glow: 0.28, streak: 0.05, soft: 0.22, cool: 0.0, fade: 0.18, grain: 0.05, contrast: 0.22, falloff: 0.30, flash: true),
-        Look(name: "Black & white", haze: 0.10, glow: 0.28, streak: 0.05, soft: 0.12, cool: 0.05, fade: 0.06, grain: 0.30, contrast: 0.46, falloff: 0.40, mono: true, flash: true),
-        Look(name: "Foggy flash", haze: 1.0, glow: 0.42, streak: 0.55, soft: 0.34, cool: 0.36, fade: 1.0, grain: 0.05, light: -0.12, falloff: 0.20, flash: true),
-        Look(name: "Dark", haze: 0.04, glow: 0.10, streak: 0.03, soft: 0.06, cool: 0.20, fade: 0.14, grain: 0.03, light: -0.55, falloff: 0.18),
-        Look(name: "Cold blue", haze: 0.14, glow: 0.40, streak: 0.10, soft: 0.24, cool: 0.78, fade: 0.10, grain: 0.04, light: 0.28, contrast: 0.06, color: 0.92),
+        Look(name: "Night lights", haze: 0.26, glow: 0.52, streak: 0.36, soft: 0.14, cool: -0.05, fade: 0.10, grain: 0.02, color: 1.08),
+        Look(name: "Low light", haze: 0.05, glow: 0.12, streak: 0.05, soft: 0.12, cool: -0.24, fade: 0.17, grain: 0.03, light: -0.18, falloff: 0.08, color: 0.84, tint: -0.22),
+        Look(name: "Hazy", haze: 0.85, glow: 0.40, streak: 0.06, soft: 0.28, cool: 0.0, fade: 0.36, grain: 0.02, light: 0.06, color: 0.76, tint: 0.05),
+        Look(name: "Warm light", haze: 0.18, glow: 0.36, streak: 0.14, soft: 0.12, cool: -0.44, fade: 0.28, grain: 0.02, tint: 0.35),
+        Look(name: "Old phone", haze: 0.20, glow: 0.12, streak: 0.04, soft: 0.10, cool: -0.10, fade: 0.88, grain: 0.06, color: 0.86, tint: 0.30),
+        Look(name: "Flash", haze: 0.08, glow: 0.18, streak: 0.05, soft: 0.08, cool: -0.08, fade: 0.40, grain: 0.02, contrast: 0.10, falloff: 0.12, flash: true, color: 0.95, tint: 0.05),
+        Look(name: "Black & white", haze: 0.10, glow: 0.22, streak: 0.05, soft: 0.10, cool: 0.05, fade: 0.14, grain: 0.22, contrast: 0.40, falloff: 0.28, mono: true, flash: true),
+        Look(name: "Foggy flash", haze: 1.0, glow: 0.36, streak: 0.55, soft: 0.20, cool: 0.52, fade: 1.0, grain: 0.02, light: 0.08, contrast: -0.12, falloff: 0.08, flash: true, color: 1.25, tint: -0.10),
+        Look(name: "Dark", haze: 0.10, glow: 0.10, streak: 0.03, soft: 0.04, cool: 0.16, fade: 0.06, grain: 0.02, light: -0.62, falloff: 0.18, color: 0.95, tint: -0.15),
+        Look(name: "Cold blue", haze: 0.10, glow: 0.18, streak: 0.10, soft: 0.12, cool: 0.46, fade: 0.14, grain: 0.02, light: 0.06, color: 0.90, tint: -0.15),
         Look(name: "No filter", haze: 0, glow: 0, streak: 0, soft: 0, cool: 0, fade: 0, grain: 0)
     ]
 
@@ -34,7 +36,7 @@ struct Look {
 
     /// True when nothing is changed.
     private var plain: Bool {
-        !mono && color == 1 && [haze, glow, streak, soft, cool, fade, grain, light, contrast, falloff].allSatisfy { abs($0) < 0.001 }
+        !mono && color == 1 && [tint, haze, glow, streak, soft, cool, fade, grain, light, contrast, falloff].allSatisfy { abs($0) < 0.001 }
     }
 
     static let options: [CIContextOption: Any] = [
@@ -45,7 +47,7 @@ struct Look {
     func scaled(_ s: CGFloat) -> Look {
         Look(name: name, haze: haze * s, glow: glow * s, streak: streak * s, soft: soft * s,
              cool: cool * s, fade: fade * s, grain: grain * s, light: light,
-             contrast: contrast * s, falloff: falloff * s, mono: mono, flash: flash, color: 1 + (color - 1) * s)
+             contrast: contrast * s, falloff: falloff * s, mono: mono, flash: flash, color: 1 + (color - 1) * s, tint: tint * s)
     }
 
     /// What a look does and when to use it, in plain words.
@@ -61,7 +63,7 @@ struct Look {
         case "Black & white": return "Flash in black and white"
         case "Foggy flash": return "Flash with milky fog"
         case "Dark": return "Deep shadows. For nature views"
-        case "Cold blue": return "Cold, pale and bright. For daytime"
+        case "Cold blue": return "Cold and pale. For daytime"
         default: return ""
         }
     }
@@ -93,10 +95,10 @@ struct Look {
         ])
         let pull: CGFloat = 0.06 * haze
         let lift: CGFloat = 0.13 * fade
-        func curve(_ tint: CGFloat, _ base: CGFloat) -> CIVector {
+        func curve(_ blue: CGFloat, _ red: CGFloat, _ base: CGFloat) -> CIVector {
             let k: CGFloat = 1 / (1 - pull)
             let s: CGFloat = 1 - lift
-            let t: CGFloat = tint * cool
+            let t: CGFloat = blue * cool + red * tint
             let kp: CGFloat = k * pull
             let c0: CGFloat = base - s * kp * (1 + t * (1 + kp))
             let c1: CGFloat = s * k * (1 + t * (1 + 2 * kp))
@@ -104,9 +106,9 @@ struct Look {
             return CIVector(x: c0, y: c1, z: c2, w: 0)
         }
         img = Look.clamp(img.applyingFilter("CIColorPolynomial", parameters: [
-            "inputRedCoefficients": curve(-0.22, lift),
-            "inputGreenCoefficients": curve(-0.02, lift),
-            "inputBlueCoefficients": curve(0.28, lift + 0.06 * cool),
+            "inputRedCoefficients": curve(-0.22, 0.16, lift),
+            "inputGreenCoefficients": curve(-0.02, -0.08, lift),
+            "inputBlueCoefficients": curve(0.28, 0, lift + 0.06 * cool),
             "inputAlphaCoefficients": CIVector(x: 0, y: 1, z: 0, w: 0)
         ])).cropped(to: rect)
 
