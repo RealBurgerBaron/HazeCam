@@ -28,12 +28,14 @@ func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "BAD ", name) }
 
 // Every shot: put the person or thing in the box, step by step, with a shaky hand
 var good = 0, all = 0
-for x in Recipe.all where x.kind != .pair {
+// Pictures without people twice: with the rules, and with the trained classifier's view
+for (x, trained) in Recipe.all.filter({ $0.kind != .pair }).flatMap({ x in x.head == nil ? [(x, false), (x, true)] : [(x, false)] }) {
     all += 1
     let d = Director()
     var r = Reading(luma: grid { x, y in 90 + 60 * sin(x * 20) * cos(y * 17) })
     r.wide = x.wide; r.people = x.head != nil; r.scenes = x.head == nil
     if let w = x.words.first ?? real[x.kind] { r.labels = [w: 0.9] }
+    if trained { r.fits = [x.kind: 0.8] }
     var a = d.next(r)
     for _ in 0..<6 { r.time += 0.2; a = d.next(r) }
     for _ in 0..<30 where a.plan?.recipe.kind != x.kind { d.another(); r.time += 0.2; a = d.next(r) }
@@ -51,6 +53,7 @@ for x in Recipe.all where x.kind != .pair {
             if i > 5 { cx += (Double(box.midX) - cx) * 0.08; cy += (Double(box.midY) - cy) * 0.08 }
         }
         peek(&r, a)
+        if trained { r.boxFits = (r.inBox ?? [:]).isEmpty ? [:] : [x.kind: 0.8]; r.inBox = r.inBox.map { _ in [:] } }
         a = d.next(r)
         if said.last != a.text { said.append(a.text) }
         if a.sure && sureAt < 0 { sureAt = i }
@@ -62,7 +65,7 @@ for x in Recipe.all where x.kind != .pair {
     }
     let ok = started && a.ready && a.sure && !early && flick == 0 && boxes.count == 1 && said.count <= 8 && said.allSatisfy { $0.count <= 28 }
     if ok { good += 1 }
-    print(ok ? "ok " : "BAD", x.wide ? "wide" : "up  ", x.kind, "green after", Double(first) * 0.2, "s, sure after", Double(sureAt) * 0.2, "s, boxes", boxes.count, "lost green", flick, said)
+    print(ok ? "ok " : "BAD", trained ? "trained" : "rules  ", x.wide ? "wide" : "up  ", x.kind, "green after", Double(first) * 0.2, "s, sure after", Double(sureAt) * 0.2, "s, boxes", boxes.count, "lost green", flick, said)
 }
 // The box must not move while the camera's guesses jump around
 do {

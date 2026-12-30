@@ -464,7 +464,7 @@ final class Director {
         }
         // Without it: does the part inside the box, looked at alone, get the right names?
         guard let part = r.inBox, fits >= (sure ? 0.4 : 0.55), fits >= rival - (sure ? 0.2 : 0.05) else { return .unknown }
-        let inside = Evidence.fit(part)[x.kind] ?? 0
+        let inside = max(Evidence.fit(part)[x.kind] ?? 0, r.boxFits?[x.kind] ?? 0)
         let there = (r.salient + (x.kind == .sign ? r.texts : [])).filter { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }.map(size).max() ?? 0
         if inside >= (sure ? 0.4 : 0.6) || (inside >= (sure ? 0.25 : 0.42) && there >= 0.35) { return .right }
         return inside >= 0.25 && there > 0 ? .far : .outside

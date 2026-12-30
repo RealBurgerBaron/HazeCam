@@ -2,13 +2,26 @@ import CoreGraphics
 import Foundation
 
 // Shows each photo to the shot director for some seconds and compares its choice with what the photo was searched for.
-let rows = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [[String: Any]]
+// Usage: study folder, Sense.bin or "-" for the old rules, part of the photos, and a file for the classifier's numbers
+let study = CommandLine.arguments[1]
+let whole = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: study + "/seen.json"))) as! [String: Any]
+let size = (whole["size"] as! NSNumber).intValue, prints = try! Data(contentsOf: URL(fileURLWithPath: study + "/prints.f16"))
+let sense = CommandLine.arguments[2] == "-" ? nil : Sense(file: URL(fileURLWithPath: CommandLine.arguments[2]))
+var everything = whole["rows"] as! [[String: Any]]
+for i in 0..<everything.count { everything[i]["at"] = i }
+func numbers(_ p: [String: Any]) -> [Float] {
+    let i = p["at"] as! Int
+    return prints[(i * size * 2)..<((i + 1) * size * 2)].withUnsafeBytes { b in (0..<size).map { Float(b.loadUnaligned(fromByteOffset: $0 * 2, as: Float16.self)) } }
+}
+let rows = everything.filter { $0["part"] as! String == CommandLine.arguments[3] && $0["luma"] != nil && $0["kind"] as! String != "none" }
+print("classifier:", sense != nil, "photos:", rows.count)
 struct Rand { var s: UInt64 = 7; mutating func next() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 33) / Double(1 << 31) } }
 var rnd = Rand()
 func box(_ a: Any) -> CGRect {
     let n = (a as! [Any]).map { ($0 as! NSNumber).doubleValue }
     return CGRect(x: n[0] + (rnd.next() - 0.5) * 0.02, y: n[1] + (rnd.next() - 0.5) * 0.02, width: n[2], height: n[3])
 }
+func exact(_ a: Any) -> CGRect { let n = (a as! [Any]).map { ($0 as! NSNumber).doubleValue }; return CGRect(x: n[0], y: n[1], width: n[2], height: n[3]) }
 func boxes(_ a: Any?) -> [CGRect] { ((a as? [Any]) ?? []).map(box) }
 /// A live camera is less steady than a photo: confidence wobbles and names drop out now and then
 func shaky(_ a: Any?) -> [String: Double] {
@@ -22,16 +35,16 @@ func fill(_ r: inout Reading, _ p: [String: Any], _ step: Int, _ kind: String?) 
     if step % 8 == 0 { // The slow look
         r.labels = shaky(p["labels"])
         r.salient = boxes(p["salient"])
-        #if !OLD
         r.texts = boxes(p["texts"])
         r.inBox = kind.flatMap { (p["inBox"] as! [String: Any])[$0] }.map(shaky)
-        #endif
     }
-    #if !OLD
     if step % 3 == 0 {
         r.things = (p["things"] as! [[String: Any]]).filter { _ in rnd.next() > 0.08 }.map { Found(name: $0["name"] as! String, box: box($0["box"]!), confidence: ($0["sure"] as! NSNumber).doubleValue) }
     }
-    #endif
+    if step % 8 == 0, let s = sense {
+        r.fits = s.fits(print: numbers(p), labels: r.labels, things: r.things, texts: r.texts, wide: r.wide)
+        r.boxFits = r.inBox.map { s.fits(print: nil, labels: $0, things: [], texts: [], wide: r.wide) }
+    }
 }
 struct Result { var want = "", got = "", ready = false, sure = false, boxes = 0, row: [String: Any] = [:] }
 var results: [Result] = []
@@ -44,26 +57,17 @@ for p in (0..<4).flatMap({ _ in rows }) { // Four tries each, with different wob
         fill(&r, p, i, a.plan?.recipe.kind.rawValue)
         a = d.next(r)
         if let k = a.plan?.recipe.kind.rawValue, seen.last != k { seen.append(k) }
-        #if OLD
-        if i == 22 { break }  // The old one accepts anything after 5 s
-        #endif
     }
-    #if OLD
-    let sure = a.ready
-    #else
     let sure = a.sure
-    #endif
     results.append(Result(want: p["kind"] as! String, got: a.plan?.recipe.kind.rawValue ?? "none", ready: a.ready, sure: sure, boxes: seen.count, row: p))
 }
-func aside(_ p: [String: Any]) -> Bool { ((p["id"] as! NSNumber).intValue / 7) % 3 == 0 }
 func percent(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(a) of \(b) (\(Int((Double(a) / Double(b) * 100).rounded()))%)" }
-func numbers(_ name: String, _ s: [Result]) {
+func sums(_ name: String, _ s: [Result]) {
     let right = s.filter { $0.want == $0.got }, sure = s.filter { $0.sure }
     print("\(name): right shot \(percent(right.count, s.count)); green as sure \(percent(sure.count, s.count)), of those right \(percent(sure.filter { $0.want == $0.got }.count, sure.count)); photo allowed \(percent(s.filter { $0.ready }.count, s.count)); box changed on \(s.filter { $0.boxes > 1 }.count)")
 }
-let tuning = results.filter { !aside($0.row) }, held = results.filter { aside($0.row) }
-numbers("TUNING  ", tuning)
-numbers("HELD OUT", held)
+let tuning = results
+sums(CommandLine.arguments[3], tuning)
 var kinds: [String] = []
 for r in results where !kinds.contains(r.want) { kinds.append(r.want) }
 func table(_ s: [Result]) {
@@ -77,8 +81,7 @@ func table(_ s: [Result]) {
         print("\(name) right \(n[k] ?? 0)/\(mine.count)  sure \(sure)  sure but wrong \(bad)  | \(other)")
     }
 }
-print("\nTuning photos: expected | chosen instead"); table(tuning)
-#if !OLD
+print("\nExpected | chosen instead"); table(tuning)
 // Point at one photo, then at another of a different kind
 var times: [Double] = [], never = 0, wrongGreen = 0.0, asked = 0
 for (i, p) in tuning.enumerated() {
@@ -105,6 +108,15 @@ for (i, p) in tuning.enumerated() {
 }
 times.sort()
 if !times.isEmpty { print("\nNew scene, \(asked) pairs: switched after \(times[times.count / 2]) s in the middle, \(times[times.count * 9 / 10]) s for nine in ten, slowest \(times.last!), never \(never); wrongly green for \(wrongGreen / Double(max(1, asked))) s on average") }
-#endif
-print("\nMistakes and unsure, tuning only")
-for r in tuning.prefix(tuning.count / 4) where r.got != r.want || !r.sure { print(r.got == r.want ? "unsure" : r.sure ? "WRONG+SURE" : "wrong", r.want, "->", r.got, "|", r.row["title"] as! String) }
+if CommandLine.arguments[3] != "test" { print("\nMistakes and unsure")
+for r in tuning.prefix(tuning.count / 4) where r.got != r.want || !r.sure { print(r.got == r.want ? "unsure" : r.sure ? "WRONG+SURE" : "wrong", r.want, "->", r.got, "|", r.row["title"] as! String) } }
+// The numbers themselves, to compare with Python
+if CommandLine.arguments.count > 4, let s = sense {
+    let began = Date()
+    let some = everything.prefix(400).map { p -> [Double] in
+        let things = (p["things"] as! [[String: Any]]).map { Found(name: $0["name"] as! String, box: exact($0["box"]!), confidence: ($0["sure"] as! NSNumber).doubleValue) }
+        return s.chances(print: numbers(p), labels: (p["labels"] as! [String: Any]).mapValues { ($0 as! NSNumber).doubleValue }, things: things, texts: (p["texts"] as! [Any]).map(exact), wide: p["wide"] as! Bool)
+    }
+    print("classifier:", Date().timeIntervalSince(began) / Double(some.count) * 1000, "ms each on this runner")
+    try! JSONSerialization.data(withJSONObject: some).write(to: URL(fileURLWithPath: CommandLine.arguments[4]))
+}

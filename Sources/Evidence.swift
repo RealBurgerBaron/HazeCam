@@ -90,6 +90,7 @@ enum Evidence {
 
     /// The same from everything the camera found.
     static func fit(_ r: Reading) -> [ShotKind: Double] {
+        if let trained = r.fits { return trained }
         var out = fit(r.labels)
         for t in r.things {
             guard let o = objects[t.name] else { continue }

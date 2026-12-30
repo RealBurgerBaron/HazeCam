@@ -64,6 +64,8 @@ final class Camera: NSObject {
     private var things: [Found] = []
     private var texts: [CGRect] = []
     private var inBox: [String: Double]?
+    private var boxFits: [ShotKind: Double]?
+    private var fits: [ShotKind: Double]?
     private var boxSeen: CGRect?    // The box that inBox is about
     private var lastFind = 0.0
     private var labels: [String: Double] = [:]
@@ -365,7 +367,9 @@ final class Camera: NSObject {
             self.things = []
             self.texts = []
             self.inBox = nil
+            self.boxFits = nil
             self.labels = [:]
+            self.fits = nil
             self.style = nil
             self.smoothScore = 0
             self.director.reset()
@@ -434,6 +438,8 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             r.things = things
             r.texts = texts
             r.inBox = director.box == boxSeen ? inBox : nil
+            r.boxFits = director.box == boxSeen ? boxFits : nil
+            r.fits = fits
             r.front = front
             r.people = mode == .pose
             r.scenes = mode == .scene
@@ -506,6 +512,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         things = []
         texts = []
         inBox = nil
+        boxFits = nil
         lastFaces = 0
         lastScene = 0
         sessionQueue.async { self.photoSide = next }
@@ -577,12 +584,13 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         let box = director.box
         let part = box != nil && (deep || box != boxSeen) ? box : nil
         let words = deep && !director.directing
+        let lastThings = things
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
             let body = VNDetectHumanRectanglesRequest()
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let scene = Scene.request()
-            let print = Taste.request()
+            let print = Sense.request()
             let text = Finder.textRequest()
             let close = Scene.request()
             let finder = find ? Finder.shared.request() : nil
@@ -592,7 +600,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 requests.append(attention)
                 requests.append(scene)
                 if words { requests.append(text) }
-                if Taste.shared.count >= Taste.needed { requests.append(print) }
+                if Taste.shared.count >= Taste.needed || Sense.shared != nil { requests.append(print) }
             }
             if let b = part {
                 close.regionOfInterest = Finder.flip(b).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -609,6 +617,11 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             let things = Finder.shared.things(finder)
             let texts = Finder.texts(text)
             let inside = Scene.labels(from: close)
+            var fits: [ShotKind: Double]?, boxFits: [ShotKind: Double]?
+            if let sense = Sense.shared {
+                if deep { fits = sense.fits(print: Sense.numbers(print), labels: labels, things: finder == nil ? lastThings : things, texts: texts, wide: way != .up) }
+                if part != nil { boxFits = sense.fits(print: nil, labels: inside, things: [], texts: [], wide: way != .up) }
+            }
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
                 self.visionBusy = false
@@ -618,12 +631,14 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
                 if find { self.things = things }
                 if part != nil {
                     self.inBox = inside
+                    self.boxFits = boxFits
                     self.boxSeen = part
                 }
                 if deep {
                     self.salient = salient
                     self.texts = texts
                     self.labels = labels
+                    self.fits = fits
                     if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }
             }
