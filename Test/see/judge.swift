@@ -9,9 +9,13 @@ let size = (whole["size"] as! NSNumber).intValue, prints = try! Data(contentsOf:
 let sense = CommandLine.arguments[2] == "-" ? nil : Sense(file: URL(fileURLWithPath: CommandLine.arguments[2]))
 var everything = whole["rows"] as! [[String: Any]]
 for i in 0..<everything.count { everything[i]["at"] = i }
+func full(_ h: UInt16) -> Float {
+    let sign: Float = h & 0x8000 == 0 ? 1 : -1, e = UInt32(h >> 10) & 31, m = UInt32(h & 1023)
+    return sign * (e == 0 ? Float(m) / 16_777_216 : Float(bitPattern: (e + 112) << 23 | m << 13))
+}
 func numbers(_ p: [String: Any]) -> [Float] {
     let i = p["at"] as! Int
-    return prints[(i * size * 2)..<((i + 1) * size * 2)].withUnsafeBytes { b in (0..<size).map { Float(b.loadUnaligned(fromByteOffset: $0 * 2, as: Float16.self)) } }
+    return prints[(i * size * 2)..<((i + 1) * size * 2)].withUnsafeBytes { b in (0..<size).map { full(b.loadUnaligned(fromByteOffset: $0 * 2, as: UInt16.self)) } }
 }
 let rows = everything.filter { $0["part"] as! String == CommandLine.arguments[3] && $0["luma"] != nil && $0["kind"] as! String != "none" }
 print("classifier:", sense != nil, "photos:", rows.count)

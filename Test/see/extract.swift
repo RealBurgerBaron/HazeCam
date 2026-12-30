@@ -9,6 +9,13 @@ import Vision
 let folder = CommandLine.arguments[1], models = CommandLine.arguments[2], out = CommandLine.arguments[3]
 let limit = Date().addingTimeInterval((Double(CommandLine.arguments[4]) ?? 20) * 60)
 func list(_ b: CGRect) -> [Double] { [b.minX, b.minY, b.width, b.height].map { (Double($0) * 1000).rounded() / 1000 } }
+/// Two bytes each. Swift has no Float16 on Intel Macs
+func half(_ f: Float) -> UInt16 {
+    let b = f.bitPattern, sign = UInt16(b >> 16) & 0x8000, a = abs(f)
+    if a < 6.2e-5 { return sign | UInt16((a * 16_777_216).rounded()) }
+    if a >= 65504 { return sign | 0x7BFF }
+    return sign | UInt16(((b & 0x7FFF_FFFF) - 0x3800_0000 + 0x0FFF) >> 13)
+}
 func short(_ l: [String: Double]) -> [String: Double] { l.mapValues { ($0 * 1000).rounded() / 1000 } }
 var rows: [[String: Any]] = []
 for f in try! FileManager.default.contentsOfDirectory(atPath: folder).sorted() where f.hasPrefix("photos-") {
@@ -53,7 +60,7 @@ final class Worker {
         row["things"] = finder.things(things).map { ["name": $0.name, "sure": ($0.confidence * 1000).rounded() / 1000, "box": list($0.box)] as [String: Any] }
         guard let p = Sense.numbers(print) else { return nil }
         lock.lock(); if count == 0 { count = p.count; Swift.print("print: revision", print.revision, "values", p.count, "first", p.prefix(8), "length", p.map { $0 * $0 }.reduce(0, +).squareRoot()) }; lock.unlock()
-        return p.map { Float16($0) }.withUnsafeBytes { Data($0) }
+        return p.map(half).withUnsafeBytes { Data($0) }
     }
     func study(_ given: [String: Any]) {
         var row = given

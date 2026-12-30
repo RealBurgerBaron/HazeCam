@@ -3,7 +3,7 @@ name: Test what the camera recognises
 on:
   push:
     branches: [see]
-    paths: [Resources/Sense.bin, Test/see/judge.swift, .github/workflows/see.yml]
+    paths: [Resources/Sense.bin, Test/see/go]
 permissions:
   contents: write
 concurrency:
@@ -13,7 +13,7 @@ jobs:
   see:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-15, macos-14] }   # Whichever Mac is free first does the work
+      matrix: { os: [macos-15, macos-26, macos-15-intel] }   # Whichever Mac is free first does the work
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:

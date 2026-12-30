@@ -1,9 +1,9 @@
-name: Study photos for the camera
-# Photos are public ones from Wikimedia Commons. They stay in a one-day artifact. Only numbers and titles are kept.
+name: Collect photos for the camera
+# Photos are public ones from Wikimedia Commons. They stay in a one-day artifact for see-study.yml.
 on:
   push:
     branches: [see]
-    paths: [Test/see/photos.py, Test/see/extract.swift, .github/workflows/see-photos.yml]
+    paths: [Test/see/photos.py]
 permissions:
   contents: write
 jobs:
@@ -20,33 +20,3 @@ jobs:
       - run: N=$(echo ${{ matrix.kinds }} | cut -d, -f1); echo "N=$N" >> $GITHUB_ENV; du -sh photos
       - uses: actions/upload-artifact@v4
         with: { name: "photos-${{ env.N }}", path: photos, retention-days: 1, compression-level: 0 }
-  study:
-    needs: photos
-    if: always()
-    strategy:
-      fail-fast: false
-      matrix: { os: [macos-15, macos-14] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { pattern: "photos-*", path: photos, merge-multiple: true }
-      - name: Look
-        run: |
-          mkdir -p out/${{ matrix.os }} m b && exec > >(tee out/${{ matrix.os }}/extract.txt) 2>&1
-          bash Test/see/model.sh m macos 11.0 | tail -3 || true
-          cp Test/see/extract.swift b/main.swift
-          swiftc -swift-version 5 -O Sources/{Plan,Coach,Evidence,Director,AutoLook,Scene,Look,Finder,Sense}.swift b/main.swift -o b/run
-          b/run photos m out/${{ matrix.os }} 22
-          gzip -9 out/${{ matrix.os }}/seen.json; ls -l out/${{ matrix.os }}
-      - name: Keep the numbers
-        if: always()
-        run: |
-          git config --global user.name ci; git config --global user.email ci@users.noreply.github.com
-          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          for n in 1 2 3 4; do
-            rm -rf keep; git clone -q --depth 1 -b see-out "$U" keep || { mkdir keep; git -C keep init -q -b see-out; git -C keep remote add origin "$U"; }
-            mkdir -p keep/study; rm -rf keep/study/${{ matrix.os }}; cp -R out/${{ matrix.os }} keep/study/
-            (cd keep && git add -A && git commit -qm "Studied on ${{ matrix.os }}" && git push -q origin see-out) && break; sleep 5
-          done
