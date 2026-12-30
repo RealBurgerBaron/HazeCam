@@ -428,22 +428,22 @@ final class Director {
     private func locate(_ r: Reading, _ x: Recipe) -> Place {
         let fits = fit(x.kind)
         let rival = ShotKind.allCases.filter { $0 != x.kind && Recipe.of($0).head == nil }.map { fit($0) }.max() ?? 0
-        guard let box = x.box else { return fits >= (ready ? 0.4 : 0.5) && fits >= rival - 0.1 ? .right : .unknown }
+        guard let box = x.box else { return fits >= (sure ? 0.45 : 0.58) && fits >= rival - (sure ? 0.15 : 0.02) ? .right : .unknown }
         let slack: CGFloat = ready ? 0.08 : 0.02
         let near = box.insetBy(dx: -slack, dy: -slack)
         func size(_ b: CGRect) -> Double { return Double(max(b.width / box.width, b.height / box.height)) }
         // The detector knows exactly where it is
-        if let t = Evidence.main(r, x.kind), t.confidence >= 0.4 {
+        if let t = Evidence.main(r, x.kind), t.confidence >= (sure ? 0.4 : 0.55), fits >= (sure ? 0.35 : 0.45), fits >= rival - 0.15 {
             if size(t.box) < (ready ? 0.3 : 0.4) { return near.intersects(t.box) ? .far : .outside }
             if !near.contains(CGPoint(x: t.box.midX, y: t.box.midY)) { return .outside }
             if size(t.box) > (ready ? 2.2 : 1.9) { return .near }
             return .right
         }
         // Without it: does the part inside the box, looked at alone, get the right names?
-        guard let part = r.inBox, fits >= (ready ? 0.3 : 0.4), fits >= rival - 0.15 else { return .unknown }
+        guard let part = r.inBox, fits >= (sure ? 0.4 : 0.55), fits >= rival - (sure ? 0.2 : 0.05) else { return .unknown }
         let inside = Evidence.fit(part)[x.kind] ?? 0
         let there = (r.salient + (x.kind == .sign ? r.texts : [])).filter { near.contains(CGPoint(x: $0.midX, y: $0.midY)) }.map(size).max() ?? 0
-        if inside >= 0.6 || (inside >= (ready ? 0.25 : 0.35) && there >= 0.35) { return .right }
+        if inside >= (sure ? 0.4 : 0.6) || (inside >= (sure ? 0.25 : 0.42) && there >= 0.35) { return .right }
         return inside >= 0.25 && there > 0 ? .far : .outside
     }
 

@@ -8,21 +8,22 @@ enum Evidence {
     private static let words: [ShotKind: [String: Double]] = [
         .treat: ["food": 1, "dessert": 1, "baked_goods": 0.95, "coffee": 1, "tea_drink": 0.9, "drink": 0.85, "plate": 0.85, "bowl": 0.85,
                  "cup": 0.85, "mug": 0.85, "drinking_glass": 0.7, "tableware": 0.75],
-        .sign: ["billboards": 1, "street_sign": 1, "sign": 0.8, "scoreboard": 0.6, "traffic_light": 0.6, "banner": 0.5, "night_sky": 0.3],
+        .sign: ["billboards": 1, "street_sign": 1, "sign": 0.8, "scoreboard": 0.9, "traffic_light": 0.6, "banner": 0.5, "night_sky": 0.3],
         .shopWindow: ["storefront": 1, "restaurant": 0.9, "interior_shop": 0.85],
-        .trainWindow: ["train_real": 1, "train": 1, "streetcar": 1, "tramway": 1, "monorail": 1, "bus": 0.9, "railroad": 0.6, "seat": 0.4],
+        .trainWindow: ["train_real": 1, "train": 1, "streetcar": 1, "tramway": 1, "monorail": 1, "bus": 0.9, "railroad": 0.6, "seat": 1.2],
         .corridor: ["tunnel": 1, "elevator": 0.9],
-        .mirror: ["camera": 0.9, "bathroom": 0.5],
+        .mirror: ["camera": 0.95],
         .vending: ["refrigerator": 1, "atm": 1.5, "keypad": 1.5, "payphone": 1.2, "soda": 1],
-        .lantern: ["lamppost": 1, "lantern": 1.2, "lamp": 0.9, "chandelier": 0.95, "candle": 1, "light": 0.75, "light_bulb": 0.6, "spotlight": 0.9],
+        .lantern: ["lamppost": 1, "lantern": 1.2, "lamp": 0.9, "chandelier": 0.95, "candle": 1, "light": 0.75, "light_bulb": 0.6, "spotlight": 0.9,
+                  "balloon_hotair": 0.7, "balloon": 0.7],
         .detail: ["statue": 1, "cat": 1, "dog": 1, "bird": 0.9, "animal": 0.9, "bicycle": 1, "motorcycle": 1, "scooter": 0.9, "car": 0.7, "flower": 0.9,
-                  "umbrella": 0.8, "clock": 0.9, "toy": 0.8, "figurine": 0.9, "stuffed_animals": 0.9, "shoes": 0.8, "fountain": 0.8, "wheel": 0.8, "vase": 0.8],
+                  "umbrella": 0.8, "clock": 0.9, "decorative_plant": 0.75, "toy": 0.8, "figurine": 0.9, "stuffed_animals": 0.9, "shoes": 0.8, "fountain": 0.8, "wheel": 0.8, "vase": 0.8],
         .shelves: ["bookshelf": 1, "library": 1, "book": 0.9, "magazine": 0.9],
         .station: ["train_station": 1, "airport": 1, "escalator": 0.9],
-        .street: ["alley": 0.95, "cityscape": 0.8, "skyscraper": 0.7, "building": 0.62, "street": 0.65, "road": 0.6, "sidewalk": 0.6, "sky": 0.3],
+        .street: ["alley": 0.95, "cityscape": 0.8, "skyscraper": 0.7, "building": 0.62, "street": 0.65, "road": 0.6, "sidewalk": 0.6, "apartment": 0.5, "road_other": 0.55, "sky": 0.3],
         .view: ["waterfall": 1.1, "forest": 1, "jungle": 1, "mountain": 1, "canyon": 1, "cliff": 1, "cave": 0.9, "river": 1, "creek": 1, "lake": 0.95,
                 "ocean": 1, "beach": 1, "shore": 0.9, "water_body": 0.85, "hill": 0.9, "vegetation": 0.8, "snow": 0.7, "rocks": 0.7, "tree": 0.6,
-                "plant": 0.45, "foliage": 0.5, "grass": 0.5, "sunset_sunrise": 0.8, "wetland": 0.8, "trail": 0.7, "sky": 0.32],
+                "plant": 0.55, "foliage": 0.75, "grass": 0.6, "sunset_sunrise": 0.8, "wetland": 0.8, "trail": 0.7, "sky": 0.32],
         .crosswalk: ["crosswalk": 1]
     ]
 
@@ -59,15 +60,23 @@ enum Evidence {
             for (name, worth) in list { best = max(best, (l[name] ?? 0) * worth) }
             out[kind] = min(1, best)
         }
-        // There is no label for a hallway: it is a way or a door with no sky, road or plants around it
-        let outside = v("sky", "road", "plant", "grass", "crosswalk", "alley", "storefront", "building", "train_station", "bookshelf", "crowd")
-        let way = max(v("path") * 0.8, v("door") * 0.8, v("arch") * 0.75, v("portal") * 0.55)
+        let sky = v("sky", "road", "plant", "grass", "crosswalk")
+        // Shop fronts are often called a window or a door with only a hint of a shop
+        let front = v("storefront"), glass = v("door", "window", "raw_glass", "sign")
+        if front > 0.1 && glass > 0.25 { out[.shopWindow] = max(out[.shopWindow] ?? 0, 0.45 + front * 0.5) }
+        // There is no label for a hallway: it is a way or a door with no sky, road, plants or shop around it.
+        // One hint is a guess, two are good
+        let outside = max(sky, v("alley", "train_station", "bookshelf", "crowd", "cabinet"), min(1, front * 3))
+        let hints = [v("path"), v("door", "elevator"), v("arch"), v("light_bulb")].sorted(by: >)
+        let way = hints[1] > 0.25 ? 0.5 + hints[1] * 0.5 : min(0.5, hints[0] * 0.8)
         out[.corridor] = max(out[.corridor] ?? 0, way * (1 - outside))
-        // Nor for a vending machine: goods or buttons with writing on them
-        let goods = v("bottle", "container", "carton", "atm", "refrigerator", "keypad", "soda", "appliance")
-        if goods > 0.08 && v("sign", "interior_shop", "document") > 0.08 && v("food", "bookshelf", "plate") < 0.3 {
-            out[.vending] = max(out[.vending] ?? 0, min(0.75, 0.45 + goods * 0.5))
+        // Nor for a vending machine: goods or buttons with writing on them. Always a guess
+        let goods = v("bottle", "container", "carton", "atm", "refrigerator", "keypad"), writing = v("sign", "interior_shop")
+        if goods * writing > 0.012 && sky < 0.35 && v("food", "bookshelf", "plate", "people") < 0.4 {
+            out[.vending] = max(out[.vending] ?? 0, 0.5)
         }
+        // Many people under a roof
+        out[.station] = max(out[.station] ?? 0, v("crowd") * 0.55 * (1 - sky))
         return out
     }
 
@@ -85,9 +94,13 @@ enum Evidence {
         // Somebody holding up a phone is looking in a mirror
         if let phone = r.things.first(where: { $0.name == "cell phone" }), r.things.contains(where: { $0.name == "person" && size($0.box) > 0.3 }) {
             out[.mirror] = max(out[.mirror] ?? 0, phone.confidence)
+        } else if r.things.contains(where: { $0.name == "person" && size($0.box) > 0.5 }), max(r.labels["people"] ?? 0, r.labels["adult"] ?? 0) > 0.6 {
+            // Only somebody large and indoors: a guess
+            out[.mirror] = max(out[.mirror] ?? 0, 0.5 * (1 - (r.labels["outdoor"] ?? 0)))
         }
         let writing = r.texts.map { Double($0.width * $0.height) }.reduce(0, +)
-        if writing > 0.015 { out[.sign] = max(out[.sign] ?? 0, min(0.8, 0.45 + writing * 3)) }
+        let board = ["sign", "banner", "document"].map { r.labels[$0] ?? 0 }.max() ?? 0
+        if writing > 0.012 && board > 0.1 { out[.sign] = max(out[.sign] ?? 0, min(0.65, 0.35 + writing * 2 + board * 0.3)) }
         return out
     }
 
