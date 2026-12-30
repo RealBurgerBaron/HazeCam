@@ -45,7 +45,12 @@ jobs:
           exec > >(tee -a out/log.txt) 2>&1
           mkdir -p d; cp Test/director.swift d/main.swift
           swiftc -swift-version 5 Sources/{Plan,Coach,Evidence,Director,AutoLook,Untouched}.swift d/main.swift -o d/run && d/run > out/director.txt 2>&1 || true
-          mkdir -p App && xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam 2>&1 | grep -E "error|warning" || echo "app compiles"
+          mkdir -p App && xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios13.0 -swift-version 5 -O -whole-module-optimization -parse-as-library -module-name HazeCam Sources/*.swift -o App/HazeCam 2>&1 | grep -E "error|warning: (var|unused|init)" ; [ -f App/HazeCam ] && echo "app compiles"
+          cat Resources/Info.plist > App/Info.plist; mkdir -p P/Payload && cp -R App P/Payload/HazeCam.app && plutil -convert binary1 P/Payload/HazeCam.app/Info.plist
+          (cd P && zip -qry a.ipa Payload); cp -R m/ios/Things.mlmodelc P/Payload/HazeCam.app/
+          codesign --force --sign - P/Payload/HazeCam.app && codesign -v P/Payload/HazeCam.app && echo "signs with the model"
+          (cd P && zip -qry b.ipa Payload); ls -l P/*.ipa
+          grep -A9 -i availability m/ios/Things.mlmodelc/metadata.json
       - name: Keep results in the see-out branch
         if: always()
         run: |

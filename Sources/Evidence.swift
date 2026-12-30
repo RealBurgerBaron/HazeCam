@@ -20,7 +20,7 @@ enum Evidence {
                   "umbrella": 0.8, "clock": 0.9, "decorative_plant": 0.75, "toy": 0.8, "figurine": 0.9, "stuffed_animals": 0.9, "shoes": 0.8, "fountain": 0.8, "wheel": 0.8, "vase": 0.8],
         .shelves: ["bookshelf": 1, "library": 1, "book": 0.9, "magazine": 0.9],
         .station: ["train_station": 1, "airport": 1, "escalator": 0.9],
-        .street: ["alley": 0.95, "cityscape": 0.8, "skyscraper": 0.7, "building": 0.62, "street": 0.65, "road": 0.6, "sidewalk": 0.6, "apartment": 0.5, "road_other": 0.55, "sky": 0.3],
+        .street: ["alley": 0.95, "cityscape": 0.8, "skyscraper": 0.7, "building": 0.62, "street": 0.65, "road": 0.6, "sidewalk": 0.6, "apartment": 0.5, "road_other": 0.6, "outdoor": 0.35, "sky": 0.3],
         .view: ["waterfall": 1.1, "forest": 1, "jungle": 1, "mountain": 1, "canyon": 1, "cliff": 1, "cave": 0.9, "river": 1, "creek": 1, "lake": 0.95,
                 "ocean": 1, "beach": 1, "shore": 0.9, "water_body": 0.85, "hill": 0.9, "vegetation": 0.8, "snow": 0.7, "rocks": 0.7, "tree": 0.6,
                 "plant": 0.55, "foliage": 0.75, "grass": 0.6, "sunset_sunrise": 0.8, "wetland": 0.8, "trail": 0.7, "sky": 0.32],
@@ -74,6 +74,12 @@ enum Evidence {
         let goods = v("bottle", "container", "carton", "atm", "refrigerator", "keypad"), writing = v("sign", "interior_shop")
         if goods * writing > 0.012 && sky < 0.35 && v("food", "bookshelf", "plate", "people") < 0.4 {
             out[.vending] = max(out[.vending] ?? 0, 0.5)
+        }
+        // Indoors, "sign" alone is as often a lit machine. Neither is certain
+        let board = v("sign")
+        if board > 0.2 && max(sky, front, v("building", "people")) < 0.3 && v("billboards", "street_sign", "scoreboard", "night_sky") < 0.15 {
+            out[.vending] = max(out[.vending] ?? 0, min(0.54, board))
+            out[.sign] = board * 0.7
         }
         // Many people under a roof
         out[.station] = max(out[.station] ?? 0, v("crowd") * 0.55 * (1 - sky))
