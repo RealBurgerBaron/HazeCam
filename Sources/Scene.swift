@@ -20,27 +20,6 @@ enum Scene {
         return out
     }
 
-    /// Things worth naming out loud. Vision's word, then ours.
-    private static let names: [String: String] = [
-        "palm_tree": "palm tree", "tree": "tree", "flower": "flowers", "bouquet": "flowers", "plant": "plant", "lamp": "lamp",
-        "streetlight": "street light", "lantern": "lantern", "candle": "candle", "chandelier": "chandelier", "sign": "sign", "street_sign": "sign",
-        "car": "car", "motorcycle": "motorbike", "bicycle": "bike", "train": "train", "bus": "bus", "boat": "boat", "airplane": "plane",
-        "building": "building", "skyscraper": "tower", "tower": "tower", "bridge": "bridge", "door": "door", "window": "window", "mirror": "mirror",
-        "stairs": "stairs", "statue": "statue", "clock": "clock", "fountain": "fountain", "moon": "moon", "sun": "sun", "cloud": "clouds", "cat": "cat", "dog": "dog",
-        "cake": "cake", "dessert": "dessert", "ice_cream": "ice cream", "coffee": "coffee", "cup": "cup", "drink": "drink", "fruit": "fruit",
-        "book": "book", "bookshelf": "books", "storefront": "shop", "umbrella": "umbrella"
-    ]
-
-    /// A plain name for one thing in the picture, or nil when unsure.
-    static func name(from r: VNClassifyImageRequest) -> String? {
-        var best: (String, Float)?
-        for o in (r.results as? [VNClassificationObservation]) ?? [] where o.confidence > 0.3 {
-            guard let n = names[o.identifier.lowercased()] else { continue }
-            if o.confidence > (best?.1 ?? 0) { best = (n, o.confidence) }
-        }
-        return best?.0
-    }
-
     /// For a saved photo: the look that suits it, as an index into Look.all.
     static func look(for cg: CGImage, data: Data, luma: [Double], warmth: Double) -> Int {
         let r = request()
@@ -52,28 +31,14 @@ enum Scene {
         s.middle = luma.sorted()[luma.count / 2]
         s.glare = Double(luma.filter { $0 > 235 }.count) / Double(luma.count)
         s.light = light(in: data) ?? (s.middle < 60 ? 20 : s.middle < 100 ? 5 : 0.3)
-        let person = ((face.results as [Any]?)?.count ?? 0) > 0 || sure(s.labels, ["people", "person", "adult", "portrait"])
+        let person = ((face.results as [Any]?)?.count ?? 0) > 0 || ["people", "adult", "child"].contains { (s.labels[$0] ?? 0) > 0.4 }
         let name = AutoLook.choose(s, Plan(recipe: Recipe.of(person ? .halfBody : kind(s.labels)), head: person ? .zero : nil))
         return Look.all.firstIndex { $0.name == name } ?? 0
     }
 
-    private static func sure(_ labels: [String: Double], _ words: [String]) -> Bool {
-        labels.contains { $0.value > 0.4 && words.contains($0.key) }
-    }
-
     private static func kind(_ labels: [String: Double]) -> ShotKind {
-        let table: [(ShotKind, [String])] = [
-            (.treat, ["food", "dessert", "cake", "drink", "coffee", "bread", "fruit", "cookie", "meal", "ice_cream"]),
-            (.shopWindow, ["storefront", "flower", "bouquet", "shop"]),
-            (.sign, ["sign", "neon"]),
-            (.shelves, ["book", "bookshelf", "shelf", "magazine"]),
-            (.trainWindow, ["train", "bus", "subway", "airplane"]),
-            (.corridor, ["corridor", "hallway", "tunnel"]),
-            (.mirror, ["mirror"]),
-            (.view, ["forest", "waterfall", "cliff", "mountain", "ocean", "lake", "beach", "river"])
-        ]
-        for (kind, words) in table where sure(labels, words) { return kind }
-        return .street
+        let best = Evidence.fit(labels).max { $0.value < $1.value }
+        return best.map { $0.value > 0.35 ? $0.key : .street } ?? .street
     }
 
     /// Exposure seconds times ISO from the camera's own notes in the file.

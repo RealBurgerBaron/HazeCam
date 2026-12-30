@@ -59,7 +59,11 @@ final class Camera: NSObject {
     private var faces: [CGRect] = []
     private var bodies: [CGRect] = []
     private var salient: [CGRect] = []
-    private var salientName: String?
+    private var things: [Found] = []
+    private var texts: [CGRect] = []
+    private var inBox: [String: Double]?
+    private var boxSeen: CGRect?    // The box that inBox is about
+    private var lastFind = 0.0
     private var labels: [String: Double] = [:]
     private var style: Double?
     private var smoothScore = 0.0
@@ -356,6 +360,9 @@ final class Camera: NSObject {
             self.faces = []
             self.bodies = []
             self.salient = []
+            self.things = []
+            self.texts = []
+            self.inBox = nil
             self.labels = [:]
             self.style = nil
             self.smoothScore = 0
@@ -422,7 +429,9 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
             r.bodies = bodies
             r.salient = salient
             r.labels = labels
-            r.salientName = salientName
+            r.things = things
+            r.texts = texts
+            r.inBox = director.box == boxSeen ? inBox : nil
             r.front = front
             r.people = mode == .pose
             r.scenes = mode == .scene
@@ -492,7 +501,9 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         faces = []
         bodies = []
         salient = []
-        salientName = nil
+        things = []
+        texts = []
+        inBox = nil
         lastFaces = 0
         lastScene = 0
         sessionQueue.async { self.photoSide = next }
@@ -549,48 +560,65 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
         return out
     }
 
-    /// Finds people often, and studies the place less often because it is slower.
+    /// Finds people often. Studies the place, the things in it and the inside of the box less often, because that is slower.
+    /// Estimates for an A10: faces 15 ms, bodies 20, things 60, names 40, attention 40, writing 40.
     private func look(at buffer: CVPixelBuffer, deep: Bool) {
         visionBusy = true
         let g = generation
         let wantsBodies = mode != .scene || solo
         let way: CGImagePropertyOrientation = side == 0 ? .up : side < 0 ? .left : .right
+        let now = CACurrentMediaTime()
+        // Things twice a second, or every 2 s while guiding a person
+        let find = now - lastFind > (director.directing ? 2 : 0.5)
+        if find { lastFind = now }
+        // The inside of the box: with every slow look, and at once when the box is new
+        let box = director.box
+        let part = box != nil && (deep || box != boxSeen) ? box : nil
+        let words = deep && !director.directing
         visionQueue.async {
             let face = VNDetectFaceRectanglesRequest()
             let body = VNDetectHumanRectanglesRequest()
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let scene = Scene.request()
             let print = Taste.request()
+            let text = Finder.textRequest()
+            let close = Scene.request()
+            let finder = find ? Finder.shared.request() : nil
             var requests: [VNRequest] = [face]
             if wantsBodies { requests.append(body) }
+            if let f = finder { requests.append(f) }
             if deep {
                 requests.append(attention)
                 requests.append(scene)
+                if words { requests.append(text) }
                 if Taste.shared.count >= Taste.needed { requests.append(print) }
+            }
+            if let b = part {
+                close.regionOfInterest = Finder.flip(b).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+                requests.append(close)
             }
             try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:]).perform(requests)
             let faces = Camera.boxes(face.results).filter { $0.width > 0.035 }
             let bodies = Camera.boxes((body as VNRequest).results)
             let salient = Camera.boxes((attention.results?.first as? VNSaliencyImageObservation)?.salientObjects)
             let labels = Scene.labels(from: scene)
-            // Look once more at the thing that stands out, to name it
-            var name: String?
-            if deep, let s = salient.max(by: { $0.width * $0.height < $1.width * $1.height }), s.width > 0.08, s.height > 0.08 {
-                let close = Scene.request()
-                close.regionOfInterest = CGRect(x: s.minX, y: 1 - s.maxY, width: s.width, height: s.height)
-                    .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
-                try? VNImageRequestHandler(cvPixelBuffer: buffer, orientation: way, options: [:]).perform([close])
-                name = Scene.name(from: close)
-            }
+            let things = Finder.shared.things(finder)
+            let texts = Finder.texts(text)
+            let inside = Scene.labels(from: close)
             let match = (print.results?.first as? VNFeaturePrintObservation).flatMap { Taste.shared.match($0) }
             self.videoQueue.async {
                 self.visionBusy = false
                 guard g == self.generation else { return }
                 self.faces = faces
                 self.bodies = bodies
+                if find { self.things = things }
+                if part != nil {
+                    self.inBox = inside
+                    self.boxSeen = part
+                }
                 if deep {
                     self.salient = salient
-                    self.salientName = name
+                    self.texts = texts
                     self.labels = labels
                     if let m = match { self.style = self.style.map { $0 * 0.5 + m * 0.5 } ?? m } else { self.style = nil }
                 }

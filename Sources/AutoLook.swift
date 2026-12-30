@@ -47,16 +47,16 @@ struct AutoLook {
             if night {
                 if s.warmth < -12 { return "Foggy flash" }  // Cold and dark: flash turns it milky
                 if kind == .pair && s.glare > 0.03 { return "Low light" }
-                if sees(s, ["storefront", "cafe", "restaurant", "umbrella", "market"]) { return "Night lights" }
+                if sees(s, ["storefront", "restaurant", "umbrella", "shop"]) { return "Night lights" }
                 return "Flash"
             }
             if kind == .closeUp && s.glare > 0.15 { return "Hazy" }  // Strong light behind them
             if s.warmth < -8 { return "Cold blue" }
             if day {
                 // Flash close up by day makes the person pop. Small figures stay soft
-                if close && sees(s, ["alley", "brick", "wall", "street", "building", "graffiti"]) { return "Flash" }
+                if close && sees(s, ["alley", "brick", "street", "building", "graffiti"]) { return "Flash" }
                 if sees(s, ["snow", "water", "ocean", "beach"]) { return "Cold blue" }
-                return sees(s, ["flower", "plant", "garden", "petal", "blossom"]) ? "Hazy" : "Old phone"
+                return sees(s, ["flower", "plant", "garden", "blossom"]) ? "Hazy" : "Old phone"
             }
             return s.warmth > 20 ? "Warm light" : "Low light"
         }

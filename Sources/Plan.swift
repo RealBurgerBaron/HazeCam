@@ -22,7 +22,7 @@ struct Recipe {
     let box: CGRect?             // Stays still. Nil: the subject fills the whole picture
     let head: CGRect?            // People only: a head of the right size in its usual place
     let look: String             // Name of the usual look in Look.all
-    let words: [String]          // Names the camera gives a fitting place or thing
+    let words: [String]          // People only: Vision labels of a fitting place. Things are in Evidence
     var wide = false
 }
 
@@ -44,7 +44,6 @@ struct Reading {
     var faces: [CGRect] = []
     var bodies: [CGRect] = []    // Upper bodies
     var salient: [CGRect] = []
-    var salientName: String?
     var labels: [String: Double] = [:] // Vision classification: name to confidence
     var inBox: [String: Double]? // The same, for only what is inside the box on screen. Nil: not looked at yet
     var things: [Found] = []     // From the object detector

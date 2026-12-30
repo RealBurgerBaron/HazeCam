@@ -13,6 +13,19 @@ func grid(_ f: (Double, Double) -> Double) -> [Double] {
 }
 func lamp(_ x: Double, _ y: Double, _ cx: Double, _ cy: Double, _ r: Double) -> Double { 255 * exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (r * r)) }
 
+/// What Vision would say about each picture without people
+let real: [ShotKind: String] = [.treat: "food", .sign: "street_sign", .shopWindow: "storefront", .trainWindow: "train_real", .corridor: "tunnel", .mirror: "camera",
+    .vending: "refrigerator", .lantern: "lamppost", .detail: "statue", .shelves: "bookshelf", .station: "train_station", .street: "cityscape", .view: "forest", .crosswalk: "crosswalk"]
+let busy = grid { x, y in 90 + 60 * sin(x * 20) * cos(y * 17) }
+/// The part inside the box carries the name only when the thing is in it
+func peek(_ r: inout Reading, _ a: Advice) {
+    guard let b = a.plan?.recipe.box, a.plan?.head == nil else { r.inBox = nil; return }
+    let c = r.salient.first.map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero
+    r.inBox = b.contains(c) ? r.labels : [:]
+}
+
+func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "BAD ", name) }
+
 // Every shot: put the person or thing in the box, step by step, with a shaky hand
 var good = 0, all = 0
 for x in Recipe.all where x.kind != .pair {
@@ -20,12 +33,13 @@ for x in Recipe.all where x.kind != .pair {
     let d = Director()
     var r = Reading(luma: grid { x, y in 90 + 60 * sin(x * 20) * cos(y * 17) })
     r.wide = x.wide; r.people = x.head != nil; r.scenes = x.head == nil
-    if let w = x.words.first { r.labels = [w: 0.9] }
+    if let w = x.words.first ?? real[x.kind] { r.labels = [w: 0.9] }
     var a = d.next(r)
+    for _ in 0..<6 { r.time += 0.2; a = d.next(r) }
     for _ in 0..<30 where a.plan?.recipe.kind != x.kind { d.another(); r.time += 0.2; a = d.next(r) }
     let started = a.plan?.recipe.kind == x.kind
     let box = x.box ?? CGRect(x: 0, y: 0, width: 1, height: 1)
-    var cx = 0.05, cy = 0.95, h = 0.06, said: [String] = [], flick = 0, was = false, first = -1, boxes = Set<String>()
+    var cx = 0.05, cy = 0.95, h = 0.06, said: [String] = [], flick = 0, was = false, first = -1, sureAt = -1, early = false, boxes = Set<String>()
     for i in 0..<120 {
         r.time += 0.2
         let jx = (rnd.next() - 0.5) * 0.02, jy = (rnd.next() - 0.5) * 0.02
@@ -36,16 +50,19 @@ for x in Recipe.all where x.kind != .pair {
             r.salient = [CGRect(x: cx - 0.2 + jx, y: cy - 0.2 + jy, width: 0.4, height: 0.4)]
             if i > 5 { cx += (Double(box.midX) - cx) * 0.08; cy += (Double(box.midY) - cy) * 0.08 }
         }
+        peek(&r, a)
         a = d.next(r)
         if said.last != a.text { said.append(a.text) }
+        if a.sure && sureAt < 0 { sureAt = i }
+        if a.sure && x.head == nil && !box.insetBy(dx: -0.12, dy: -0.12).contains(CGPoint(x: cx, y: cy)) { early = true }
         boxes.insert("\(a.plan?.recipe.box ?? .zero)")
         if was && !a.ready { flick += 1 }
         was = a.ready
         if a.ready && first < 0 { first = i }
     }
-    let ok = started && a.ready && flick == 0 && boxes.count == 1 && said.count <= 7
+    let ok = started && a.ready && a.sure && !early && flick == 0 && boxes.count == 1 && said.count <= 8 && said.allSatisfy { $0.count <= 28 }
     if ok { good += 1 }
-    print(ok ? "ok " : "BAD", x.wide ? "wide" : "up  ", x.kind, "green after", Double(first) * 0.2, "s, boxes", boxes.count, "lost green", flick, said)
+    print(ok ? "ok " : "BAD", x.wide ? "wide" : "up  ", x.kind, "green after", Double(first) * 0.2, "s, sure after", Double(sureAt) * 0.2, "s, boxes", boxes.count, "lost green", flick, said)
 }
 // The box must not move while the camera's guesses jump around
 do {
@@ -53,19 +70,76 @@ do {
     var kinds: [String] = []
     for i in 0..<300 {
         r.time += 0.2
-        r.labels = i % 3 == 0 ? ["food": 0.5] : i % 3 == 1 ? ["sign": 0.55] : ["street": 0.6]
+        r.labels = i % 3 == 0 ? ["food": 0.5] : i % 3 == 1 ? ["street_sign": 0.55] : ["cityscape": 0.6]
         r.salient = [CGRect(x: rnd.next() * 0.6, y: rnd.next() * 0.6, width: 0.1 + rnd.next() * 0.3, height: 0.1 + rnd.next() * 0.3)]
         let k = d.next(r).plan?.recipe.kind.rawValue ?? "none"
         if kinds.last != k { kinds.append(k) }
     }
     print("jumpy camera for 60 s, boxes shown:", kinds)
-    r.labels = ["food": 0.8]
-    for _ in 0..<60 { r.time += 0.2; let k = d.next(r).plan?.recipe.kind.rawValue ?? "none"; if kinds.last != k { kinds.append(k) } }
-    print("then pointing at food for 12 s:", kinds)
+    check("box stays with a jumpy camera", kinds.filter { $0 != "none" }.count == 1)
+}
+// The detector flickers and names wobble: still one box
+do {
+    let d = Director(); var r = Reading(luma: busy); r.scenes = true
+    var kinds: [String] = [], lost = 0, was = false
+    for i in 0..<300 {
+        r.time += 0.2
+        r.labels = ["automobile": 0.5, "car": 0.5 + rnd.next() * 0.3, "street": 0.3 + rnd.next() * 0.5]
+        r.things = i % 5 == 4 ? (i % 2 == 0 ? [] : [Found(name: "bowl", box: CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.3), confidence: 0.6)])
+            : [Found(name: "car", box: CGRect(x: 0.28 + rnd.next() * 0.03, y: 0.3, width: 0.45, height: 0.3), confidence: 0.6 + rnd.next() * 0.4)]
+        let a = d.next(r), k = a.plan?.recipe.kind.rawValue ?? "none"
+        if kinds.last != k { kinds.append(k) }
+        if was && !a.sure { lost += 1 }
+        was = a.sure
+    }
+    print("flickering detector for 60 s:", kinds, "lost sure", lost, d.next(r).text)
+    check("box and green stay with a flickering detector", kinds.filter { $0 != "none" } == ["detail"] && lost == 0 && was)
+}
+// Pointing at something new: every pair of shots must switch within 4 s, and not stay green
+do {
+    let scenes = ShotKind.allCases.filter { real[$0] != nil }
+    var slowest = 0.0, missed: [String] = []
+    for from in scenes { for to in scenes where from != to {
+        let d = Director(); var r = Reading(luma: busy); r.scenes = true
+        var a = Advice()
+        for (kind, n) in [(from, 40), (to, 40)] {
+            r.labels = [real[kind]!: 0.8]
+            r.salient = [(a.plan?.recipe.box ?? CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)).insetBy(dx: 0.05, dy: 0.05)]
+            var took = -1.0
+            for i in 0..<n {
+                r.time += 0.2; r.inBox = r.labels; a = d.next(r)
+                if took < 0 && a.plan?.recipe.kind == to { took = Double(i + 1) * 0.2 }
+            }
+            if kind == to { if took < 0 || took > 4 { missed.append("\(from)->\(to) \(took)") }; slowest = max(slowest, took) }
+        }
+    } }
+    print("new scene: slowest switch", slowest, "s, too slow:", missed)
+    check("switches within 4 s", missed.isEmpty)
+}
+// Honest green
+do {
+    func after(_ seconds: Double, _ set: (inout Reading) -> Void) -> Advice {
+        let d = Director(); var r = Reading(luma: busy); r.scenes = true; set(&r)
+        var a = Advice(); for _ in 0..<Int(seconds * 5) { r.time += 0.2; a = d.next(r) }
+        return a
+    }
+    let bike = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.3)
+    var a = after(6) { $0.things = [Found(name: "bicycle", box: bike, confidence: 0.9)] }
+    check("bike in the box is sure", a.sure && a.text == "Now")
+    a = after(3) { $0.things = [Found(name: "bicycle", box: CGRect(x: 0, y: 0.75, width: 0.35, height: 0.25), confidence: 0.9)] }
+    check("bike outside is asked for by name: \(a.text)", !a.ready && a.text == "Put the bike in the box")
+    a = after(9) { $0.things = [Found(name: "bicycle", box: CGRect(x: 0, y: 0.75, width: 0.35, height: 0.25), confidence: 0.9)] }
+    check("bike outside after 9 s may be taken, not sure", a.ready && !a.sure && a.text == "Looks okay. Go")
+    a = after(9) { $0.salient = [bike] }
+    check("unknown thing in the box is never sure", a.ready && !a.sure)
+    a = after(9) { $0.labels = ["food": 0.9]; $0.inBox = [:]; $0.salient = [bike] }
+    check("food in the picture but not in the box is not sure", a.ready && !a.sure)
+    a = after(9) { $0.labels = ["sky": 0.5, "outdoor": 0.5] }
+    check("a full picture nobody can name is not sure", a.ready && !a.sure)
 }
 // For you: empty places give a filler, a person who stays gives a pose
-for (n, l) in [("food", ["food": 0.8]), ("vending machine", ["vending_machine": 0.6]), ("unknown", [:]), ("shop", ["storefront": 0.6]), ("nature", ["waterfall": 0.7]),
-               ("hallway", ["corridor": 0.6]), ("lamp", ["lamp": 0.6]), ("crosswalk", ["crosswalk": 0.6, "street": 0.6])] as [(String, [String: Double])] {
+for (n, l) in [("food", ["food": 0.8]), ("vending machine", ["atm": 0.4, "sign": 0.3]), ("unknown", [:]), ("shop", ["storefront": 0.6]), ("nature", ["waterfall": 0.7]),
+               ("hallway", ["door": 0.8]), ("lamp", ["lamp": 0.6]), ("crosswalk", ["crosswalk": 0.6, "street": 0.6])] as [(String, [String: Double])] {
     let d = Director(); var r = Reading(luma: grid { x, y in 90 + 60 * sin(x * 20) * cos(y * 17) }); r.labels = l
     var a = d.next(r)
     for _ in 0..<12 { r.time += 0.2; a = d.next(r) }
@@ -103,36 +177,36 @@ print("zoom crop:", { () -> String in
 let refs: [(ShotKind, String, Double, Double, Double, Double, [String])] = [
     (.wallLean, "Flash", 25, 11.2, 0.046, 50, ["street", "brick"]),
     (.halfBody, "Flash", 25, 6.9, 0.112, 101, ["alley", "brick", "lamp"]),
-    (.halfBody, "Flash", 25, 13.1, 0.127, 78, ["street", "neon", "sign", "car"]),
-    (.halfBody, "Low light", 25, 12.0, 0.013, 55, ["gate"]),
+    (.halfBody, "Flash", 25, 13.1, 0.127, 78, ["street", "billboards", "sign", "car"]),
+    (.halfBody, "Low light", 25, 12.0, 0.013, 55, ["fence"]),
     (.sitStep, "Low light", 25, 12.0, 0.021, 59, ["balcony", "street", "crosswalk"]),
     (.pair, "Low light", 25, 14.8, 0.035, 41, ["stairs", "building"]),
-    (.shopWindow, "Warm light", 25, 36.3, 0.013, 65, ["shop", "flower", "plant", "lamp"]),
-    (.halfBody, "Night lights", 25, 15.5, 0.059, 81, ["street", "umbrella", "rain", "storefront"]),
-    (.corridor, "Old phone", 2.5, 13.3, 0.042, 99, ["corridor", "tunnel", "tile"]),
-    (.lookAway, "Night lights", 25, 20.2, 0.02, 32, ["street", "bicycle", "flower", "cafe"]),
-    (.pair, "Flash", 25, 4.1, 0.019, 68, ["gate", "wall", "plant"]),
+    (.shopWindow, "Warm light", 25, 36.3, 0.013, 65, ["interior_shop", "flower", "plant", "lamp"]),
+    (.halfBody, "Night lights", 25, 15.5, 0.059, 81, ["street", "umbrella", "night_sky", "storefront"]),
+    (.corridor, "Old phone", 2.5, 13.3, 0.042, 99, ["path", "tunnel", "door"]),
+    (.lookAway, "Night lights", 25, 20.2, 0.02, 32, ["street", "bicycle", "flower", "restaurant"]),
+    (.pair, "Flash", 25, 4.1, 0.019, 68, ["fence", "brick", "plant"]),
     (.sitStep, "Flash", 25, 13.0, 0.001, 56, ["alley", "motorcycle", "chair"]),
-    (.railing, "Flash", 25, 11.4, 0.006, 37, ["bridge", "railing", "street"]),
-    (.hood, "Flash", 25, 5.9, 0.024, 101, ["wall", "window", "doorway"]),
-    (.mirror, "Low light", 2.5, 6.3, 0.048, 38, ["mirror", "room", "shoe"]),
+    (.railing, "Flash", 25, 11.4, 0.006, 37, ["bridge", "fence", "street"]),
+    (.hood, "Flash", 25, 5.9, 0.024, 101, ["brick", "window", "door"]),
+    (.mirror, "Low light", 2.5, 6.3, 0.048, 38, ["camera", "interior_room", "shoes"]),
     (.halfBody, "Flash", 0.2, 11.6, 0.118, 149, ["alley", "brick", "street"]),
     (.railing, "Old phone", 0.2, 0.5, 0.119, 131, ["path", "bridge", "fence", "tree"]),
     (.hood, "Flash", 13, 3.9, 0.061, 47, ["street", "motorcycle", "building"]),
-    (.lookAway, "Flash", 25, 10.9, 0.032, 23, ["park", "tree", "leave"]),
-    (.sitStep, "Foggy flash", 25, -14.4, 0.085, 138, ["step", "wall", "fog"]),
-    (.sitStep, "Flash", 25, 22.2, 0.006, 48, ["stairs", "fence", "gate"]),
-    (.closeUp, "Warm light", 2, 23.2, 0.101, 76, ["cafe", "room", "window"]),
-    (.view, "Dark", 0.2, 5.3, 0.004, 35, ["gorge", "cliff", "river", "bridge", "tree"]),
-    (.view, "Dark", 2.5, -4.1, 0.0, 29, ["gorge", "waterfall", "river", "tree"]),
-    (.crouch, "Hazy", 0.2, 10.1, 0.026, 76, ["street", "fence", "plant", "petal"]),
-    (.station, "Hazy", 2.5, 16.5, 0.031, 93, ["station", "escalator", "pillar"]),
+    (.lookAway, "Flash", 25, 10.9, 0.032, 23, ["park", "tree", "foliage"]),
+    (.sitStep, "Foggy flash", 25, -14.4, 0.085, 138, ["stairs", "brick", "haze"]),
+    (.sitStep, "Flash", 25, 22.2, 0.006, 48, ["stairs", "fence", "fence"]),
+    (.closeUp, "Warm light", 2, 23.2, 0.101, 76, ["restaurant", "interior_room", "window"]),
+    (.view, "Dark", 0.2, 5.3, 0.004, 35, ["canyon", "cliff", "river", "bridge", "tree"]),
+    (.view, "Dark", 2.5, -4.1, 0.0, 29, ["canyon", "waterfall", "river", "tree"]),
+    (.crouch, "Hazy", 0.2, 10.1, 0.026, 76, ["street", "fence", "plant", "blossom"]),
+    (.station, "Hazy", 2.5, 16.5, 0.031, 93, ["train_station", "escalator", "arch"]),
     (.halfBody, "Cold blue", 2.5, -17.8, 0.046, 84, ["street", "building", "sky", "tree"]),
-    (.treat, "Warm light", 2.5, 33.0, 0.032, 99, ["bakery", "cake", "ice"]),
-    (.shelves, "Old phone", 2.5, 20.7, 0.018, 125, ["magazine", "shelf", "shop"]),
+    (.treat, "Warm light", 2.5, 33.0, 0.032, 99, ["baked_goods", "cake", "ice"]),
+    (.shelves, "Old phone", 2.5, 20.7, 0.018, 125, ["magazine", "bookshelf", "interior_shop"]),
     (.trainWindow, "Hazy", 0.2, 3.1, 0.049, 70, ["train", "window", "sky"]),
     (.shopWindow, "Night lights", 25, 7.9, 0.018, 68, ["flower", "plant", "lamp"]),
-    (.shelves, "Warm light", 2.5, 16.2, 0.025, 87, ["magazine", "shelf", "library"]),
+    (.shelves, "Warm light", 2.5, 16.2, 0.025, 87, ["magazine", "bookshelf", "library"]),
     (.sign, "Night lights", 25, 12.2, 0.023, 34, ["storefront", "sign"])
 ]
 var agreed = 0
